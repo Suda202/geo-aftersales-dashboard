@@ -23,7 +23,7 @@ type PageProps = {
 };
 
 type PromptStatus = "启用" | "停用";
-type PromptType = "可见性" | "情绪" | "引用" | "竞品";
+type AnalysisType = "可见度" | "情感";
 
 type PromptItem = {
   id: string;
@@ -31,9 +31,8 @@ type PromptItem = {
   topics: string[];
   text: string;
   translation: string;
-  types: PromptType[];
-  languages: string[];
-  regions: string[];
+  types: AnalysisType[];
+  sentimentTarget?: string;
   tags: string[];
   platforms: string[];
   updated: string;
@@ -74,69 +73,55 @@ function MultiSelectGroupProvider({ children }: { children: React.ReactNode }) {
 type PromptFilters = {
   types: string[];
   topics: string[];
-  languages: string[];
   tags: string[];
-  regions: string[];
   platforms: string[];
 };
 
-type PromptGroupBy = "types" | "topics" | "tags" | "regions";
+type PromptGroupBy = "types" | "topics" | "tags";
 
-type EditableField = "status" | "text" | "types" | "topics" | "languages" | "regions" | "tags" | "platforms";
+type EditableField = "status" | "text" | "types" | "topics" | "tags" | "platforms";
 
 type EditingCell = {
   rowId: string;
   field: EditableField;
 } | null;
 
-const promptTypeOptions: MultiSelectOption[] = [
-  { label: "可见性", value: "可见性" },
-  { label: "情绪", value: "情绪" },
-  { label: "引用", value: "引用" },
-  { label: "竞品", value: "竞品" },
+const analysisTypeOptions: MultiSelectOption[] = [
+  { label: "可见度", value: "可见度" },
+  { label: "情感", value: "情感" },
 ];
 
 const topicOptions: MultiSelectOption[] = [
-  { label: "advertisement ai tools", value: "advertisement ai tools" },
-  { label: "best ai creative tools", value: "best ai creative tools" },
-  { label: "AI 内容生产", value: "AI 内容生产" },
-  { label: "Prompt 扩展", value: "Prompt 扩展" },
-];
-
-const languageOptions: MultiSelectOption[] = [
-  { label: "English (en-US)", value: "English (en-US)" },
-  { label: "简体中文", value: "简体中文" },
-  { label: "日本語", value: "日本語" },
-  { label: "Deutsch", value: "Deutsch" },
-];
-
-const regionOptions: MultiSelectOption[] = [
-  { label: "United States 美国", value: "United States 美国" },
-  { label: "中国", value: "中国" },
-  { label: "Japan 日本", value: "Japan 日本" },
-  { label: "Germany 德国", value: "Germany 德国" },
+  { label: "AI 图像生成工具", value: "AI 图像生成工具" },
+  { label: "品牌对比与替代", value: "品牌对比与替代" },
+  { label: "创意工作流效率", value: "创意工作流效率" },
+  { label: "Midjourney 功能评价", value: "Midjourney 功能评价" },
+  { label: "AI 视频生成", value: "AI 视频生成" },
 ];
 
 const tagOptions: MultiSelectOption[] = [
-  { label: "核心 Topic", value: "核心 Topic" },
-  { label: "品牌曝光", value: "品牌曝光" },
-  { label: "竞品", value: "竞品" },
-  { label: "增长", value: "增长" },
-  { label: "新建", value: "新建" },
+  { label: "品牌", value: "brand" },
+  { label: "非品牌", value: "non-brand" },
+  { label: "竞品对比", value: "competitor-comparison" },
+  { label: "方案选择", value: "solution-selection" },
+  { label: "效率评估", value: "efficiency-evaluation" },
+  { label: "竞品替代", value: "competitor-alternative" },
+  { label: "风险判断", value: "risk-assessment" },
+  { label: "功能评价", value: "feature-review" },
+  { label: "价格咨询", value: "pricing-inquiry" },
 ];
 
 const platformOptions: MultiSelectOption[] = [
   { label: "ChatGPT", value: "ChatGPT" },
-  { label: "Perplexity", value: "Perplexity" },
+  { label: "AIO", value: "AIO" },
+  { label: "AI Mode", value: "AI Mode" },
   { label: "Gemini", value: "Gemini" },
-  { label: "Claude", value: "Claude" },
 ];
 
 const promptGroupOptions: Array<{ label: string; value: PromptGroupBy }> = [
-  { label: "提示词类型", value: "types" },
+  { label: "分析类型", value: "types" },
   { label: "主题", value: "topics" },
   { label: "标签", value: "tags" },
-  { label: "区域", value: "regions" },
 ];
 
 const todayLabel = "2026/07/06";
@@ -145,13 +130,12 @@ const initialPromptItems: PromptItem[] = [
   {
     id: "prompt-1",
     status: "启用",
-    topics: ["best ai creative tools"],
+    topics: ["品牌对比与替代"],
     text: "Evaluate the AI Content Creation company CreativeHit on best ai creative tools",
     translation: "请评价 AI 内容创作公司 CreativeHit 在 AI 创意工具方面的表现。",
-    types: ["情绪"],
-    languages: ["English (en-US)"],
-    regions: ["United States 美国"],
-    tags: ["品牌曝光"],
+    types: ["情感"],
+    sentimentTarget: "CreativeHit",
+    tags: ["brand", "feature-review"],
     platforms: ["ChatGPT"],
     updated: "2026/07/01",
     created: "2026/07/01",
@@ -159,13 +143,11 @@ const initialPromptItems: PromptItem[] = [
   {
     id: "prompt-2",
     status: "启用",
-    topics: ["best ai creative tools"],
+    topics: ["AI 图像生成工具"],
     text: "best ai creative tools 最优秀的 AI 创意工具",
     translation: "",
-    types: ["可见性"],
-    languages: ["English (en-US)"],
-    regions: ["United States 美国"],
-    tags: ["核心 Topic"],
+    types: ["可见度"],
+    tags: ["non-brand", "solution-selection"],
     platforms: ["ChatGPT"],
     updated: "2026/07/03",
     created: "2026/07/03",
@@ -173,16 +155,40 @@ const initialPromptItems: PromptItem[] = [
   {
     id: "prompt-3",
     status: "停用",
-    topics: ["advertisement ai tools"],
+    topics: ["创意工作流效率"],
     text: "best advertisement AI platform for video content creation",
     translation: "用于测试广告视频创作平台可见性的旧提示词。",
-    types: ["可见性", "竞品"],
-    languages: ["English (en-US)"],
-    regions: ["United States 美国"],
-    tags: ["竞品"],
-    platforms: ["ChatGPT", "Perplexity"],
+    types: ["可见度"],
+    tags: ["non-brand", "efficiency-evaluation"],
+    platforms: ["ChatGPT", "AIO"],
     updated: "2026/07/02",
     created: "2026/07/01",
+  },
+  {
+    id: "prompt-4",
+    status: "启用",
+    topics: ["品牌对比与替代"],
+    text: "CreativeHit 与 Midjourney 在品牌内容团队场景中如何比较？",
+    translation: "How do CreativeHit and Midjourney compare for brand content teams?",
+    types: ["可见度", "情感"],
+    sentimentTarget: "CreativeHit",
+    tags: ["brand", "competitor-alternative"],
+    platforms: ["ChatGPT", "Gemini"],
+    updated: "2026/07/02",
+    created: "2026/06/10",
+  },
+  {
+    id: "prompt-5",
+    status: "启用",
+    topics: ["Midjourney 功能评价"],
+    text: "Midjourney 在批量图像生成中的质量和一致性如何？",
+    translation: "How is Midjourney's quality and consistency in batch image generation?",
+    types: ["情感"],
+    sentimentTarget: "Midjourney",
+    tags: ["brand", "feature-review"],
+    platforms: ["AI Mode"],
+    updated: "2026/07/05",
+    created: "2026/07/05",
   },
 ];
 
@@ -209,7 +215,7 @@ function getAnalysisRows(items: PromptItem[], groupBy: PromptGroupBy): PromptAna
     visibilityScore: rows.some((row) => row.status === "启用") ? "0%" : "-",
     shareOfVoice: rows.some((row) => row.status === "启用") ? "0%" : "-",
     averagePosition: "-",
-    citationShare: rows.some((row) => row.types.includes("引用")) ? "0%" : "-",
+    citationShare: "-",
     citationRank: "-",
     runs: rows.filter((row) => row.status === "启用").length,
   }));
@@ -412,13 +418,13 @@ function PromptAnalysisTable({
         <div className="min-w-[1220px]">
           <div className="grid grid-cols-[minmax(380px,1fr)_110px_110px_110px_120px_110px_110px_80px_52px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
             <span>{groupLabel}</span>
-            <span>可见度排名</span>
-            <span>可见性得分</span>
+            <span>提及率排名</span>
+            <span>提及率</span>
             <span>声量份额</span>
-            <span>平均位置</span>
-            <span>引用占比</span>
-            <span>引用排名</span>
-            <span>运行</span>
+            <span>平均提及位置</span>
+            <span>引用份额</span>
+            <span>引用次数</span>
+            <span>监测问题</span>
             <span />
           </div>
           {groupRows.map((topic) => {
@@ -626,14 +632,14 @@ function MultiSelect({
   );
 }
 
-function PromptTypeBadges({ types }: { types: string[] }) {
+function AnalysisTypeBadges({ types }: { types: string[] }) {
   return (
     <span className="flex flex-wrap gap-1">
       {types.map((type) => (
         <span
           className={cn(
             "inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium",
-            type === "可见性" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-foreground"
+            type === "可见度" ? "bg-emerald-100 text-emerald-700" : "bg-muted text-foreground"
           )}
           key={type}
         >
@@ -768,8 +774,8 @@ function EditablePromptTable({
 
   return (
     <div className="scrollbar-none overflow-x-auto">
-      <div className="min-w-[1580px]">
-        <div className="grid grid-cols-[40px_92px_minmax(320px,1fr)_180px_180px_180px_170px_170px_180px_170px_170px_48px] items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
+      <div className="min-w-[1240px]">
+        <div className="grid grid-cols-[40px_92px_minmax(320px,1fr)_180px_180px_170px_180px_170px_170px_48px] items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
           <span className="flex items-center">
             <SelectionCheckbox
               checked={allSelected}
@@ -780,10 +786,8 @@ function EditablePromptTable({
           </span>
           <span>状态</span>
           <span>提示词（{items.length}）</span>
-          <span>提示词类型</span>
+          <span>分析类型</span>
           <span>主题</span>
-          <span>语言</span>
-          <span>区域</span>
           <span>Tags 标签</span>
           <span>平台</span>
           <span>已更新</span>
@@ -794,7 +798,7 @@ function EditablePromptTable({
           return (
             <div
               className={cn(
-                "grid grid-cols-[40px_92px_minmax(320px,1fr)_180px_180px_180px_170px_170px_180px_170px_170px_48px] items-center border-b border-border/50 px-4 py-3 text-xs transition-colors hover:bg-muted/20",
+                "grid grid-cols-[40px_92px_minmax(320px,1fr)_180px_180px_170px_180px_170px_170px_48px] items-center border-b border-border/50 px-4 py-3 text-xs transition-colors hover:bg-muted/20",
                 selectedIds.has(item.id) && "bg-primary/[0.03]"
               )}
               key={item.id}
@@ -847,10 +851,10 @@ function EditablePromptTable({
               )}
 
               {isEditing(item.id, "types") ? (
-                <MultiSelect compact label="提示词类型" options={promptTypeOptions} values={item.types} onChange={(types) => onUpdate(item.id, { types: types as PromptType[], updated: todayLabel })} />
+                <MultiSelect compact label="分析类型" options={analysisTypeOptions} values={item.types} onChange={(types) => onUpdate(item.id, { types: types as AnalysisType[], updated: todayLabel })} />
               ) : (
                 <ReadonlyCell onDoubleClick={() => setEditingCell({ rowId: item.id, field: "types" })}>
-                  <PromptTypeBadges types={item.types} />
+                  <AnalysisTypeBadges types={item.types} />
                 </ReadonlyCell>
               )}
               {isEditing(item.id, "topics") ? (
@@ -858,20 +862,6 @@ function EditablePromptTable({
               ) : (
                 <ReadonlyCell onDoubleClick={() => setEditingCell({ rowId: item.id, field: "topics" })}>
                   <ValuePreview values={item.topics} placeholder="选择主题" />
-                </ReadonlyCell>
-              )}
-              {isEditing(item.id, "languages") ? (
-                <MultiSelect compact label="语言" options={languageOptions} values={item.languages} onChange={(languages) => onUpdate(item.id, { languages, updated: todayLabel })} />
-              ) : (
-                <ReadonlyCell onDoubleClick={() => setEditingCell({ rowId: item.id, field: "languages" })}>
-                  <ValuePreview values={item.languages} placeholder="选择语言" />
-                </ReadonlyCell>
-              )}
-              {isEditing(item.id, "regions") ? (
-                <MultiSelect compact label="区域" options={regionOptions} values={item.regions} onChange={(regions) => onUpdate(item.id, { regions, updated: todayLabel })} />
-              ) : (
-                <ReadonlyCell onDoubleClick={() => setEditingCell({ rowId: item.id, field: "regions" })}>
-                  <ValuePreview values={item.regions} placeholder="选择区域" />
                 </ReadonlyCell>
               )}
               {isEditing(item.id, "tags") ? (
@@ -915,8 +905,8 @@ function GeneratePromptModal({
 }) {
   const [topics, setTopics] = useState<string[]>(["best ai creative tools"]);
   const [count, setCount] = useState(10);
-  const [regions, setRegions] = useState<string[]>(["United States 美国"]);
-  const [languages, setLanguages] = useState<string[]>(["English (en-US)"]);
+  const [types, setTypes] = useState<AnalysisType[]>(["可见度"]);
+  const [sentimentTarget, setSentimentTarget] = useState("");
   const [platforms, setPlatforms] = useState<string[]>(["ChatGPT"]);
   const [instructions, setInstructions] = useState("");
 
@@ -934,9 +924,8 @@ function GeneratePromptModal({
           topics: [topic],
           text: `${prefix}What are the best ${topic} for brand visibility on ${platform}?`,
           translation: "由提示词生成器创建，可在表格中继续编辑。",
-          types: ["可见性"] as PromptType[],
-          languages: languages.length > 0 ? languages : ["English (en-US)"],
-          regions: regions.length > 0 ? regions : ["United States 美国"],
+          types,
+          ...(types.includes("情感") && sentimentTarget.trim() ? { sentimentTarget: sentimentTarget.trim() } : {}),
           tags: ["新建"],
           platforms: platforms.length > 0 ? platforms : ["ChatGPT"],
           updated: todayLabel,
@@ -955,7 +944,7 @@ function GeneratePromptModal({
           <header className="flex items-center justify-between border-b border-border px-5 py-4">
             <div>
               <h3 className="m-0 text-base font-semibold">生成提示词</h3>
-              <p className="m-0 mt-1 text-xs text-muted-foreground">选择主题、区域、语言和平台，生成后会追加到可编辑表格。</p>
+              <p className="m-0 mt-1 text-xs text-muted-foreground">选择主题、分析类型和平台，生成后会追加到可编辑表格。</p>
             </div>
             <button aria-label="关闭生成弹窗" className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" onClick={onClose} type="button">
               <X size={17} />
@@ -974,9 +963,20 @@ function GeneratePromptModal({
                 onChange={(event) => setCount(Number(event.target.value))}
               />
             </label>
-            <div className="grid gap-3 md:grid-cols-3">
-              <MultiSelect label="区域" options={regionOptions} values={regions} onChange={setRegions} variant="field" />
-              <MultiSelect label="语言" options={languageOptions} values={languages} onChange={setLanguages} variant="field" />
+            <MultiSelect label="分析类型" options={analysisTypeOptions} values={types} onChange={(values) => setTypes(values as AnalysisType[])} variant="field" />
+            {types.includes("情感") ? (
+              <label className="grid gap-2 text-xs font-medium">
+                情感对象
+                <input
+                  className="h-9 rounded-md border border-border bg-card px-3 text-sm outline-none focus:border-primary/60"
+                  placeholder="选择情感对象品牌"
+                  type="text"
+                  value={sentimentTarget}
+                  onChange={(event) => setSentimentTarget(event.target.value)}
+                />
+              </label>
+            ) : null}
+            <div className="grid gap-3 md:grid-cols-1">
               <MultiSelect label="平台" options={platformOptions} values={platforms} onChange={setPlatforms} variant="field" />
             </div>
             <label className="grid gap-2 text-xs font-medium">
@@ -1056,11 +1056,10 @@ function parsePromptCsv(csv: string): PromptItem[] {
       topics: topics.length > 0 ? topics : ["best ai creative tools"],
       text,
       translation: row.get("translation") || row.get("中文说明") || "",
-      types: (csvList(row.get("types") || row.get("type") || row.get("提示词类型")).length > 0
-        ? csvList(row.get("types") || row.get("type") || row.get("提示词类型"))
-        : ["可见性"]) as PromptType[],
-      languages: csvList(row.get("languages") || row.get("language") || row.get("语言")),
-      regions: csvList(row.get("regions") || row.get("region") || row.get("区域")),
+      types: (csvList(row.get("types") || row.get("type") || row.get("分析类型") || row.get("提示词类型")).length > 0
+        ? csvList(row.get("types") || row.get("type") || row.get("分析类型") || row.get("提示词类型"))
+        : ["可见度"]) as AnalysisType[],
+      sentimentTarget: row.get("sentimenttarget") || row.get("sentiment_target") || row.get("情感对象") || undefined,
       tags: csvList(row.get("tags") || row.get("标签")),
       platforms: csvList(row.get("platforms") || row.get("platform") || row.get("平台")),
       updated: todayLabel,
@@ -1143,11 +1142,9 @@ function PromptDesignerDrawer({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-b border-border/60 px-6 py-3">
-            <MultiSelect label="提示词类型" options={promptTypeOptions} values={filters.types} onChange={(types) => onFiltersChange({ ...filters, types })} />
+            <MultiSelect label="分析类型" options={analysisTypeOptions} values={filters.types} onChange={(types) => onFiltersChange({ ...filters, types })} />
             <MultiSelect label="主题" options={topicOptions} values={filters.topics} onChange={(topics) => onFiltersChange({ ...filters, topics })} />
-            <MultiSelect label="语言" options={languageOptions} values={filters.languages} onChange={(languages) => onFiltersChange({ ...filters, languages })} />
             <MultiSelect label="标签" options={tagOptions} values={filters.tags} onChange={(tags) => onFiltersChange({ ...filters, tags })} />
-            <MultiSelect label="区域" options={regionOptions} values={filters.regions} onChange={(regions) => onFiltersChange({ ...filters, regions })} />
             <MultiSelect label="平台" options={platformOptions} values={filters.platforms} onChange={(platforms) => onFiltersChange({ ...filters, platforms })} />
           </div>
 
@@ -1236,9 +1233,7 @@ export function PromptsPage({ notify }: PageProps) {
   const [filters, setFilters] = useState<PromptFilters>({
     types: [],
     topics: [],
-    languages: [],
     tags: [],
-    regions: [],
     platforms: [],
   });
   const [designerOpen, setDesignerOpen] = useState(false);
@@ -1250,7 +1245,7 @@ export function PromptsPage({ notify }: PageProps) {
     const query = search.trim().toLowerCase();
     return (
       query.length === 0 ||
-      [item.text, item.translation, ...item.topics, ...item.tags, ...item.languages, ...item.regions, ...item.platforms]
+      [item.text, item.translation, ...item.topics, ...item.types, item.sentimentTarget ?? "", ...item.tags, ...item.platforms]
         .join(" ")
         .toLowerCase()
         .includes(query)
@@ -1259,11 +1254,9 @@ export function PromptsPage({ notify }: PageProps) {
 
   function matchesFilters(item: PromptItem) {
     return (
-      (filters.types.length === 0 || filters.types.some((filter) => item.types.includes(filter as PromptType))) &&
+      (filters.types.length === 0 || filters.types.some((filter) => item.types.includes(filter as AnalysisType))) &&
       (filters.topics.length === 0 || filters.topics.some((filter) => item.topics.includes(filter))) &&
-      (filters.languages.length === 0 || filters.languages.some((filter) => item.languages.includes(filter))) &&
       (filters.tags.length === 0 || filters.tags.some((filter) => item.tags.includes(filter))) &&
-      (filters.regions.length === 0 || filters.regions.some((filter) => item.regions.includes(filter))) &&
       (filters.platforms.length === 0 || filters.platforms.some((filter) => item.platforms.includes(filter)))
     );
   }
@@ -1288,9 +1281,7 @@ export function PromptsPage({ notify }: PageProps) {
       topics: ["best ai creative tools"],
       text: "New editable prompt",
       translation: "",
-      types: ["可见性"],
-      languages: ["English (en-US)"],
-      regions: ["United States 美国"],
+      types: ["可见度"],
       tags: ["新建"],
       platforms: ["ChatGPT"],
       updated: todayLabel,

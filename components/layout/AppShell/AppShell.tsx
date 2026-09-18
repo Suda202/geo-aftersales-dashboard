@@ -25,7 +25,6 @@ const navIcons: Record<NavId, LucideIcon> = {
   overview: ChartColumn,
   prompts: Brain,
   knowledge: BookOpen,
-  insights: ClipboardCheck,
   brands: Tags,
   settings: Settings,
 };

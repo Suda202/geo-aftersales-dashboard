@@ -23,7 +23,6 @@ export default function OverviewRoute() {
       <GlobalFilters
         className="mb-6"
         onChange={setGlobalFilters}
-        onExport={activeTab === "insights" ? () => notify("已为当前洞察视图创建导出任务。") : undefined}
         value={globalFilters}
       />
       <OverviewPage

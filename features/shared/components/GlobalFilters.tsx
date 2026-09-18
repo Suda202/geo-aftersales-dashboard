@@ -1,34 +1,34 @@
 "use client";
 
-import { Calendar, Check, ChevronDown, Download, RotateCcw, SlidersHorizontal, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, Download, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
 import { Button } from "@/ui";
 import {
-  brandFilterOptions,
+  comparisonPresetOptions,
   defaultGlobalFilters,
-  modelFilterOptions,
+  intentFilterOptions,
+  platformFilterOptions,
+  regionFilterOptions,
+  resolveComparisonRange,
+  resolveDateRange,
+  tagFilterOptions,
   topicFilterOptions,
 } from "@/features/shared/data/filter-options";
 import { cn } from "@/lib/utils";
-import type { GlobalDateRange, GlobalFilterOption, GlobalFilterState } from "@/types/analytics";
+import type { ComparisonPreset, DateRangePreset, GlobalDateRange, GlobalFilterOption, GlobalFilterState } from "@/types/analytics";
 
 const STUCK_OFFSET = 1;
 const MONTH_NAV_START = new Date(2020, 0);
 const MONTH_NAV_END = new Date(2030, 11);
 
-type FilterKey = "date" | "brands" | "models" | "topics";
+type FilterKey = "date" | "comparison" | "platforms" | "topics" | "intents" | "tags" | "regions";
 
-type DatePreset = {
-  days: number;
-  label: string;
-};
-
-const datePresets: DatePreset[] = [
-  { days: 2, label: "最近 2 天" },
-  { days: 7, label: "最近 7 天" },
-  { days: 30, label: "最近 30 天" },
+const datePresets: { preset: DateRangePreset; label: string }[] = [
+  { preset: "lastWeek", label: "上周" },
+  { preset: "last4Weeks", label: "近 4 周" },
+  { preset: "last12Weeks", label: "近 12 周" },
 ];
 
 type GlobalFiltersProps = {
@@ -46,49 +46,61 @@ function getSelectedLabel(options: GlobalFilterOption[], selected: string[], fal
 }
 
 function parseDateValue(value?: string) {
-  if (!value) {
-    return undefined;
-  }
-
+  if (!value) return undefined;
   return new Date(`${value}T00:00:00`);
 }
 
 function formatDateValue(date?: Date) {
-  if (!date) {
-    return "";
-  }
-
+  if (!date) return "";
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, "0");
   const day = `${date.getDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-function getRecentRange(days: number): GlobalDateRange {
-  const endDate = new Date();
-  const startDate = new Date(endDate);
-  startDate.setDate(endDate.getDate() - (days - 1));
-
-  return {
-    endDate: formatDateValue(endDate),
-    startDate: formatDateValue(startDate),
-  };
+function getMonday(date: Date): Date {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff);
+  d.setHours(0, 0, 0, 0);
+  return d;
 }
 
-function isSameDateRange(left: GlobalDateRange, right: GlobalDateRange) {
-  return left.startDate === right.startDate && left.endDate === right.endDate;
+function getSunday(monday: Date): Date {
+  const d = new Date(monday);
+  d.setDate(d.getDate() + 6);
+  d.setHours(23, 59, 59, 999);
+  return d;
 }
 
 function formatDateLabel(dateRange: GlobalDateRange) {
-  if (!dateRange.startDate) {
-    return "选择日期";
+  if (dateRange.preset !== "custom") {
+    const presetLabels: Record<string, string> = {
+      lastWeek: "上周",
+      last4Weeks: "近 4 周",
+      last12Weeks: "近 12 周",
+    };
+    return presetLabels[dateRange.preset] ?? "选择日期";
   }
 
-  if (!dateRange.endDate) {
-    return `${dateRange.startDate} 起`;
-  }
+  if (!dateRange.startDate) return "选择日期";
+  if (!dateRange.endDate) return `${dateRange.startDate} 起`;
 
-  return `${dateRange.startDate} 至 ${dateRange.endDate}`;
+  // 检查跨年
+  const start = dateRange.startDate;
+  const end = dateRange.endDate;
+  const startYear = start.slice(0, 4);
+  const endYear = end.slice(0, 4);
+
+  if (startYear === endYear) {
+    return `${start.slice(5)} 至 ${end.slice(5)}`;
+  }
+  return `${start} 至 ${end}`;
+}
+
+function isSameDateRange(left: GlobalDateRange, right: GlobalDateRange) {
+  return left.preset === right.preset && left.startDate === right.startDate && left.endDate === right.endDate;
 }
 
 function getCalendarModifiers(dateRange: GlobalDateRange) {
@@ -105,11 +117,193 @@ function getCalendarModifiers(dateRange: GlobalDateRange) {
 
 function isDefaultFilters(value: GlobalFilterState) {
   return (
-    value.dateRange.startDate === defaultGlobalFilters.dateRange.startDate &&
-    value.dateRange.endDate === defaultGlobalFilters.dateRange.endDate &&
-    value.brands.length === 0 &&
-    value.models.length === 0 &&
-    value.topics.length === 0
+    value.dateRange.preset === defaultGlobalFilters.dateRange.preset &&
+    value.comparison.preset === defaultGlobalFilters.comparison.preset &&
+    value.platforms.length === 0 &&
+    value.topics.length === 0 &&
+    value.intents.length === 0 &&
+    value.tags.length === 0 &&
+    value.regions.length === 0
+  );
+}
+
+function formatComparisonLabel(value: GlobalFilterState) {
+  const preset = comparisonPresetOptions.find((opt) => opt.value === value.comparison.preset);
+  return preset?.label ?? "上一周期";
+}
+
+function MultiFilterDropdown({
+  emptyOption,
+  options,
+  selected,
+  showMatchMode,
+  onChange,
+}: {
+  emptyOption?: GlobalFilterOption;
+  options: GlobalFilterOption[];
+  selected: string[];
+  showMatchMode?: boolean;
+  onChange: (next: string[]) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [matchMode, setMatchMode] = useState<"or" | "and">("or");
+
+  const allAvailableOptions = useMemo(() => {
+    return emptyOption ? [emptyOption, ...options] : options;
+  }, [emptyOption, options]);
+
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return allAvailableOptions;
+    return allAvailableOptions.filter((opt) => opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q));
+  }, [allAvailableOptions, query]);
+
+  const isAllSelected = allAvailableOptions.length > 0 && allAvailableOptions.every((opt) => selected.includes(opt.value));
+
+  function handleToggle(value: string) {
+    if (selected.includes(value)) {
+      onChange(selected.filter((item) => item !== value));
+    } else {
+      onChange([...selected, value]);
+    }
+  }
+
+  function handleSelectAll() {
+    if (isAllSelected) {
+      onChange([]);
+    } else {
+      onChange(allAvailableOptions.map((opt) => opt.value));
+    }
+  }
+
+  function handleSelectOnly(value: string) {
+    onChange([value]);
+  }
+
+  function handleReset() {
+    onChange([]);
+  }
+
+  return (
+    <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-64 overflow-hidden rounded-lg border border-border bg-popover text-popover-foreground shadow-xl">
+      {/* 搜索框 */}
+      <div className="border-b border-border/70 p-2">
+        <label className="relative block">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={13} />
+          <input
+            autoFocus
+            className="h-8 w-full rounded-md border border-border bg-background pl-8 pr-2 text-xs outline-none focus:border-primary/60"
+            placeholder="搜索..."
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+      </div>
+
+      {/* 全选 */}
+      <div className="border-b border-border/50 px-1 py-1">
+        <button
+          className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+          onClick={handleSelectAll}
+          type="button"
+        >
+          <span className="flex items-center gap-2">
+            <span
+              className={cn(
+                "grid h-4 w-4 shrink-0 place-items-center rounded border",
+                isAllSelected ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-transparent"
+              )}
+            >
+              <Check size={11} />
+            </span>
+            <span className="font-medium">全选</span>
+          </span>
+        </button>
+      </div>
+
+      {/* 选项列表 */}
+      <div className="max-h-60 overflow-y-auto px-1 py-1">
+        {filteredOptions.length === 0 ? (
+          <p className="py-4 text-center text-xs text-muted-foreground">未找到匹配项</p>
+        ) : (
+          filteredOptions.map((option) => {
+            const checked = selected.includes(option.value);
+            return (
+              <div
+                className="group flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted/60"
+                key={option.value}
+              >
+                <button
+                  aria-checked={checked}
+                  className="flex min-w-0 flex-1 items-center gap-2"
+                  onClick={() => handleToggle(option.value)}
+                  role="menuitemcheckbox"
+                  type="button"
+                >
+                  <span
+                    className={cn(
+                      "grid h-4 w-4 shrink-0 place-items-center rounded border",
+                      checked ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-transparent"
+                    )}
+                  >
+                    <Check size={11} />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-left font-medium text-foreground">{option.label}</span>
+                </button>
+                <button
+                  className="hidden rounded px-1.5 py-0.5 text-[10px] text-muted-foreground opacity-80 hover:bg-background hover:text-foreground hover:opacity-100 group-hover:inline-block"
+                  onClick={() => handleSelectOnly(option.value)}
+                  type="button"
+                >
+                  仅选
+                </button>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* 底部匹配模式 + 重置 */}
+      <div className="flex items-center justify-between border-t border-border/70 bg-muted/20 px-3 py-2 text-[11px]">
+        {showMatchMode ? (
+          <div className="flex items-center gap-1">
+            <span className="text-muted-foreground">匹配:</span>
+            <div className="inline-flex rounded border border-border bg-background p-0.5">
+              <button
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-medium transition-colors",
+                  matchMode === "or" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => setMatchMode("or")}
+                type="button"
+              >
+                任一
+              </button>
+              <button
+                className={cn(
+                  "rounded px-1.5 py-0.5 font-medium transition-colors",
+                  matchMode === "and" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+                onClick={() => setMatchMode("and")}
+                type="button"
+              >
+                全部
+              </button>
+            </div>
+          </div>
+        ) : (
+          <span className="text-muted-foreground">已选 {selected.length} 项</span>
+        )}
+        <button
+          className="text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
+          onClick={handleReset}
+          type="button"
+        >
+          重置筛选
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -137,106 +331,89 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
 
     updateStickyState();
     window.addEventListener("scroll", updateStickyState, { passive: true });
-
     return () => window.removeEventListener("scroll", updateStickyState);
   }, []);
 
-  const selectedCount = value.brands.length + value.models.length + value.topics.length;
   const activeDateLabel = useMemo(() => formatDateLabel(value.dateRange), [value.dateRange]);
 
   function update(next: Partial<GlobalFilterState>) {
     onChange({ ...value, ...next });
   }
 
-  function toggleMulti(key: "brands" | "models" | "topics", optionValue: string) {
-    const current = value[key];
-    const next = current.includes(optionValue)
-      ? current.filter((item) => item !== optionValue)
-      : [...current, optionValue];
-    update({ [key]: next });
-  }
-
-  function clearMulti(key: "brands" | "models" | "topics") {
-    update({ [key]: [] });
-  }
-
-  function selectDatePreset(days: number) {
-    update({ dateRange: getRecentRange(days) });
+  function selectDatePreset(preset: DateRangePreset) {
+    const range = resolveDateRange(preset);
+    update({ dateRange: { preset, ...range } });
   }
 
   function selectDate(date: Date) {
-    const nextDate = formatDateValue(date);
+    // 周粒度：选择任意日期时，自动扩展为所在自然周（周一至周日）
+    const monday = getMonday(date);
+    const sunday = getSunday(monday);
+    const nextStart = formatDateValue(monday);
+    const nextEnd = formatDateValue(sunday);
 
-    if (!value.dateRange.startDate || value.dateRange.endDate) {
+    // 如果当前是单周选择且已选完，则开始新的选择
+    if (value.dateRange.startDate && value.dateRange.endDate) {
       update({
         dateRange: {
-          endDate: "",
-          startDate: nextDate,
+          preset: "custom",
+          startDate: nextStart,
+          endDate: nextEnd,
         },
       });
       return;
     }
 
-    if (nextDate < value.dateRange.startDate) {
+    // 如果已有 startDate 但没有 endDate，扩展为连续周范围
+    if (value.dateRange.startDate && !value.dateRange.endDate) {
+      const existingMonday = parseDateValue(value.dateRange.startDate);
+      if (existingMonday && nextStart >= formatDateValue(existingMonday)) {
+        update({
+          dateRange: {
+            preset: "custom",
+            startDate: value.dateRange.startDate,
+            endDate: nextEnd,
+          },
+        });
+        return;
+      }
+      // 如果选的周在已有周之前，交换
       update({
         dateRange: {
-          endDate: "",
-          startDate: nextDate,
+          preset: "custom",
+          startDate: nextStart,
+          endDate: value.dateRange.startDate ? formatDateValue(getSunday(parseDateValue(value.dateRange.startDate)!)) : nextEnd,
         },
       });
       return;
     }
 
+    // 首次选择
     update({
       dateRange: {
-        endDate: nextDate,
-        startDate: value.dateRange.startDate,
+        preset: "custom",
+        startDate: nextStart,
+        endDate: "",
       },
     });
   }
 
-  function renderMultiDropdown(key: "brands" | "models" | "topics", options: GlobalFilterOption[]) {
+  function renderMultiDropdown(key: "platforms" | "topics" | "intents" | "tags" | "regions", options: GlobalFilterOption[]) {
     return (
-      <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-60 rounded-lg border border-border bg-popover p-1.5 shadow-lg">
-        <div className="max-h-72 overflow-y-auto">
-          {options.map((option) => {
-            const checked = value[key].includes(option.value);
-            return (
-              <button
-                aria-checked={checked}
-                className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs transition-colors hover:bg-muted/60"
-                key={option.value}
-                onClick={() => toggleMulti(key, option.value)}
-                role="menuitemcheckbox"
-                type="button"
-              >
-                <span
-                  className={cn(
-                    "grid h-4 w-4 shrink-0 place-items-center rounded border",
-                    checked ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-transparent"
-                  )}
-                >
-                  <Check size={11} />
-                </span>
-                <span className="min-w-0 flex-1 truncate font-medium">{option.label}</span>
-              </button>
-            );
-          })}
-        </div>
-        {value[key].length > 0 ? (
-          <div className="mt-1 border-t border-border/70 pt-1">
-            <button
-              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-              onClick={() => clearMulti(key)}
-              type="button"
-            >
-              <X size={12} />
-              清空
-            </button>
-          </div>
-        ) : null}
-      </div>
+      <MultiFilterDropdown
+        emptyOption={key === "tags" ? { value: "__none__", label: "无标签" } : undefined}
+        options={options}
+        selected={value[key]}
+        showMatchMode={key === "tags"}
+        onChange={(next) => {
+          update({ [key]: next });
+        }}
+      />
     );
+  }
+
+  function selectComparisonPreset(preset: ComparisonPreset) {
+    update({ comparison: { preset, startDate: "", endDate: "" } });
   }
 
   return (
@@ -254,6 +431,7 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           全局筛选
         </span>
 
+        {/* 日期筛选 */}
         <div className="relative">
           <Button
             aria-expanded={openKey === "date"}
@@ -270,9 +448,9 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
             <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[min(calc(100vw-2rem),560px)] overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
               <div className="grid grid-cols-[112px_minmax(0,1fr)]">
                 <div className="border-r border-border/70 bg-muted/20 py-3">
-                  {datePresets.map((preset) => {
-                    const range = getRecentRange(preset.days);
-                    const active = isSameDateRange(value.dateRange, range);
+                  {datePresets.map((item) => {
+                    const range = resolveDateRange(item.preset);
+                    const active = value.dateRange.preset === item.preset;
 
                     return (
                       <button
@@ -281,11 +459,11 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
                           "flex h-9 w-full items-center justify-between px-4 text-left text-xs font-medium transition-colors",
                           active ? "text-foreground" : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
                         )}
-                        key={preset.days}
-                        onClick={() => selectDatePreset(preset.days)}
+                        key={item.preset}
+                        onClick={() => selectDatePreset(item.preset)}
                         type="button"
                       >
-                        <span className="truncate">{preset.label}</span>
+                        <span className="truncate">{item.label}</span>
                         {active ? <Check size={12} /> : null}
                       </button>
                     );
@@ -316,37 +494,86 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
                     showOutsideDays
                     startMonth={MONTH_NAV_START}
                   />
-                  <button
-                    className="mt-3 flex h-9 w-full items-center justify-center rounded-md border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-muted/60"
-                    onClick={() => update({ dateRange: defaultGlobalFilters.dateRange })}
-                    type="button"
-                  >
-                    重置选择
-                  </button>
+                  <div className="mt-2 border-t border-border/50 pt-2">
+                    <p className="m-0 mb-2 px-1 text-[10px] text-muted-foreground">
+                      点击任意日期选择所在自然周；再次点击可扩展为连续周范围
+                    </p>
+                    <button
+                      className="flex h-9 w-full items-center justify-center rounded-md border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-muted/60"
+                      onClick={() => update({ dateRange: defaultGlobalFilters.dateRange })}
+                      type="button"
+                    >
+                      重置选择
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           ) : null}
         </div>
 
+        {/* 对比时段 */}
+        <div className="relative">
+          <Button
+            aria-expanded={openKey === "comparison"}
+            className="h-8 gap-1.5 rounded-md px-3 text-xs"
+            onClick={() => setOpenKey(openKey === "comparison" ? null : "comparison")}
+            type="button"
+            variant="secondary"
+          >
+            <span className="text-muted-foreground">对比</span>
+            {formatComparisonLabel(value)}
+            <ChevronDown size={12} />
+          </Button>
+          {openKey === "comparison" ? (
+            <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-64 overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
+              <div className="border-b border-border/70 px-3 py-2">
+                <p className="m-0 text-[10px] text-muted-foreground">对比时段计算方式</p>
+              </div>
+              <div className="p-1">
+                {comparisonPresetOptions.map((opt) => {
+                  const active = value.comparison.preset === opt.value;
+                  return (
+                    <button
+                      aria-pressed={active}
+                      className={cn(
+                        "flex h-9 w-full items-center justify-between px-3 text-left text-xs font-medium transition-colors",
+                        active ? "text-foreground" : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
+                      )}
+                      key={opt.value}
+                      onClick={() => {
+                        selectComparisonPreset(opt.value);
+                        setOpenKey(null);
+                      }}
+                      type="button"
+                    >
+                      <span className="truncate">{opt.label}</span>
+                      {active ? <Check size={12} /> : null}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="border-t border-border/50 px-3 py-2">
+                <p className="m-0 text-[10px] text-muted-foreground">
+                  {resolveComparisonRange(value.dateRange, value.comparison).startDate || "—"} 至{" "}
+                  {resolveComparisonRange(value.dateRange, value.comparison).endDate || "—"}
+                </p>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* 平台筛选 */}
         <FilterButton
-          active={openKey === "brands"}
-          count={value.brands.length}
-          label={getSelectedLabel(brandFilterOptions, value.brands, "全部品牌")}
-          onClick={() => setOpenKey(openKey === "brands" ? null : "brands")}
+          active={openKey === "platforms"}
+          count={value.platforms.length}
+          label={getSelectedLabel(platformFilterOptions, value.platforms, "全部平台")}
+          onClick={() => setOpenKey(openKey === "platforms" ? null : "platforms")}
         >
-          {openKey === "brands" ? renderMultiDropdown("brands", brandFilterOptions) : null}
+          {openKey === "platforms" ? renderMultiDropdown("platforms", platformFilterOptions) : null}
         </FilterButton>
 
-        <FilterButton
-          active={openKey === "models"}
-          count={value.models.length}
-          label={getSelectedLabel(modelFilterOptions, value.models, "全部模型")}
-          onClick={() => setOpenKey(openKey === "models" ? null : "models")}
-        >
-          {openKey === "models" ? renderMultiDropdown("models", modelFilterOptions) : null}
-        </FilterButton>
-
+        {/* 监测主题筛选 */}
         <FilterButton
           active={openKey === "topics"}
           count={value.topics.length}
@@ -355,10 +582,39 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
         >
           {openKey === "topics" ? renderMultiDropdown("topics", topicFilterOptions) : null}
         </FilterButton>
+
+        {/* 诊断意图筛选 */}
+        <FilterButton
+          active={openKey === "intents"}
+          count={value.intents.length}
+          label={getSelectedLabel(intentFilterOptions, value.intents, "全部意图")}
+          onClick={() => setOpenKey(openKey === "intents" ? null : "intents")}
+        >
+          {openKey === "intents" ? renderMultiDropdown("intents", intentFilterOptions) : null}
+        </FilterButton>
+
+        {/* Tags 筛选 */}
+        <FilterButton
+          active={openKey === "tags"}
+          count={value.tags.length}
+          label={getSelectedLabel(tagFilterOptions, value.tags, "全部标签")}
+          onClick={() => setOpenKey(openKey === "tags" ? null : "tags")}
+        >
+          {openKey === "tags" ? renderMultiDropdown("tags", tagFilterOptions) : null}
+        </FilterButton>
+
+        {/* 地区筛选 */}
+        <FilterButton
+          active={openKey === "regions"}
+          count={value.regions.length}
+          label={getSelectedLabel(regionFilterOptions, value.regions, "全部地区")}
+          onClick={() => setOpenKey(openKey === "regions" ? null : "regions")}
+        >
+          {openKey === "regions" ? renderMultiDropdown("regions", regionFilterOptions) : null}
+        </FilterButton>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {/* <span className="tabular-nums">{selectedCount > 0 ? `已选 ${selectedCount} 项` : "未限定维度"}</span> */}
         <Button
           className="h-8 gap-1.5 rounded-md px-3 text-xs"
           disabled={isDefaultFilters(value)}

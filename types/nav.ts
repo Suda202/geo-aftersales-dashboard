@@ -4,7 +4,6 @@ export type NavId =
   | "overview"
   | "prompts"
   | "knowledge"
-  | "insights"
   | "brands"
   | "settings";
 

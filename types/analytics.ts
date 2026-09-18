@@ -5,16 +5,41 @@ export type FilterChip = {
   value: string;
 };
 
+// ── 全局筛选 ──
+
+export type DateRangePreset = "lastWeek" | "last4Weeks" | "last12Weeks" | "custom";
+
+/** 对比时段计算方式（对齐 Profound Prev. Period 逻辑） */
+export type ComparisonPreset = "prevPeriod" | "prevPeriodLastMonth" | "custom";
+
 export type GlobalDateRange = {
-  endDate: string;
+  preset: DateRangePreset;
+  /** ISO date string, 周一开始 */
   startDate: string;
+  /** ISO date string, 周日结束 */
+  endDate: string;
 };
 
+/** 对比时段：默认取所选日期范围紧邻之前、等长的窗口 */
+export type ComparisonRange = {
+  preset: ComparisonPreset;
+  /** ISO date string，自定义时生效 */
+  startDate: string;
+  endDate: string;
+};
+
+export type TopicType = "品牌" | "非品牌";
+
 export type GlobalFilterState = {
-  brands: string[];
   dateRange: GlobalDateRange;
-  models: string[];
+  /** 对比时段 */
+  comparison: ComparisonRange;
+  platforms: string[];
   topics: string[];
+  /** 诊断意图（从标签中独立出来的业务字段） */
+  intents: string[];
+  tags: string[];
+  regions: string[];
 };
 
 export type GlobalFilterOption = {
@@ -22,7 +47,85 @@ export type GlobalFilterOption = {
   value: string;
 };
 
+// ── 数据模型（对齐 PRD 1.1.4.1 数据层级） ──
+
+/** 监测主题 */
+export type Topic = {
+  id: string;
+  name: string;
+  type: TopicType;
+  status: "启用" | "停用";
+  promptCount: number;
+};
+
+/** 监测问题 */
+export type Prompt = {
+  id: string;
+  topicId: string;
+  topicName: string;
+  text: string;
+  translation: string;
+  analysisTypes: ("可见度" | "情感")[];
+  /** 情感对象，analysisTypes 含"情感"时必填 */
+  sentimentTarget?: string;
+  tags: string[];
+  status: "启用" | "停用";
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** 有效回答 */
+export type Answer = {
+  id: string;
+  promptId: string;
+  platform: string;
+  content: string;
+  completedAt: string;
+  status: "有效" | "未获取";
+};
+
+/** 原始引用记录 */
+export type CitationRecord = {
+  answerId: string;
+  url: string;
+  domain: string;
+  /** 该回答中此 URL 的实际引用次数 */
+  count: number;
+};
+
+/** 品牌提及 */
+export type BrandMention = {
+  answerId: string;
+  brand: string;
+  firstPosition: number;
+  isMonitored: boolean;
+  isCompetitor: boolean;
+};
+
+/** 情感句子 */
+export type SentimentSentence = {
+  answerId: string;
+  brand: string;
+  type: "正面" | "负面";
+  text: string;
+};
+
+// ── 看板指标（对齐 PRD 1.2/1.3） ──
+
 export type BrandMetric = {
+  name: string;
+  /** 提及率 (0-100) */
+  mentionRate: number;
+  /** 声量份额 (0-100) */
+  sov: number;
+  /** 正向情感占比 (0-100) */
+  sentiment: number;
+  /** 平均提及位置 */
+  position: number;
+};
+
+/** @deprecated 使用 BrandMetric.mentionRate */
+export type LegacyBrandMetric = {
   name: string;
   score: number;
   sov: number;
@@ -36,20 +139,6 @@ export type CitationSourceRow = {
   retrieved: string;
   citation: string;
   type: string;
-};
-
-export type PromptRow = {
-  topic: string;
-  text: string;
-  visibility: string;
-  sentiment: string;
-  position: string;
-  volume: string;
-  intent: string;
-  branding: string;
-  tags: string[];
-  location: string;
-  status: "启用中" | "建议中" | "已归档";
 };
 
 export type ChatRow = {
