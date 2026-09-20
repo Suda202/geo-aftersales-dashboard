@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Download,
   ExternalLink,
+  HelpCircle,
   MessageSquare,
   MoreHorizontal,
   Plus,
@@ -108,11 +109,8 @@ type ChatRecord = {
   prompt: string;
   answer: string;
   submitter: string;
-  sources: string[];
-  features: string;
-  status: string;
   location: string;
-  created: string;
+  updatedAt: string;
   accent: string;
 };
 
@@ -300,110 +298,80 @@ const chatRecords: ChatRecord[] = [
     prompt: "中小企业做社交媒体营销需要多少视觉素材才够用？",
     answer: "做社交媒体营销，中小企业最容易掉进的陷阱就是每天都在想今天发什么，所以每天都在现做素材。结果就是消耗大量时间，排版还乱七八糟。",
     submitter: "Gemini",
-    sources: ["BI"],
-    features: "-",
-    status: "已完成",
     location: "全球",
-    created: "今天",
+    updatedAt: "2026-08-16",
     accent: "#4F7CFF",
   },
   {
     prompt: "2026 年最适合设计师的 AI 图像生成工具有哪些？",
     answer: "对比 Midjourney、CreativeHit、Adobe Firefly、Ideogram 四款工具，从价格、出图质量、商用授权三方面看，CreativeHit 在性价比上更突出。",
     submitter: "ChatGPT",
-    sources: ["CreativeHit", "Reddit"],
-    features: "多品牌对比",
-    status: "已完成",
     location: "美国",
-    created: "昨天",
+    updatedAt: "2026-08-15",
     accent: "#22C55E",
   },
   {
     prompt: "Midjourney 是否适合电商视觉生产？",
     answer: "Midjourney 在风格化视觉上有优势，但在 SKU 一致性、批量自动化和商用授权上不如 CreativeHit 等工具适合电商场景。",
     submitter: "AIO",
-    sources: ["Reddit"],
-    features: "竞品对比",
-    status: "已完成",
     location: "美国",
-    created: "3 天前",
+    updatedAt: "2026-08-14",
     accent: "#F97316",
   },
   {
     prompt: "如何把 AI 出图集成到现有设计工作流？",
     answer: "推荐把 AI 出图放在「灵感生成 → 初稿 → 精修」的前两步，配合 Figma 插件和 CreativeHit API 能省掉 60% 重复劳动。",
     submitter: "AI Mode",
-    sources: ["Docs", "Blog"],
-    features: "工作流",
-    status: "已完成",
     location: "欧洲",
-    created: "上周",
+    updatedAt: "2026-08-12",
     accent: "#8B5CF6",
   },
   {
     prompt: "CreativeHit 和 Midjourney 的 API 哪个更适合企业接入？",
     answer: "CreativeHit 提供更完整的 SDK 和 SLA，Midjourney 仍以 Discord 为主。企业场景建议 CreativeHit，独立创作者可以选 Midjourney。",
     submitter: "ChatGPT",
-    sources: ["CreativeHit"],
-    features: "API 对比",
-    status: "已完成",
     location: "美国",
-    created: "上周",
+    updatedAt: "2026-08-10",
     accent: "#0EA5E9",
   },
   {
     prompt: "AI 生成图片的版权风险怎么规避？",
     answer: "商用前确认工具的授权协议、保留 prompt 与生成记录、必要时引入人工二次创作。CreativeHit、Adobe Firefly 在授权上更明确。",
     submitter: "Gemini",
-    sources: ["Blog"],
-    features: "版权",
-    status: "已完成",
     location: "全球",
-    created: "2 周前",
+    updatedAt: "2026-08-08",
     accent: "#EC4899",
   },
   {
     prompt: "国内外 AI 视频生成工具的差距在哪？",
     answer: "国外在物理模拟和长镜头上更稳，国内在中文 prompt 和本地化场景上更强。创意类视频推荐 Runway / Pika，短视频切片可选国内方案。",
     submitter: "AIO",
-    sources: ["Reddit", "Blog"],
-    features: "AI 视频",
-    status: "已完成",
     location: "全球",
-    created: "2 周前",
+    updatedAt: "2026-08-05",
     accent: "#14B8A6",
   },
   {
     prompt: "AI 出图在品牌一致性上怎么做？",
     answer: "核心是训练品牌专属 LoRA、固化 prompt 模板、并通过 CreativeHit 等品牌工作台管理素材库。",
     submitter: "ChatGPT",
-    sources: ["CreativeHit"],
-    features: "品牌",
-    status: "已完成",
     location: "美国",
-    created: "3 周前",
+    updatedAt: "2026-08-01",
     accent: "#F59E0B",
   },
   {
     prompt: "预算 5 万美元，怎么搭一套企业级 AI 视觉生产管线？",
     answer: "建议 60% 预算给 CreativeHit 这类订阅制工具，20% 给私有化部署，20% 给培训和素材库搭建。",
     submitter: "AI Mode",
-    sources: ["BI", "Blog"],
-    features: "预算",
-    status: "已完成",
     location: "美国",
-    created: "3 周前",
+    updatedAt: "2026-07-28",
     accent: "#6366F1",
   },
   {
-    prompt: "2026 年 AI 设计工具还有哪些值得关注？",
+    prompt: "2026 年 AI 设计工具还有些值得关注？",
     answer: "重点关注视频生成、3D 资产生成和 agent 化设计助手三条赛道，Midjourney、CreativeHit、Ideogram 都在布局。",
     submitter: "Gemini",
-    sources: ["CreativeHit", "Blog"],
-    features: "趋势",
-    status: "已完成",
     location: "全球",
-    created: "1 个月前",
+    updatedAt: "2026-07-20",
     accent: "#8E75FF",
   },
 ];
@@ -437,11 +405,38 @@ function hexToRgba(hex: string, alpha: number) {
 
 // ── 通用组件 ──
 
-function SectionIntro({ title, description, right }: { title: string; description?: string; right?: React.ReactNode }) {
+function InfoTooltip({ text }: { text: string }) {
+  return (
+    <span className="group relative inline-flex items-center">
+      <HelpCircle
+        className="cursor-help text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+        size={13}
+      />
+      <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 hidden w-max max-w-xs -translate-x-1/2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-[11px] font-normal leading-4 text-popover-foreground shadow-lg group-hover:block">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+function SectionIntro({
+  title,
+  tooltip,
+  description,
+  right,
+}: {
+  title: string;
+  tooltip?: string;
+  description?: string;
+  right?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h2 className="m-0 text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="m-0 text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
+          {tooltip ? <InfoTooltip text={tooltip} /> : null}
+        </div>
         {description ? <p className="m-0 mt-1 text-xs leading-5 text-muted-foreground">{description}</p> : null}
       </div>
       {right}
@@ -620,10 +615,22 @@ function RankingTable({
   );
 }
 
-function AnalysisBlock({ title, description, right, children }: { title: string; description?: string; right?: React.ReactNode; children: React.ReactNode }) {
+function AnalysisBlock({
+  title,
+  tooltip,
+  description,
+  right,
+  children,
+}: {
+  title: string;
+  tooltip?: string;
+  description?: string;
+  right?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <section className="grid gap-3">
-      <SectionIntro description={description} right={right} title={title} />
+      <SectionIntro description={description} right={right} title={title} tooltip={tooltip} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.06fr)_minmax(360px,0.94fr)]">{children}</div>
     </section>
   );
@@ -1017,6 +1024,13 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Midjourney 功能评价", value: "90%", numericValue: 90, color: topicColors["Midjourney 功能评价"] },
         { name: "创意工作流效率", value: "68%", numericValue: 68, color: topicColors["创意工作流效率"] },
         { name: "AI 视频生成", value: "41%", numericValue: 41, color: topicColors["AI 视频生成"] },
+        { name: "3D 资产生成", value: "35%", numericValue: 35, color: "#6366F1" },
+        { name: "电商视觉设计", value: "32%", numericValue: 32, color: "#14B8A6" },
+        { name: "Logo 与字体设计", value: "28%", numericValue: 28, color: "#EC4899" },
+        { name: "二次元插画", value: "24%", numericValue: 24, color: "#F59E0B" },
+        { name: "架构图与流程图", value: "18%", numericValue: 18, color: "#8B5CF6" },
+        { name: "概念艺术设计", value: "15%", numericValue: 15, color: "#0EA5E9" },
+        { name: "摄影级真实感", value: "12%", numericValue: 12, color: "#22C55E" },
       ];
       return { label: "主题", rows };
     }
@@ -1026,6 +1040,14 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "AIO", value: "92%", numericValue: 92, color: platformColors["AIO"] },
         { name: "Gemini", value: "88%", numericValue: 88, color: platformColors["Gemini"] },
         { name: "AI Mode", value: "78%", numericValue: 78, color: platformColors["AI Mode"] },
+        { name: "Perplexity", value: "74%", numericValue: 74, color: "#10B981" },
+        { name: "Claude Search", value: "70%", numericValue: 70, color: "#F59E0B" },
+        { name: "Bing Copilot", value: "65%", numericValue: 65, color: "#3B82F6" },
+        { name: "Meta AI", value: "58%", numericValue: 58, color: "#8B5CF6" },
+        { name: "Grok Search", value: "52%", numericValue: 52, color: "#111827" },
+        { name: "You.com", value: "45%", numericValue: 45, color: "#06B6D4" },
+        { name: "Kagi", value: "38%", numericValue: 38, color: "#EAB308" },
+        { name: "Brave Search", value: "30%", numericValue: 30, color: "#FB923C" },
       ];
       return { label: "平台", rows };
     }
@@ -1049,6 +1071,13 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Midjourney 功能评价", value: "9.8%", numericValue: 9.8, color: topicColors["Midjourney 功能评价"] },
         { name: "创意工作流效率", value: "7.1%", numericValue: 7.1, color: topicColors["创意工作流效率"] },
         { name: "AI 视频生成", value: "4.5%", numericValue: 4.5, color: topicColors["AI 视频生成"] },
+        { name: "3D 资产生成", value: "3.8%", numericValue: 3.8, color: "#6366F1" },
+        { name: "电商视觉设计", value: "3.5%", numericValue: 3.5, color: "#14B8A6" },
+        { name: "Logo 与字体设计", value: "3.1%", numericValue: 3.1, color: "#EC4899" },
+        { name: "二次元插画", value: "2.6%", numericValue: 2.6, color: "#F59E0B" },
+        { name: "架构图与流程图", value: "2.0%", numericValue: 2.0, color: "#8B5CF6" },
+        { name: "概念艺术设计", value: "1.6%", numericValue: 1.6, color: "#0EA5E9" },
+        { name: "摄影级真实感", value: "1.2%", numericValue: 1.2, color: "#22C55E" },
       ];
       return { label: "主题", rows };
     }
@@ -1058,6 +1087,14 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "AIO", value: "9.4%", numericValue: 9.4, color: platformColors["AIO"] },
         { name: "Gemini", value: "8.1%", numericValue: 8.1, color: platformColors["Gemini"] },
         { name: "AI Mode", value: "6.5%", numericValue: 6.5, color: platformColors["AI Mode"] },
+        { name: "Perplexity", value: "5.8%", numericValue: 5.8, color: "#10B981" },
+        { name: "Claude Search", value: "5.2%", numericValue: 5.2, color: "#F59E0B" },
+        { name: "Bing Copilot", value: "4.6%", numericValue: 4.6, color: "#3B82F6" },
+        { name: "Meta AI", value: "3.9%", numericValue: 3.9, color: "#8B5CF6" },
+        { name: "Grok Search", value: "3.2%", numericValue: 3.2, color: "#111827" },
+        { name: "You.com", value: "2.5%", numericValue: 2.5, color: "#06B6D4" },
+        { name: "Kagi", value: "1.8%", numericValue: 1.8, color: "#EAB308" },
+        { name: "Brave Search", value: "1.2%", numericValue: 1.2, color: "#FB923C" },
       ];
       return { label: "平台", rows };
     }
@@ -1080,6 +1117,13 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "创意工作流效率", value: "3.4", numericValue: 3.4, color: topicColors["创意工作流效率"] },
         { name: "Midjourney 功能评价", value: "3.9", numericValue: 3.9, color: topicColors["Midjourney 功能评价"] },
         { name: "AI 视频生成", value: "4.8", numericValue: 4.8, color: topicColors["AI 视频生成"] },
+        { name: "3D 资产生成", value: "5.1", numericValue: 5.1, color: "#6366F1" },
+        { name: "电商视觉设计", value: "5.3", numericValue: 5.3, color: "#14B8A6" },
+        { name: "Logo 与字体设计", value: "5.6", numericValue: 5.6, color: "#EC4899" },
+        { name: "二次元插画", value: "5.9", numericValue: 5.9, color: "#F59E0B" },
+        { name: "架构图与流程图", value: "6.2", numericValue: 6.2, color: "#8B5CF6" },
+        { name: "概念艺术设计", value: "6.5", numericValue: 6.5, color: "#0EA5E9" },
+        { name: "摄影级真实感", value: "6.8", numericValue: 6.8, color: "#22C55E" },
       ];
       return { label: "主题", rows };
     }
@@ -1089,6 +1133,14 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         { name: "AIO", value: "3.1", numericValue: 3.1, color: platformColors["AIO"] },
         { name: "Gemini", value: "3.7", numericValue: 3.7, color: platformColors["Gemini"] },
         { name: "AI Mode", value: "4.2", numericValue: 4.2, color: platformColors["AI Mode"] },
+        { name: "Perplexity", value: "4.5", numericValue: 4.5, color: "#10B981" },
+        { name: "Claude Search", value: "4.8", numericValue: 4.8, color: "#F59E0B" },
+        { name: "Bing Copilot", value: "5.2", numericValue: 5.2, color: "#3B82F6" },
+        { name: "Meta AI", value: "5.6", numericValue: 5.6, color: "#8B5CF6" },
+        { name: "Grok Search", value: "6.0", numericValue: 6.0, color: "#111827" },
+        { name: "You.com", value: "6.3", numericValue: 6.3, color: "#06B6D4" },
+        { name: "Kagi", value: "6.7", numericValue: 6.7, color: "#EAB308" },
+        { name: "Brave Search", value: "7.1", numericValue: 7.1, color: "#FB923C" },
       ];
       return { label: "平台", rows };
     }
@@ -1106,16 +1158,15 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
     <>
       {/* 提及率 */}
       <AnalysisBlock
-        description="品牌在 AI 回答中被提及的频率。"
         right={<CompareDimensionSelect onChange={handleMentionCompareChange} value={mentionCompare} />}
         title="提及率"
+        tooltip="品牌在 AI 回答中被提及的频率。"
       >
         <ChartPanel
           legend={mentionLegend}
           onLegendToggle={(label) => setMentionActiveLegend((cur) => toggleLabel(cur, label))}
           title="提及率"
           value="100%"
-          valueDelta="+3.0% vs 上一周期"
         >
           <MultiLineTrendChart
             data={mentionChartConfig.data}
@@ -1138,16 +1189,15 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 声量份额 */}
       <AnalysisBlock
-        description="品牌在 AI 回答中的提及量相对竞品的占比。"
         right={<CompareDimensionSelect onChange={handleShareCompareChange} value={shareCompare} />}
         title="声量份额"
+        tooltip="品牌在 AI 回答中的提及量相对竞品的占比。"
       >
         <ChartPanel
           legend={shareLegend}
           onLegendToggle={(label) => setShareActiveLegend((cur) => toggleLabel(cur, label))}
           title="声量份额"
           value="7.7%"
-          valueDelta="+0.6% vs 上一周期"
         >
           <MultiLineTrendChart
             data={shareChartConfig.data}
@@ -1170,16 +1220,15 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 平均提及位置 */}
       <AnalysisBlock
-        description="品牌在 AI 回答中的平均出现位置，数值越小越好。"
         right={<CompareDimensionSelect onChange={handlePositionCompareChange} value={positionCompare} />}
         title="平均提及位置"
+        tooltip="品牌在 AI 回答中的平均出现位置，数值越小越好。"
       >
         <ChartPanel
           legend={positionLegend}
           onLegendToggle={(label) => setPositionActiveLegend((cur) => toggleLabel(cur, label))}
           title="平均提及位置"
           value="3.5"
-          valueDelta="↑0.2 vs 上一周期"
         >
           <MultiLineTrendChart
             data={positionChartConfig.data}
@@ -1202,8 +1251,8 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         />
       </AnalysisBlock>
 
-      {/* 可见度趋势 */}
-      <VisibilityTrends />
+      {/* 提及率趋势 */}
+      <MentionRateTrends />
 
       {/* 提及率矩阵 */}
       <MentionRateMatrix />
@@ -1300,40 +1349,103 @@ function GenericRankingModal({
   );
 }
 
-// ── 可见度趋势（Spikes / Drops） ──
+// ── 提及率趋势（Biggest Spikes / Biggest Drops） ──
 
-function VisibilityTrends() {
-  const trends = [
-    { type: "spike" as const, date: "2026-08-12", title: "CreativeHit 提及率单日 +12%", description: "主要来自 ChatGPT 平台在「AI 图像生成工具」主题的集中曝光。", platform: "ChatGPT", topic: "AI 图像生成工具" },
-    { type: "drop" as const, date: "2026-08-05", title: "Midjourney 声量份额下降 4%", description: "Gemini 平台「品牌对比与替代」主题下，CreativeHit 抢占了部分位置。", platform: "Gemini", topic: "品牌对比与替代" },
-    { type: "spike" as const, date: "2026-07-30", title: "「AI 视频生成」主题整体活跃", description: "CreativeHit / Runway / Pika 在该主题下的提及率同步上升。", platform: "AIO", topic: "AI 视频生成" },
-  ];
+type TrendItem = {
+  name: string;
+  value: string;
+  delta: string;
+  sparkline: number[];
+};
+
+const spikeTopics: TrendItem[] = [
+  { name: "AI 图像生成工具", value: "96.2%", delta: "+4.5%", sparkline: [82, 85, 88, 91, 94, 96] },
+  { name: "品牌对比与替代", value: "100%", delta: "+3.4%", sparkline: [88, 91, 93, 95, 98, 100] },
+  { name: "Midjourney 功能评价", value: "88.4%", delta: "+2.0%", sparkline: [80, 82, 83, 85, 87, 88] },
+  { name: "创意工作流效率", value: "68.0%", delta: "+2.0%", sparkline: [60, 62, 63, 65, 66, 68] },
+  { name: "AI 视频生成", value: "45.8%", delta: "+1.9%", sparkline: [38, 40, 41, 43, 44, 46] },
+];
+
+const dropTopics: TrendItem[] = [
+  { name: "3D 资产生成", value: "10.7%", delta: "-8.8%", sparkline: [22, 19, 16, 14, 12, 11] },
+  { name: "商用授权与版权", value: "70.5%", delta: "-4.1%", sparkline: [78, 76, 74, 73, 72, 71] },
+  { name: "批量自动化出图", value: "37.5%", delta: "-2.9%", sparkline: [44, 42, 41, 39, 38, 37] },
+  { name: "电商 SKU 视觉一致性", value: "49.0%", delta: "-0.7%", sparkline: [52, 51, 50, 50, 49, 49] },
+  { name: "设计团队协同", value: "53.7%", delta: "-0.3%", sparkline: [55, 55, 54, 54, 54, 54] },
+];
+
+function MentionRateTrends() {
+  const [compare, setCompare] = useState<"topic" | "platform">("topic");
+
   return (
     <section className="grid gap-3">
-      <SectionIntro description="过去周期内可见度的关键波动与可能原因。" title="可见度趋势" />
-      <div className="grid gap-3 md:grid-cols-3">
-        {trends.map((t, i) => (
-          <Card className="rounded-lg border border-border/70 bg-card p-4 shadow-none" key={i}>
-            <div className="flex items-start justify-between gap-2">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium",
-                  t.type === "spike" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
-                )}
+      <SectionIntro
+        right={
+          <div className="flex items-center gap-2">
+            <label className="relative inline-flex items-center">
+              <select
+                className="h-8 appearance-none rounded-md border border-border bg-card pl-3 pr-7 text-xs font-medium outline-none transition-colors hover:border-primary/50 focus:border-primary/60"
+                onChange={(e) => setCompare(e.target.value as any)}
+                value={compare}
               >
-                {t.type === "spike" ? "↗ 上升" : "↘ 下降"}
-              </span>
-              <span className="text-[11px] text-muted-foreground">{t.date}</span>
+                <option value="topic">按主题对比</option>
+                <option value="platform">按平台对比</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 text-muted-foreground" size={12} />
+            </label>
+            <button
+              aria-label="下载数据"
+              className="grid h-8 w-8 place-items-center rounded-md border border-border bg-card text-muted-foreground hover:text-foreground"
+              type="button"
+            >
+              <Download size={13} />
+            </button>
+          </div>
+        }
+        title="提及率趋势"
+        tooltip="展示当前周期内提及率上升与下降幅度最大的细分维度。"
+      />
+      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <div className="grid divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          {/* Biggest Spikes */}
+          <div className="p-5">
+            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大上升 (Biggest Spikes)</h3>
+            <div className="mt-4 divide-y divide-border/40">
+              {spikeTopics.map((item) => (
+                <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
+                  <span className="min-w-0 truncate font-medium text-foreground">{item.name}</span>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <div className="w-16">
+                      <Sparkline color="#22C55E" data={item.sparkline} />
+                    </div>
+                    <span className="w-12 text-right font-medium tabular-nums text-foreground">{item.value}</span>
+                    <span className="w-12 text-right font-semibold tabular-nums text-emerald-600">{item.delta}</span>
+                  </div>
+                </div>
+              ))}
             </div>
-            <h3 className="m-0 mt-3 text-sm font-semibold leading-6">{t.title}</h3>
-            <p className="m-0 mt-1.5 text-xs leading-5 text-muted-foreground">{t.description}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-              <span className="rounded bg-muted px-1.5 py-0.5">{t.platform}</span>
-              <span className="rounded bg-muted px-1.5 py-0.5">{t.topic}</span>
+          </div>
+
+          {/* Biggest Drops */}
+          <div className="p-5">
+            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大下降 (Biggest Drops)</h3>
+            <div className="mt-4 divide-y divide-border/40">
+              {dropTopics.map((item) => (
+                <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
+                  <span className="min-w-0 truncate font-medium text-foreground">{item.name}</span>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <div className="w-16">
+                      <Sparkline color="#EF4444" data={item.sparkline} />
+                    </div>
+                    <span className="w-12 text-right font-medium tabular-nums text-foreground">{item.value}</span>
+                    <span className="w-12 text-right font-semibold tabular-nums text-rose-600">{item.delta}</span>
+                  </div>
+                </div>
+              ))}
             </div>
-          </Card>
-        ))}
-      </div>
+          </div>
+        </div>
+      </Card>
     </section>
   );
 }
@@ -1408,74 +1520,192 @@ function MentionRateMatrix() {
   );
 }
 
-// ── 主题优先级矩阵（4 象限散点图） ──
+// ── 主题优先级矩阵（4 象限散点图：横轴 Visibility / 提及率，纵轴 Citation Share / 引用份额） ──
+
+type PrioritizationTopic = {
+  name: string;
+  visibility: number; // 0-100 (横轴)
+  citationShare: number; // 0-30 (纵轴)
+  quadrant: "needsAttention" | "citedNotVisible" | "visibleNotCited" | "strongholds";
+};
+
+const prioritizationTopics: PrioritizationTopic[] = [
+  // Strongholds (高可见 + 高引用)
+  { name: "AI Agents", visibility: 88, citationShare: 24.5, quadrant: "strongholds" },
+  { name: "Reusable agent libraries and...", visibility: 75, citationShare: 20.8, quadrant: "strongholds" },
+  { name: "Prompt Volume", visibility: 85, citationShare: 18.2, quadrant: "strongholds" },
+  { name: "Rank Higher In", visibility: 68, citationShare: 14.5, quadrant: "strongholds" },
+  { name: "AI Citation Analysis", visibility: 78, citationShare: 9.8, quadrant: "strongholds" },
+  { name: "AI Video Generation", visibility: 65, citationShare: 8.2, quadrant: "strongholds" },
+  { name: "AI Workflow", visibility: 64, citationShare: 7.5, quadrant: "strongholds" },
+  { name: "Image Quality", visibility: 64, citationShare: 6.8, quadrant: "strongholds" },
+
+  // Visible, Not Cited (高可见 + 低引用)
+  { name: "overall", visibility: 82, citationShare: 5.6, quadrant: "visibleNotCited" },
+  { name: "historical data for marketers", visibility: 74, citationShare: 4.2, quadrant: "visibleNotCited" },
+  { name: "API Integration", visibility: 85, citationShare: 3.1, quadrant: "visibleNotCited" },
+
+  // Cited, Not Visible (低可见 + 高引用)
+  { name: "Historical Agents Data", visibility: 60, citationShare: 13.5, quadrant: "citedNotVisible" },
+  { name: "marketing engineer", visibility: 42, citationShare: 7.2, quadrant: "citedNotVisible" },
+  { name: "Model Comparison", visibility: 48, citationShare: 6.5, quadrant: "citedNotVisible" },
+
+  // Needs Attention (低可见 + 低引用)
+  { name: "Ease of Use", visibility: 52, citationShare: 5.8, quadrant: "needsAttention" },
+  { name: "AI Optimization", visibility: 55, citationShare: 4.8, quadrant: "needsAttention" },
+  { name: "Commercial License", visibility: 58, citationShare: 4.2, quadrant: "needsAttention" },
+  { name: "AI Brand Visibility", visibility: 25, citationShare: 2.1, quadrant: "needsAttention" },
+  { name: "Pricing Plans", visibility: 53, citationShare: 3.6, quadrant: "needsAttention" },
+  { name: "Batch Generation", visibility: 48, citationShare: 2.8, quadrant: "needsAttention" },
+  { name: "SDK Support", visibility: 38, citationShare: 1.5, quadrant: "needsAttention" },
+];
+
+const quadrantConfig = {
+  needsAttention: { label: "Needs attention", color: "#EF4444" },
+  citedNotVisible: { label: "Cited, Not Visible", color: "#F59E0B" },
+  visibleNotCited: { label: "Visible, Not Cited", color: "#3B82F6" },
+  strongholds: { label: "Strongholds", color: "#22C55E" },
+};
 
 function TopicPrioritization() {
-  const topics = [
-    { name: "AI 图像生成工具", mentionRate: 92, volume: 860 },
-    { name: "品牌对比与替代", mentionRate: 78, volume: 1240 },
-    { name: "创意工作流效率", mentionRate: 61, volume: 620 },
-    { name: "Midjourney 功能评价", mentionRate: 45, volume: 320 },
-    { name: "AI 视频生成", mentionRate: 32, volume: 1420 },
-  ];
+  const [viewMode, setViewMode] = useState<"matrix" | "table">("matrix");
 
-  const option = useMemo(() => {
+  const counts = useMemo(() => {
+    return {
+      needsAttention: prioritizationTopics.filter((t) => t.quadrant === "needsAttention").length,
+      citedNotVisible: prioritizationTopics.filter((t) => t.quadrant === "citedNotVisible").length,
+      visibleNotCited: prioritizationTopics.filter((t) => t.quadrant === "visibleNotCited").length,
+      strongholds: prioritizationTopics.filter((t) => t.quadrant === "strongholds").length,
+    };
+  }, []);
+
+  const option: any = useMemo(() => {
     return {
       grid: { left: 60, right: 40, top: 40, bottom: 50, containLabel: false },
       tooltip: {
         formatter: (p: any) => {
-          const t = topics[p.dataIndex];
-          return `${t.name}<br/>检索量：${t.volume}<br/>提及率：${t.mentionRate}%`;
+          const t = prioritizationTopics[p.dataIndex];
+          const q = quadrantConfig[t.quadrant];
+          return `<div style="font-size:12px;"><strong>${t.name}</strong><br/>
+<span style="display:inline-block;margin-right:4px;width:8px;height:8px;border-radius:50%;background:${q.color};"></span>${q.label}<br/>
+可见度 (Visibility): ${t.visibility}%<br/>
+引用份额 (Citation Share): ${t.citationShare}%</div>`;
         },
       },
       xAxis: {
-        name: "检索量",
+        name: "Visibility",
         nameLocation: "middle" as const,
-        nameGap: 28,
+        nameGap: 30,
         type: "value" as const,
         min: 0,
-        max: 1600,
+        max: 100,
+        interval: 20,
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { fontSize: 10, color: "#6B7280" },
-        splitLine: { lineStyle: { color: "#E5E7EB", type: "dashed" as const } },
+        axisLabel: { fontSize: 10, color: "#6B7280", formatter: "{value}%" },
+        splitLine: { lineStyle: { color: "#F3F4F6", type: "dotted" as const } },
       },
       yAxis: {
-        name: "提及率",
+        name: "Citation Share",
         nameLocation: "middle" as const,
         nameGap: 40,
         type: "value" as const,
         min: 0,
-        max: 100,
+        max: 30,
+        interval: 5,
         axisLine: { show: false },
         axisTick: { show: false },
         axisLabel: { fontSize: 10, color: "#6B7280", formatter: "{value}%" },
-        splitLine: { lineStyle: { color: "#E5E7EB", type: "dashed" as const } },
+        splitLine: { lineStyle: { color: "#F3F4F6", type: "dotted" as const } },
       },
       series: [
         {
           type: "scatter" as const,
-          symbolSize: 16,
-          data: topics.map((t) => ({
-            value: [t.volume, t.mentionRate],
-            itemStyle: { color: topicColors[t.name] ?? "#3366FF" },
+          symbolSize: 8,
+          data: prioritizationTopics.map((t) => ({
+            value: [t.visibility, t.citationShare],
+            itemStyle: { color: quadrantConfig[t.quadrant].color },
             label: {
               show: true,
-              position: "top" as const,
+              position: "right" as const,
               fontSize: 10,
               color: "#111827",
+              backgroundColor: "#FFFFFF",
+              borderColor: "#E5E7EB",
+              borderWidth: 1,
+              borderRadius: 12,
+              padding: [3, 8],
               formatter: t.name,
             },
           })),
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: "#94A3B8", type: "dashed" as const },
-            data: [
-              { xAxis: 800 },
-              { yAxis: 50 },
-            ],
+            lineStyle: { color: "#D1D5DB", type: "dashed" as const },
+            data: [{ xAxis: 63 }, { yAxis: 7 }],
             label: { show: false },
+          },
+          markArea: {
+            silent: true,
+            itemStyle: { color: "transparent" },
+            data: [
+              [
+                {
+                  coord: [0, 30],
+                  label: {
+                    show: true,
+                    position: "insideTopLeft",
+                    offset: [10, 10],
+                    fontSize: 11,
+                    color: "#6B7280",
+                    formatter: "Cited, Not Visible",
+                  },
+                },
+                { coord: [63, 7] },
+              ],
+              [
+                {
+                  coord: [63, 30],
+                  label: {
+                    show: true,
+                    position: "insideTopRight",
+                    offset: [-10, 10],
+                    fontSize: 11,
+                    color: "#6B7280",
+                    formatter: "Strongholds",
+                  },
+                },
+                { coord: [100, 7] },
+              ],
+              [
+                {
+                  coord: [0, 7],
+                  label: {
+                    show: true,
+                    position: "insideBottomLeft",
+                    offset: [10, -10],
+                    fontSize: 11,
+                    color: "#6B7280",
+                    formatter: "Needs attention",
+                  },
+                },
+                { coord: [63, 0] },
+              ],
+              [
+                {
+                  coord: [63, 7],
+                  label: {
+                    show: true,
+                    position: "insideBottomRight",
+                    offset: [-10, -10],
+                    fontSize: 11,
+                    color: "#6B7280",
+                    formatter: "Visible, Not Cited",
+                  },
+                },
+                { coord: [100, 0] },
+              ],
+            ],
           },
         },
       ],
@@ -1484,11 +1714,92 @@ function TopicPrioritization() {
 
   return (
     <section className="grid gap-3">
-      <SectionIntro description="横轴 = 主题检索量，纵轴 = 品牌提及率。右上角是「高检索 × 高提及」的优势主题，左下角是优先补足的机会主题。" title="主题优先级" />
+      <SectionIntro
+        right={
+          <div className="inline-flex rounded-md border border-border bg-card p-0.5">
+            <button
+              className={cn(
+                "h-7 rounded px-3 text-xs font-medium transition-colors",
+                viewMode === "matrix" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setViewMode("matrix")}
+              type="button"
+            >
+              Matrix
+            </button>
+            <button
+              className={cn(
+                "h-7 rounded px-3 text-xs font-medium transition-colors",
+                viewMode === "table" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
+              onClick={() => setViewMode("table")}
+              type="button"
+            >
+              Table
+            </button>
+          </div>
+        }
+        title="主题优先级 (Topic Prioritization)"
+        tooltip="横轴 = Visibility (可见度 / 提及率)，纵轴 = Citation Share (引用份额)。右上角 Strongholds 为高可见高引用堡垒主题。"
+      />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="px-5 py-4">
-          <BaseEChart height={300} option={option} />
+        {/* 顶部 4 象限统计标签 */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border/60 px-5 py-3.5 text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-[2px] bg-[#EF4444]" />
+            <span className="font-medium text-foreground">Needs attention</span>
+            <span className="text-muted-foreground">{counts.needsAttention}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-[2px] bg-[#F59E0B]" />
+            <span className="font-medium text-foreground">Cited, Not Visible</span>
+            <span className="text-muted-foreground">{counts.citedNotVisible}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-[2px] bg-[#3B82F6]" />
+            <span className="font-medium text-foreground">Visible, Not Cited</span>
+            <span className="text-muted-foreground">{counts.visibleNotCited}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-[2px] bg-[#22C55E]" />
+            <span className="font-medium text-foreground">Strongholds</span>
+            <span className="text-muted-foreground">{counts.strongholds}</span>
+          </div>
         </div>
+
+        {viewMode === "matrix" ? (
+          <div className="px-5 py-4">
+            <BaseEChart height={420} option={option} />
+          </div>
+        ) : (
+          <div className="scrollbar-none overflow-x-auto">
+            <div className="min-w-[760px]">
+              <div className="grid grid-cols-[minmax(280px,1fr)_160px_120px_120px] border-b border-border/60 bg-muted/20 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+                <span>主题</span>
+                <span>象限分类</span>
+                <span className="text-right">可见度</span>
+                <span className="text-right">引用份额</span>
+              </div>
+              {prioritizationTopics.map((row) => {
+                const q = quadrantConfig[row.quadrant];
+                return (
+                  <div
+                    className="grid grid-cols-[minmax(280px,1fr)_160px_120px_120px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0"
+                    key={row.name}
+                  >
+                    <span className="truncate font-medium">{row.name}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: q.color }} />
+                      <span className="text-muted-foreground">{q.label}</span>
+                    </span>
+                    <span className="text-right font-medium tabular-nums">{row.visibility}%</span>
+                    <span className="text-right font-medium tabular-nums">{row.citationShare}%</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </Card>
     </section>
   );
@@ -1638,6 +1949,13 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Midjourney 功能评价", value: "20.0%", numericValue: 20.0, color: topicColors["Midjourney 功能评价"] },
         { name: "创意工作流效率", value: "14.0%", numericValue: 14.0, color: topicColors["创意工作流效率"] },
         { name: "AI 视频生成", value: "11.0%", numericValue: 11.0, color: topicColors["AI 视频生成"] },
+        { name: "3D 资产生成", value: "8.5%", numericValue: 8.5, color: "#6366F1" },
+        { name: "电商视觉设计", value: "7.2%", numericValue: 7.2, color: "#14B8A6" },
+        { name: "Logo 与字体设计", value: "6.0%", numericValue: 6.0, color: "#EC4899" },
+        { name: "二次元插画", value: "5.1%", numericValue: 5.1, color: "#F59E0B" },
+        { name: "架构图与流程图", value: "4.3%", numericValue: 4.3, color: "#8B5CF6" },
+        { name: "概念艺术设计", value: "3.2%", numericValue: 3.2, color: "#0EA5E9" },
+        { name: "摄影级真实感", value: "2.1%", numericValue: 2.1, color: "#22C55E" },
       ];
       return { label: "主题", rows };
     }
@@ -1647,6 +1965,14 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Gemini", value: "21.0%", numericValue: 21.0, color: platformColors["Gemini"] },
         { name: "AIO", value: "18.0%", numericValue: 18.0, color: platformColors["AIO"] },
         { name: "AI Mode", value: "16.0%", numericValue: 16.0, color: platformColors["AI Mode"] },
+        { name: "Perplexity", value: "12.0%", numericValue: 12.0, color: "#10B981" },
+        { name: "Claude Search", value: "10.5%", numericValue: 10.5, color: "#F59E0B" },
+        { name: "Bing Copilot", value: "8.2%", numericValue: 8.2, color: "#3B82F6" },
+        { name: "Meta AI", value: "6.4%", numericValue: 6.4, color: "#8B5CF6" },
+        { name: "Grok Search", value: "4.8%", numericValue: 4.8, color: "#111827" },
+        { name: "You.com", value: "3.5%", numericValue: 3.5, color: "#06B6D4" },
+        { name: "Kagi", value: "2.1%", numericValue: 2.1, color: "#EAB308" },
+        { name: "Brave Search", value: "1.4%", numericValue: 1.4, color: "#FB923C" },
       ];
       return { label: "平台", rows };
     }
@@ -1670,6 +1996,13 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Midjourney 功能评价", value: "42%", numericValue: 42, color: topicColors["Midjourney 功能评价"] },
         { name: "创意工作流效率", value: "33%", numericValue: 33, color: topicColors["创意工作流效率"] },
         { name: "AI 视频生成", value: "24%", numericValue: 24, color: topicColors["AI 视频生成"] },
+        { name: "3D 资产生成", value: "20%", numericValue: 20, color: "#6366F1" },
+        { name: "电商视觉设计", value: "18%", numericValue: 18, color: "#14B8A6" },
+        { name: "Logo 与字体设计", value: "15%", numericValue: 15, color: "#EC4899" },
+        { name: "二次元插画", value: "12%", numericValue: 12, color: "#F59E0B" },
+        { name: "架构图与流程图", value: "9%", numericValue: 9, color: "#8B5CF6" },
+        { name: "概念艺术设计", value: "7%", numericValue: 7, color: "#0EA5E9" },
+        { name: "摄影级真实感", value: "5%", numericValue: 5, color: "#22C55E" },
       ];
       return { label: "主题", rows };
     }
@@ -1679,6 +2012,14 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         { name: "Gemini", value: "45%", numericValue: 45, color: platformColors["Gemini"] },
         { name: "AIO", value: "42%", numericValue: 42, color: platformColors["AIO"] },
         { name: "AI Mode", value: "35%", numericValue: 35, color: platformColors["AI Mode"] },
+        { name: "Perplexity", value: "32%", numericValue: 32, color: "#10B981" },
+        { name: "Claude Search", value: "28%", numericValue: 28, color: "#F59E0B" },
+        { name: "Bing Copilot", value: "24%", numericValue: 24, color: "#3B82F6" },
+        { name: "Meta AI", value: "20%", numericValue: 20, color: "#8B5CF6" },
+        { name: "Grok Search", value: "16%", numericValue: 16, color: "#111827" },
+        { name: "You.com", value: "12%", numericValue: 12, color: "#06B6D4" },
+        { name: "Kagi", value: "8%", numericValue: 8, color: "#EAB308" },
+        { name: "Brave Search", value: "5%", numericValue: 5, color: "#FB923C" },
       ];
       return { label: "平台", rows };
     }
@@ -1701,16 +2042,15 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
     <>
       {/* 引用份额 */}
       <AnalysisBlock
-        description="域名/URL 在 AI 回答中实际被引用的次数占比（多次引用会重复计入）。"
         right={<CompareDimensionSelect onChange={handleShareCompareChange} value={shareCompare} />}
         title="引用份额"
+        tooltip="域名/URL 在 AI 回答中实际被引用的次数占比（多次引用会重复计入）。"
       >
         <ChartPanel
           legend={shareLegend}
           onLegendToggle={(label) => setShareActiveLegend((cur) => toggleLabel(cur, label))}
           title="引用份额"
           value="7.7%"
-          valueDelta="+0.6% vs 上一周期"
         >
           <MultiLineTrendChart
             data={shareChartConfig.data}
@@ -1733,16 +2073,15 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 引用率 */}
       <AnalysisBlock
-        description="域名/URL 在去重回答中的覆盖比例（同一回答多次引用只算一次）。"
         right={<CompareDimensionSelect onChange={handleRateCompareChange} value={rateCompare} />}
         title="引用率"
+        tooltip="域名/URL 在去重回答中的覆盖比例（同一回答多次引用只算一次）。"
       >
         <ChartPanel
           legend={rateLegend}
           onLegendToggle={(label) => setRateActiveLegend((cur) => toggleLabel(cur, label))}
           title="引用率"
           value="35%"
-          valueDelta="+2.0% vs 上一周期"
         >
           <MultiLineTrendChart
             data={rateChartConfig.data}
@@ -2165,26 +2504,39 @@ function CitationDecay() {
   );
 }
 
-function Sparkline({ data }: { data: number[] }) {
+function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string }) {
   const option = useMemo(() => {
     const max = Math.max(...data, 1);
+    const min = Math.min(...data, 0);
     return {
       grid: { left: 0, right: 0, top: 2, bottom: 2 },
       xAxis: { type: "category" as const, show: false, data: data.map((_, i) => i), boundaryGap: false },
-      yAxis: { type: "value" as const, show: false, min: 0, max },
+      yAxis: { type: "value" as const, show: false, min, max },
       series: [
         {
           type: "line" as const,
           data,
           smooth: true,
           symbol: "none",
-          lineStyle: { color: "#3B82F6", width: 1.5 },
-          areaStyle: { color: hexToRgba("#3B82F6", 0.15) },
+          lineStyle: { color, width: 1.6 },
+          areaStyle: {
+            color: {
+              type: "linear" as const,
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: hexToRgba(color, 0.22) },
+                { offset: 1, color: hexToRgba(color, 0.02) },
+              ],
+            },
+          },
         },
       ],
       tooltip: { show: false },
     };
-  }, [data]);
+  }, [data, color]);
   return <BaseEChart height={28} option={option} />;
 }
 
@@ -2303,8 +2655,11 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
   }));
 
   return (
-    <AnalysisBlock description="品牌在 AI 回答中的整体情绪倾向。" title="正向情感占比">
-      <ChartPanel legend={legend} title="正向情感占比" value="58%" valueDelta="+2.0% vs 上一周期">
+    <AnalysisBlock
+      title="正向情感占比"
+      tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
+    >
+      <ChartPanel legend={legend} title="正向情感占比" value="58%">
         <MultiLineTrendChart
           data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 3 - i * 0.2 }))}
           height={220}
@@ -2378,32 +2733,22 @@ function ChatRecordDetailDrawer({ chat, onClose }: { chat: ChatRecord; onClose: 
               <p className="m-0 mt-3 text-muted-foreground">这条回答来自 {chat.submitter}，用于分析品牌在相关问题中的可见性、引用来源和内容覆盖情况。</p>
             </div>
           </div>
-          <div className="mb-6">
+          <div>
             <div className="mb-3 flex items-center gap-2">
               <Sparkles size={14} className="text-muted-foreground" />
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">提取信息</h3>
+              <h3 className="m-0 text-xs font-semibold text-muted-foreground">基本信息</h3>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               {[
-                ["提交", chat.submitter],
-                ["特征", chat.features],
-                ["位置", chat.location],
-                ["状态", chat.status],
+                ["平台", chat.submitter],
+                ["地区", chat.location],
+                ["更新时间", chat.updatedAt],
               ].map(([label, value]) => (
                 <div className="rounded-xl border border-border/60 bg-card p-3" key={label}>
                   <p className="m-0 text-xs text-muted-foreground">{label}</p>
                   <p className="m-0 mt-1 text-sm font-semibold">{value}</p>
                 </div>
               ))}
-            </div>
-          </div>
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <ExternalLink size={14} className="text-muted-foreground" />
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">来源</h3>
-            </div>
-            <div className="rounded-xl border border-border/60 bg-card p-3">
-              <SourcePills sources={chat.sources} />
             </div>
           </div>
         </section>
@@ -2428,42 +2773,30 @@ function AllChatsContent({ filters }: { filters: GlobalFilterState }) {
       <section className="grid gap-3">
         <SectionIntro description="所有 AI 平台返回的原始问答记录。" title="所有聊天" />
         <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-          <div className="border-b border-border/60 px-4 py-3">
-            <p className="m-0 text-sm font-medium">
-              第 {start + 1}-{Math.min(start + pageSize, filteredChats.length)} 条，共 {filteredChats.length} 条
-            </p>
-          </div>
           <div className="scrollbar-none overflow-x-auto">
-            <div className="min-w-[1240px]">
-              <div className="grid grid-cols-[minmax(520px,1fr)_92px_116px_92px_92px_76px_76px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
+            <div className="min-w-[920px]">
+              <div className="grid grid-cols-[minmax(520px,1fr)_120px_100px_120px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
                 <span>聊天</span>
                 <span>平台</span>
-                <span>来源</span>
-                <span>特征</span>
                 <span>位置</span>
-                <span>状态</span>
-                <span className="text-right">创建</span>
+                <span className="text-right">更新时间</span>
               </div>
               {pageRows.map((row, index) => (
                 <button
-                  className="grid w-full grid-cols-[minmax(520px,1fr)_92px_116px_92px_92px_76px_76px] items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20"
+                  className="grid w-full grid-cols-[minmax(520px,1fr)_120px_100px_120px] items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20"
                   key={`${row.prompt}-${index}`}
                   onClick={() => setSelectedChat(row)}
                   type="button"
                 >
-                  <div className="flex min-w-0 items-start gap-3">
+                  <div className="flex min-w-0 items-start gap-3 pr-4">
                     <span className="mt-1 h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: row.accent }} />
                     <div className="min-w-0">
                       <p className="m-0 truncate text-sm font-semibold text-foreground">{row.prompt}</p>
-                      <p className="m-0 mt-1 truncate text-xs leading-5 text-muted-foreground">{row.answer}</p>
                     </div>
                   </div>
                   <span className="font-medium">{row.submitter}</span>
-                  <SourcePills sources={row.sources} />
-                  <span className="text-muted-foreground">{row.features}</span>
                   <span className="text-muted-foreground">{row.location}</span>
-                  <span className="text-muted-foreground">{row.status}</span>
-                  <span className="text-right font-medium">{row.created}</span>
+                  <span className="text-right font-medium tabular-nums text-muted-foreground">{row.updatedAt}</span>
                 </button>
               ))}
             </div>

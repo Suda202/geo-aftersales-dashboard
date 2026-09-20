@@ -7,7 +7,7 @@ export type FilterChip = {
 
 // ── 全局筛选 ──
 
-export type DateRangePreset = "lastWeek" | "last4Weeks" | "last12Weeks" | "custom";
+export type DateRangePreset = "last7Days" | "last30Days" | "last60Days" | "last90Days" | "last180Days" | "last365Days" | "custom";
 
 /** 对比时段计算方式（对齐 Profound Prev. Period 逻辑） */
 export type ComparisonPreset = "prevPeriod" | "prevPeriodLastMonth" | "custom";

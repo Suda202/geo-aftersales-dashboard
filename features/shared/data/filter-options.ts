@@ -20,25 +20,18 @@ function formatDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function getWeekRange(weeksAgo: number): { startDate: string; endDate: string } {
+function getDaysAgoRange(days: number): { startDate: string; endDate: string } {
   const now = new Date();
-  const thisMonday = getMonday(now);
-  const targetMonday = new Date(thisMonday);
-  targetMonday.setDate(targetMonday.getDate() - weeksAgo * 7);
-  const targetSunday = getSunday(targetMonday);
-  return { startDate: formatDate(targetMonday), endDate: formatDate(targetSunday) };
-}
-
-function getMultiWeekRange(weeks: number): { startDate: string; endDate: string } {
-  const end = getWeekRange(1); // last week
-  const start = getWeekRange(weeks); // N weeks ago
-  return { startDate: start.startDate, endDate: end.endDate };
+  const end = new Date(now);
+  const start = new Date(now);
+  start.setDate(start.getDate() - days + 1);
+  return { startDate: formatDate(start), endDate: formatDate(end) };
 }
 
 function getDefaultDateRange(): GlobalFilterState["dateRange"] {
-  const range = getWeekRange(1); // 上周
+  const range = getDaysAgoRange(7); // 近 7 天
   return {
-    preset: "lastWeek" as DateRangePreset,
+    preset: "last7Days" as DateRangePreset,
     ...range,
   };
 }
@@ -92,22 +85,31 @@ export function resolveComparisonRange(
 }
 
 export const dateRangeOptions: GlobalFilterOption[] = [
-  { label: "上周", value: "lastWeek" },
-  { label: "近 4 周", value: "last4Weeks" },
-  { label: "近 12 周", value: "last12Weeks" },
+  { label: "近 7 天", value: "last7Days" },
+  { label: "近 30 天", value: "last30Days" },
+  { label: "近 60 天", value: "last60Days" },
+  { label: "近 90 天", value: "last90Days" },
+  { label: "近 180 天", value: "last180Days" },
+  { label: "近 365 天", value: "last365Days" },
   { label: "自定义", value: "custom" },
 ];
 
 export function resolveDateRange(preset: DateRangePreset): { startDate: string; endDate: string } {
   switch (preset) {
-    case "lastWeek":
-      return getWeekRange(1);
-    case "last4Weeks":
-      return getMultiWeekRange(4);
-    case "last12Weeks":
-      return getMultiWeekRange(12);
+    case "last7Days":
+      return getDaysAgoRange(7);
+    case "last30Days":
+      return getDaysAgoRange(30);
+    case "last60Days":
+      return getDaysAgoRange(60);
+    case "last90Days":
+      return getDaysAgoRange(90);
+    case "last180Days":
+      return getDaysAgoRange(180);
+    case "last365Days":
+      return getDaysAgoRange(365);
     case "custom":
-      return getWeekRange(1);
+      return getDaysAgoRange(7);
   }
 }
 

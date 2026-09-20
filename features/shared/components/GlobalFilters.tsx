@@ -26,9 +26,12 @@ const MONTH_NAV_END = new Date(2030, 11);
 type FilterKey = "date" | "comparison" | "platforms" | "topics" | "intents" | "tags" | "regions";
 
 const datePresets: { preset: DateRangePreset; label: string }[] = [
-  { preset: "lastWeek", label: "上周" },
-  { preset: "last4Weeks", label: "近 4 周" },
-  { preset: "last12Weeks", label: "近 12 周" },
+  { preset: "last7Days", label: "近 7 天" },
+  { preset: "last30Days", label: "近 30 天" },
+  { preset: "last60Days", label: "近 60 天" },
+  { preset: "last90Days", label: "近 90 天" },
+  { preset: "last180Days", label: "近 180 天" },
+  { preset: "last365Days", label: "近 365 天" },
 ];
 
 type GlobalFiltersProps = {
@@ -77,9 +80,12 @@ function getSunday(monday: Date): Date {
 function formatDateLabel(dateRange: GlobalDateRange) {
   if (dateRange.preset !== "custom") {
     const presetLabels: Record<string, string> = {
-      lastWeek: "上周",
-      last4Weeks: "近 4 周",
-      last12Weeks: "近 12 周",
+      last7Days: "近 7 天",
+      last30Days: "近 30 天",
+      last60Days: "近 60 天",
+      last90Days: "近 90 天",
+      last180Days: "近 180 天",
+      last365Days: "近 365 天",
     };
     return presetLabels[dateRange.preset] ?? "选择日期";
   }

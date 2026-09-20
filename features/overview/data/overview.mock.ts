@@ -136,10 +136,18 @@ export const sentimentTrend = [
 // 正向情感占比排名（按 sentiment 降序）
 export const sentimentRows: BrandMetric[] = [
   { name: "OpenAI", mentionRate: 96, sov: 6.2, sentiment: 66, position: 1 },
+  { name: "CreativeHit", mentionRate: 100, sov: 7.7, sentiment: 62, position: 2.5 },
   { name: "Midjourney", mentionRate: 100, sov: 7.7, sentiment: 58, position: 3.5 },
   { name: "Claude", mentionRate: 82, sov: 5.1, sentiment: 57, position: 2 },
   { name: "Autodraw", mentionRate: 84, sov: 5.4, sentiment: 55, position: 2 },
   { name: "Adobe", mentionRate: 100, sov: 7.7, sentiment: 54, position: 4.8 },
+  { name: "Stable Diffusion", mentionRate: 62, sov: 3.2, sentiment: 53, position: 4.5 },
+  { name: "Canva", mentionRate: 100, sov: 7.7, sentiment: 52, position: 4.2 },
+  { name: "Runway", mentionRate: 70, sov: 4.0, sentiment: 51, position: 3.8 },
+  { name: "ElevenLabs", mentionRate: 100, sov: 7.7, sentiment: 49, position: 4 },
+  { name: "Pika", mentionRate: 65, sov: 3.5, sentiment: 49, position: 4.2 },
+  { name: "Jasper", mentionRate: 74, sov: 4.2, sentiment: 48, position: 3 },
+  { name: "Ideogram", mentionRate: 100, sov: 7.7, sentiment: 47, position: 5 },
 ];
 
 export const shareOfVoice: ShareOfVoiceItem[] = [
@@ -157,16 +165,44 @@ export const visibilityRows: BrandMetric[] = [
   { name: "Canva", mentionRate: 100, sov: 7.7, sentiment: 52, position: 4.2 },
   { name: "ElevenLabs", mentionRate: 100, sov: 7.7, sentiment: 49, position: 4 },
   { name: "Ideogram", mentionRate: 100, sov: 7.7, sentiment: 47, position: 5 },
+  { name: "OpenAI", mentionRate: 96, sov: 6.2, sentiment: 66, position: 1 },
+  { name: "Autodraw", mentionRate: 84, sov: 5.4, sentiment: 55, position: 2 },
+  { name: "Claude", mentionRate: 82, sov: 5.1, sentiment: 57, position: 2 },
+  { name: "Jasper", mentionRate: 74, sov: 4.2, sentiment: 48, position: 3 },
+  { name: "Runway", mentionRate: 70, sov: 4.0, sentiment: 51, position: 3.8 },
+  { name: "Pika", mentionRate: 65, sov: 3.5, sentiment: 49, position: 4.2 },
+  { name: "Stable Diffusion", mentionRate: 62, sov: 3.2, sentiment: 53, position: 4.5 },
 ];
 
-export const shareRows: BrandMetric[] = visibilityRows;
+export const shareRows: BrandMetric[] = [
+  { name: "Midjourney", mentionRate: 100, sov: 13.3, sentiment: 58, position: 3.5 },
+  { name: "Canva", mentionRate: 100, sov: 10.7, sentiment: 52, position: 4.2 },
+  { name: "Adobe", mentionRate: 100, sov: 9.6, sentiment: 54, position: 4.8 },
+  { name: "CreativeHit", mentionRate: 100, sov: 7.7, sentiment: 62, position: 2.5 },
+  { name: "ElevenLabs", mentionRate: 100, sov: 6.4, sentiment: 49, position: 4 },
+  { name: "OpenAI", mentionRate: 96, sov: 6.2, sentiment: 66, position: 1 },
+  { name: "Ideogram", mentionRate: 100, sov: 5.3, sentiment: 47, position: 5 },
+  { name: "Autodraw", mentionRate: 84, sov: 5.4, sentiment: 55, position: 2 },
+  { name: "Claude", mentionRate: 82, sov: 5.1, sentiment: 57, position: 2 },
+  { name: "Jasper", mentionRate: 74, sov: 4.2, sentiment: 48, position: 3 },
+  { name: "Runway", mentionRate: 70, sov: 3.8, sentiment: 51, position: 3.8 },
+  { name: "Other", mentionRate: 100, sov: 22.9, sentiment: 50, position: 5.5 },
+];
 
 export const rankingRows: BrandMetric[] = [
   { name: "OpenAI", mentionRate: 96, sov: 6.2, sentiment: 66, position: 1 },
   { name: "Autodraw", mentionRate: 84, sov: 5.4, sentiment: 55, position: 2 },
   { name: "Claude", mentionRate: 82, sov: 5.1, sentiment: 57, position: 2 },
+  { name: "CreativeHit", mentionRate: 100, sov: 7.7, sentiment: 62, position: 2.5 },
   { name: "Jasper", mentionRate: 74, sov: 4.2, sentiment: 48, position: 3 },
   { name: "Midjourney", mentionRate: 100, sov: 7.7, sentiment: 58, position: 3.5 },
+  { name: "Runway", mentionRate: 70, sov: 4.0, sentiment: 51, position: 3.8 },
+  { name: "ElevenLabs", mentionRate: 100, sov: 7.7, sentiment: 49, position: 4 },
+  { name: "Canva", mentionRate: 100, sov: 7.7, sentiment: 52, position: 4.2 },
+  { name: "Pika", mentionRate: 65, sov: 3.5, sentiment: 49, position: 4.2 },
+  { name: "Stable Diffusion", mentionRate: 62, sov: 3.2, sentiment: 53, position: 4.5 },
+  { name: "Adobe", mentionRate: 100, sov: 7.7, sentiment: 54, position: 4.8 },
+  { name: "Ideogram", mentionRate: 100, sov: 7.7, sentiment: 47, position: 5 },
 ];
 
 export const sourceCoverage: SourceCoverageItem[] = [
