@@ -32,7 +32,7 @@ import {
   visibilityTrend,
   visibilityTrendMulti,
 } from "@/features/overview/data/overview.mock";
-import { BaseEChart, MultiLineTrendChart } from "@/features/shared/components/charts";
+import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
 import type { MultiTrendPoint, TrendSeries } from "@/features/shared/components/charts";
 import type { BrandMetric, GlobalFilterState, ShareOfVoiceItem } from "@/types/analytics";
 import type { NavId } from "@/types";
@@ -63,7 +63,14 @@ type ChartLegendItem = {
   active?: boolean;
 };
 
-type CitationKind = "社交" | "赢得媒体" | "自有" | "其他";
+type CitationKind =
+  | "自有网站"
+  | "竞品网站"
+  | "社交平台"
+  | "媒体网站"
+  | "新闻稿平台"
+  | "机构网站"
+  | "其他";
 
 type CitationDomainRow = {
   rank: number;
@@ -180,63 +187,111 @@ const citationRateTrend = [
 
 const citationDomainRows: CitationDomainRow[] = [
   {
-    rank: 1, domain: "creativehit.ai", kind: "自有", share: 12.4, rate: 34, owned: true, color: "#0EA5E9",
+    rank: 1, domain: "creativehit.ai", kind: "自有网站", share: 12.4, rate: 34, owned: true, color: "#0EA5E9",
     subdomains: [
       { host: "blog.creativehit.ai", share: 7.1, rate: 22 },
       { host: "docs.creativehit.ai", share: 3.6, rate: 14 },
       { host: "help.creativehit.ai", share: 1.7, rate: 6 },
     ],
   },
-  { rank: 2, domain: "reddit.com", kind: "社交", share: 11.8, rate: 42, color: "#FF4500" },
-  { rank: 3, domain: "youtube.com", kind: "社交", share: 10.2, rate: 38, color: "#FF0033" },
+  { rank: 2, domain: "reddit.com", kind: "社交平台", share: 11.8, rate: 42, color: "#FF4500" },
+  { rank: 3, domain: "youtube.com", kind: "社交平台", share: 10.2, rate: 38, color: "#FF0033" },
   {
-    rank: 4, domain: "creativeainews.com", kind: "赢得媒体", share: 8.6, rate: 19, color: "#111827",
+    rank: 4, domain: "creativeainews.com", kind: "媒体网站", share: 8.6, rate: 19, color: "#111827",
     subdomains: [
       { host: "www.creativeainews.com", share: 6.2, rate: 15 },
       { host: "news.creativeainews.com", share: 2.4, rate: 7 },
     ],
   },
-  { rank: 5, domain: "businessinsider.com", kind: "赢得媒体", share: 6.4, rate: 15, color: "#1D4ED8" },
-  { rank: 6, domain: "cre8journal.com", kind: "其他", share: 5.1, rate: 11, color: "#22C55E" },
-  { rank: 7, domain: "fast.io", kind: "其他", share: 4.6, rate: 9, color: "#111827" },
-  { rank: 8, domain: "toolchase.com", kind: "赢得媒体", share: 4.1, rate: 8, color: "#14B8A6" },
-  { rank: 9, domain: "toolradar.com", kind: "社交", share: 3.8, rate: 7, color: "#60A5FA" },
-  { rank: 10, domain: "zapier.com", kind: "其他", share: 3.2, rate: 6, color: "#FF4F00" },
-  { rank: 11, domain: "medium.com", kind: "社交", share: 2.9, rate: 6, color: "#111827" },
-  { rank: 12, domain: "substack.com", kind: "社交", share: 2.4, rate: 5, color: "#FF6719" },
+  { rank: 5, domain: "midjourney.com", kind: "竞品网站", share: 7.8, rate: 20, color: "#22C55E" },
+  { rank: 6, domain: "businessinsider.com", kind: "媒体网站", share: 6.4, rate: 15, color: "#1D4ED8" },
+  { rank: 7, domain: "prnewswire.com", kind: "新闻稿平台", share: 5.6, rate: 13, color: "#06B6D4" },
+  { rank: 8, domain: "cre8journal.com", kind: "媒体网站", share: 5.1, rate: 11, color: "#22C55E" },
+  { rank: 9, domain: "wikipedia.org", kind: "机构网站", share: 4.8, rate: 10, color: "#F59E0B" },
+  { rank: 10, domain: "fast.io", kind: "其他", share: 4.6, rate: 9, color: "#111827" },
+  { rank: 11, domain: "toolchase.com", kind: "媒体网站", share: 4.1, rate: 8, color: "#14B8A6" },
+  { rank: 12, domain: "toolradar.com", kind: "社交平台", share: 3.8, rate: 7, color: "#60A5FA" },
+  { rank: 13, domain: "zapier.com", kind: "其他", share: 3.2, rate: 6, color: "#FF4F00" },
+  { rank: 14, domain: "medium.com", kind: "社交平台", share: 2.9, rate: 6, color: "#111827" },
+  { rank: 15, domain: "substack.com", kind: "社交平台", share: 2.4, rate: 5, color: "#FF6719" },
 ];
 
 const citationPageRows: CitationPageRow[] = [
   {
-    rank: 1, page: "creativehit.ai/blog/best-ai-image-generators", kind: "自有",
+    rank: 1, page: "creativehit.ai/blog/best-ai-image-generators", kind: "自有网站",
     mentioned: "已提及", firstCitation: "2026-08-04", share: 6.2, rate: 18, owned: true, color: "#0EA5E9",
   },
   {
-    rank: 2, page: "creativeainews.com/articles/best-ai-image-generators-2026/", kind: "赢得媒体",
+    rank: 2, page: "creativeainews.com/articles/best-ai-image-generators-2026/", kind: "媒体网站",
     mentioned: "未提及", firstCitation: "2026-06-30", share: 5.4, rate: 14, color: "#111827",
   },
   {
-    rank: 3, page: "youtube.com/watch?v=HSHGqG3vBIA", kind: "社交",
+    rank: 3, page: "youtube.com/watch?v=HSHGqG3vBIA", kind: "社交平台",
     mentioned: "未提及", firstCitation: "2026-06-30", share: 4.9, rate: 12, color: "#FF0033",
   },
   {
-    rank: 4, page: "cre8journal.com/news/magazine-best-ai-tools-for-designers-2026", kind: "其他",
+    rank: 4, page: "cre8journal.com/news/magazine-best-ai-tools-for-designers-2026", kind: "媒体网站",
     mentioned: "未检查", firstCitation: "2026-07-02", share: 4.2, rate: 10, color: "#22C55E",
   },
   {
-    rank: 5, page: "reddit.com/r/AIToolCompare/comments/1rplayt/best_ai_video_creators/", kind: "社交",
+    rank: 5, page: "reddit.com/r/AIToolCompare/comments/1rplayt/best_ai_video_creators/", kind: "社交平台",
     mentioned: "未提及", firstCitation: "2026-07-02", share: 3.8, rate: 9, color: "#FF4500",
   },
   {
-    rank: 6, page: "creativehit.ai/docs/getting-started", kind: "自有",
+    rank: 6, page: "creativehit.ai/docs/getting-started", kind: "自有网站",
     mentioned: "已提及", firstCitation: "2026-07-18", share: 3.1, rate: 8, owned: true, color: "#0EA5E9",
   },
   {
-    rank: 7, page: "reddit.com/r/AI_Agents/comments/1tadlie/tested_4_best_ai_video_generators_in_2026_for/", kind: "社交",
+    rank: 7, page: "reddit.com/r/AI_Agents/comments/1tadlie/tested_4_best_ai_video_generators_in_2026_for/", kind: "社交平台",
     mentioned: "未提及", firstCitation: "2026-06-30", share: 2.7, rate: 7, color: "#FF4500",
+  },
+  {
+    rank: 8, page: "businessinsider.com/best-ai-tools-creatives", kind: "媒体网站",
+    mentioned: "未提及", firstCitation: "2026-07-12", share: 2.4, rate: 6, color: "#1D4ED8",
+  },
+  {
+    rank: 9, page: "prnewswire.com/news-releases/ai-design-report-2026", kind: "新闻稿平台",
+    mentioned: "已提及", firstCitation: "2026-08-01", share: 2.1, rate: 5, color: "#06B6D4",
+  },
+  {
+    rank: 10, page: "midjourney.com/showcase", kind: "竞品网站",
+    mentioned: "未提及", firstCitation: "2026-06-25", share: 1.9, rate: 5, color: "#22C55E",
+  },
+  {
+    rank: 11, page: "wikipedia.org/wiki/Generative_artificial_intelligence", kind: "机构网站",
+    mentioned: "未检查", firstCitation: "2026-06-20", share: 1.6, rate: 4, color: "#F59E0B",
+  },
+  {
+    rank: 12, page: "zapier.com/blog/best-ai-image-generator", kind: "其他",
+    mentioned: "未提及", firstCitation: "2026-07-08", share: 1.3, rate: 3, color: "#FF4F00",
   },
 ];
 
+// ── 引用分类统计 mock ──
+
+const citationCategoryStats = [
+  { label: "媒体网站 (Earned Media)", value: 28, color: "#3B82F6" },
+  { label: "社交平台 (Social)", value: 24, color: "#8B5CF6" },
+  { label: "自有网站 (Owned)", value: 16, color: "#10B981" },
+  { label: "新闻稿平台 (PRWire)", value: 12, color: "#06B6D4" },
+  { label: "竞品网站 (Competition)", value: 10, color: "#EF4444" },
+  { label: "机构网站 (Institutions)", value: 6, color: "#F59E0B" },
+  { label: "其他 (Other)", value: 4, color: "#6B7280" },
+];
+
+function CitationCategoryBlock() {
+  return (
+    <section className="grid gap-3">
+      <SectionIntro
+        title="引用分类"
+        tooltip="按网站属性将所有被引用来源归入 7 大标准类别，展示各分类在全部引用中的结构占比。"
+      />
+      <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
+        <HorizontalBarChart data={citationCategoryStats} height={260} unit="%" />
+      </Card>
+    </section>
+  );
+}
 const watchedPagesSeed: WatchedPage[] = [
   { url: "creativehit.ai/blog/ai-image-trends-2026", status: "已发布", firstCitation: "2026-08-12", citationCount: 4, lastChecked: "今天" },
   { url: "creativehit.ai/blog/midjourney-vs-creativehit", status: "已发布", firstCitation: null, citationCount: 0, lastChecked: "今天" },
@@ -470,7 +525,6 @@ function ChartPanel({
   children,
   legend,
   onLegendToggle,
-  height = 320,
   right,
 }: {
   title: string;
@@ -495,13 +549,6 @@ function ChartPanel({
             {valueDelta ? <span className="ml-2 text-xs font-medium text-success">{valueDelta}</span> : null}
           </p>
         </div>
-        <button
-          aria-label="下载图表"
-          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
-          type="button"
-        >
-          <Download size={13} />
-        </button>
       </div>
       <div className="flex-1 px-4 pb-3 pt-2">{children}</div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 border-t border-border/50 px-5 py-3.5">
@@ -652,18 +699,33 @@ function PagedModal<T>({
   columns,
   onClose,
   pageSize = 10,
+  searchKey,
 }: {
   title: string;
   rows: T[];
   columns: PagedModalColumn<T>[];
   onClose: () => void;
   pageSize?: number;
+  searchKey?: (row: T) => string;
 }) {
   const [page, setPage] = useState(1);
-  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const [query, setQuery] = useState("");
+
+  const filteredRows = useMemo(() => {
+    if (!query.trim()) return rows;
+    const q = query.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (searchKey) {
+        return searchKey(r).toLowerCase().includes(q);
+      }
+      return (r as any)?.name?.toLowerCase?.().includes(q) || (r as any)?.domain?.toLowerCase?.().includes(q) || (r as any)?.page?.toLowerCase?.().includes(q);
+    });
+  }, [rows, query, searchKey]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
-  const current = rows.slice(start, start + pageSize);
+  const current = filteredRows.slice(start, start + pageSize);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
@@ -671,16 +733,26 @@ function PagedModal<T>({
         className="flex max-h-[80vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-border px-5 py-3.5">
           <h3 className="m-0 text-sm font-semibold">{title}</h3>
-          <button
-            aria-label="关闭"
-            className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            onClick={onClose}
-            type="button"
-          >
-            <X size={14} />
-          </button>
+          <div className="flex items-center gap-3">
+            <SearchInput
+              onChange={(val) => {
+                setQuery(val);
+                setPage(1);
+              }}
+              placeholder="搜索..."
+              value={query}
+            />
+            <button
+              aria-label="关闭"
+              className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              onClick={onClose}
+              type="button"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
         <div className="scrollbar-none flex-1 overflow-auto">
           <table className="w-full text-xs">
@@ -707,12 +779,19 @@ function PagedModal<T>({
                   ))}
                 </tr>
               ))}
+              {current.length === 0 ? (
+                <tr>
+                  <td className="px-5 py-8 text-center text-xs text-muted-foreground" colSpan={columns.length}>
+                    没有匹配的数据
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>
         <div className="flex items-center justify-between border-t border-border/50 px-5 py-3 text-xs text-muted-foreground">
           <span>
-            显示 {start + 1}-{Math.min(start + pageSize, rows.length)} / 共 {rows.length} 条
+            显示 {filteredRows.length === 0 ? 0 : start + 1}-{Math.min(start + pageSize, filteredRows.length)} / 共 {filteredRows.length} 条
           </span>
           <div className="flex items-center gap-1">
             <Button
@@ -766,9 +845,12 @@ function SearchInput({ placeholder, value, onChange }: { placeholder: string; va
 
 function KindBadge({ kind }: { kind: CitationKind }) {
   const tone: Record<CitationKind, string> = {
-    自有: "bg-emerald-100 text-emerald-700",
-    社交: "bg-purple-100 text-purple-700",
-    赢得媒体: "bg-blue-100 text-blue-700",
+    自有网站: "bg-emerald-100 text-emerald-700",
+    竞品网站: "bg-rose-100 text-rose-700",
+    社交平台: "bg-purple-100 text-purple-700",
+    媒体网站: "bg-blue-100 text-blue-700",
+    新闻稿平台: "bg-cyan-100 text-cyan-700",
+    机构网站: "bg-amber-100 text-amber-700",
     其他: "bg-muted text-muted-foreground",
   };
   return <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium", tone[kind])}>{kind}</span>;
@@ -1461,7 +1543,7 @@ function MentionRateMatrix() {
       });
     });
     return {
-      grid: { left: 8, right: 60, top: 8, bottom: 40, containLabel: true },
+      grid: { left: 8, right: 24, top: 8, bottom: 40, containLabel: true },
       tooltip: {
         position: "top" as const,
         formatter: (p: any) => `${visibilityMatrixTopics[p.value[1]]} · ${visibilityMatrixPlatforms[p.value[0]]}<br/>提及率：${p.value[2]}%`,
@@ -1483,15 +1565,9 @@ function MentionRateMatrix() {
         axisLabel: { fontSize: 11, color: "#6B7280" },
       },
       visualMap: {
+        show: false,
         min: 0,
         max: 100,
-        calculable: true,
-        orient: "vertical" as const,
-        right: 0,
-        top: "middle",
-        itemWidth: 10,
-        itemHeight: 80,
-        textStyle: { fontSize: 10, color: "#6B7280" },
         inRange: {
           color: ["#F3F4F6", "#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8"],
         },
@@ -2105,6 +2181,9 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       {/* 热门引用域名 */}
       <PopularCitationDomains />
 
+      {/* 引用分类 */}
+      <CitationCategoryBlock />
+
       {/* 热门引用页面 */}
       <PopularCitationPages />
 
@@ -2559,7 +2638,7 @@ function CitationShareMatrix() {
     });
     const max = Math.max(...matrixData.flat());
     return {
-      grid: { left: 8, right: 60, top: 8, bottom: 40, containLabel: true },
+      grid: { left: 8, right: 24, top: 8, bottom: 40, containLabel: true },
       tooltip: {
         position: "top" as const,
         formatter: (p: any) => `${rows[p.value[1]]} · ${cols[p.value[0]]}<br/>引用份额：${p.value[2]}%`,
@@ -2581,15 +2660,9 @@ function CitationShareMatrix() {
         axisLabel: { fontSize: 11, color: "#6B7280" },
       },
       visualMap: {
+        show: false,
         min: 0,
         max,
-        calculable: true,
-        orient: "vertical" as const,
-        right: 0,
-        top: "middle",
-        itemWidth: 10,
-        itemHeight: 80,
-        textStyle: { fontSize: 10, color: "#6B7280" },
         inRange: {
           color: ["#F3F4F6", "#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8"],
         },
