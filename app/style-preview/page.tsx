@@ -124,7 +124,7 @@ function MiniDashboard({ option }: { option: (typeof options)[number] }) {
         <div className="grid gap-2 text-xs">
           {[
             "Best AI creative tools for content teams",
-            "Canva vs CreativeHit for marketing workflows",
+            "Bewinch vs Coway for household water purifiers",
             "Which tools generate fan-out search queries?"
           ].map((prompt, index) => (
             <div className="grid grid-cols-[1fr_56px_56px] gap-2 border-b border-black/10 pb-2 last:border-0" key={prompt}>
@@ -146,7 +146,7 @@ export default function StylePreviewPage() {
         <header className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#697064]">
-              CreativeHit Style Preview
+              Bewinch Style Preview
             </p>
             <h1 className="text-3xl font-semibold tracking-tight">页面风格预估方案</h1>
             <p className="mt-2 max-w-2xl text-sm text-[#697064]">

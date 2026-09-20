@@ -43,66 +43,66 @@ export const overviewMetrics: OverviewMetric[] = [
 ];
 
 export const visibilityTrend = [
-  { date: "09/08", value: 12.4 },
-  { date: "09/09", value: 13.1 },
-  { date: "09/10", value: 13.8 },
-  { date: "09/11", value: 14.2 },
-  { date: "09/12", value: 14.8 },
-  { date: "09/13", value: 15.4 },
+  { date: "09/08", value: 13.2 },
+  { date: "09/09", value: 11.5 },
+  { date: "09/10", value: 15.6 },
+  { date: "09/11", value: 12.8 },
+  { date: "09/12", value: 16.4 },
+  { date: "09/13", value: 13.9 },
   { date: "09/14", value: 15.9 },
 ];
 
 /** 多品牌提及率趋势（比较网站打开时展示） */
 export const visibilityTrendMulti = [
-  { date: "09/08", Bewinch: 12.4, Coway: 20.8, Novita: 13.9, Sterra: 12.4 },
-  { date: "09/09", Bewinch: 13.1, Coway: 21.1, Novita: 13.6, Sterra: 12.1 },
-  { date: "09/10", Bewinch: 13.8, Coway: 21.5, Novita: 13.2, Sterra: 11.8 },
-  { date: "09/11", Bewinch: 14.2, Coway: 21.8, Novita: 13.0, Sterra: 11.6 },
-  { date: "09/12", Bewinch: 14.8, Coway: 22.1, Novita: 12.8, Sterra: 11.3 },
-  { date: "09/13", Bewinch: 15.4, Coway: 22.3, Novita: 12.6, Sterra: 11.1 },
+  { date: "09/08", Bewinch: 13.2, Coway: 21.5, Novita: 13.8, Sterra: 12.4 },
+  { date: "09/09", Bewinch: 11.5, Coway: 23.0, Novita: 12.1, Sterra: 13.2 },
+  { date: "09/10", Bewinch: 15.6, Coway: 20.2, Novita: 14.0, Sterra: 10.8 },
+  { date: "09/11", Bewinch: 12.8, Coway: 22.6, Novita: 11.5, Sterra: 12.0 },
+  { date: "09/12", Bewinch: 16.4, Coway: 21.0, Novita: 13.5, Sterra: 10.2 },
+  { date: "09/13", Bewinch: 13.9, Coway: 23.2, Novita: 12.0, Sterra: 11.5 },
   { date: "09/14", Bewinch: 15.9, Coway: 22.4, Novita: 12.5, Sterra: 11.0 },
 ];
 
 export const averagePositionTrend = [
-  { date: "09/08", value: 1.5 },
-  { date: "09/09", value: 1.42 },
-  { date: "09/10", value: 1.38 },
-  { date: "09/11", value: 1.33 },
-  { date: "09/12", value: 1.28 },
-  { date: "09/13", value: 1.22 },
+  { date: "09/08", value: 1.45 },
+  { date: "09/09", value: 1.6 },
+  { date: "09/10", value: 1.3 },
+  { date: "09/11", value: 1.5 },
+  { date: "09/12", value: 1.2 },
+  { date: "09/13", value: 1.4 },
   { date: "09/14", value: 1.17 },
 ];
 
 /** 多品牌平均提及位置趋势 */
 export const averagePositionTrendMulti = [
-  { date: "09/08", Bewinch: 1.5, Coway: 1.3, Novita: 1.5, Sterra: 1.7 },
-  { date: "09/09", Bewinch: 1.42, Coway: 1.28, Novita: 1.52, Sterra: 1.68 },
-  { date: "09/10", Bewinch: 1.38, Coway: 1.25, Novita: 1.54, Sterra: 1.66 },
-  { date: "09/11", Bewinch: 1.33, Coway: 1.22, Novita: 1.56, Sterra: 1.64 },
-  { date: "09/12", Bewinch: 1.28, Coway: 1.2, Novita: 1.57, Sterra: 1.62 },
-  { date: "09/13", Bewinch: 1.22, Coway: 1.18, Novita: 1.58, Sterra: 1.6 },
+  { date: "09/08", Bewinch: 1.45, Coway: 1.3, Novita: 1.7, Sterra: 1.8 },
+  { date: "09/09", Bewinch: 1.6, Coway: 1.15, Novita: 1.5, Sterra: 1.62 },
+  { date: "09/10", Bewinch: 1.3, Coway: 1.28, Novita: 1.72, Sterra: 1.5 },
+  { date: "09/11", Bewinch: 1.5, Coway: 1.1, Novita: 1.48, Sterra: 1.66 },
+  { date: "09/12", Bewinch: 1.2, Coway: 1.25, Novita: 1.68, Sterra: 1.52 },
+  { date: "09/13", Bewinch: 1.4, Coway: 1.08, Novita: 1.55, Sterra: 1.6 },
   { date: "09/14", Bewinch: 1.17, Coway: 1.14, Novita: 1.58, Sterra: 1.55 },
 ];
 
 // 声量份额趋势（本品单线，0-100）
 export const shareTrend = [
-  { date: "09/08", value: 21.4 },
-  { date: "09/09", value: 22.1 },
-  { date: "09/10", value: 22.8 },
-  { date: "09/11", value: 23.4 },
-  { date: "09/12", value: 24.1 },
-  { date: "09/13", value: 24.9 },
+  { date: "09/08", value: 22.8 },
+  { date: "09/09", value: 21.2 },
+  { date: "09/10", value: 25.1 },
+  { date: "09/11", value: 23.0 },
+  { date: "09/12", value: 26.3 },
+  { date: "09/13", value: 24.4 },
   { date: "09/14", value: 25.8 },
 ];
 
 // 声量份额多品牌趋势（比较维度为竞品对比时展示）
 export const shareTrendMulti = [
-  { date: "09/08", Bewinch: 21.4, Coway: 37.8, Novita: 22.6, Sterra: 18.2 },
-  { date: "09/09", Bewinch: 22.1, Coway: 37.4, Novita: 22.2, Sterra: 18.3 },
-  { date: "09/10", Bewinch: 22.8, Coway: 37.0, Novita: 21.8, Sterra: 18.4 },
-  { date: "09/11", Bewinch: 23.4, Coway: 36.8, Novita: 21.4, Sterra: 18.4 },
-  { date: "09/12", Bewinch: 24.1, Coway: 36.5, Novita: 21.0, Sterra: 18.4 },
-  { date: "09/13", Bewinch: 24.9, Coway: 36.3, Novita: 20.6, Sterra: 18.2 },
+  { date: "09/08", Bewinch: 22.8, Coway: 37.5, Novita: 22.4, Sterra: 18.4 },
+  { date: "09/09", Bewinch: 21.2, Coway: 38.6, Novita: 21.0, Sterra: 19.2 },
+  { date: "09/10", Bewinch: 25.1, Coway: 35.8, Novita: 22.8, Sterra: 17.0 },
+  { date: "09/11", Bewinch: 23.0, Coway: 37.2, Novita: 20.5, Sterra: 18.8 },
+  { date: "09/12", Bewinch: 26.3, Coway: 36.0, Novita: 21.8, Sterra: 17.4 },
+  { date: "09/13", Bewinch: 24.4, Coway: 37.0, Novita: 20.0, Sterra: 18.6 },
   { date: "09/14", Bewinch: 25.8, Coway: 36.2, Novita: 20.2, Sterra: 17.8 },
 ];
 
@@ -120,12 +120,12 @@ export const visibilityMatrixData: number[][] = [
 
 // 正向情感占比趋势（0-100，数值越高代表正面句占比越高）
 export const sentimentTrend = [
-  { date: "09/08", value: 52 },
-  { date: "09/09", value: 55 },
-  { date: "09/10", value: 57 },
-  { date: "09/11", value: 58 },
-  { date: "09/12", value: 60 },
-  { date: "09/13", value: 62 },
+  { date: "09/08", value: 58 },
+  { date: "09/09", value: 52 },
+  { date: "09/10", value: 63 },
+  { date: "09/11", value: 55 },
+  { date: "09/12", value: 66 },
+  { date: "09/13", value: 59 },
   { date: "09/14", value: 64 },
 ];
 

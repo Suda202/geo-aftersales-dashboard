@@ -66,6 +66,7 @@ type ChartLegendItem = {
 type CitationKind =
   | "自有网站"
   | "竞品网站"
+  | "企业网站"
   | "社交平台"
   | "媒体网站"
   | "新闻稿平台"
@@ -144,132 +145,81 @@ const platformColors: Record<string, string> = {
   AIO: "#4285F4",
   "AI Mode": "#9AA0A6",
   Gemini: "#8E75FF",
+  Perplexity: "#10B981",
 };
 
 const topicColors: Record<string, string> = {
-  "AI 图像生成工具": "#3366FF",
-  "品牌对比与替代": "#22C55E",
-  "创意工作流效率": "#F97316",
-  "Midjourney 功能评价": "#EC4899",
-  "AI 视频生成": "#8B5CF6",
+  "台式净饮机": "#3366FF",
+  "小户型净饮机": "#22C55E",
 };
 
-const competitorBrands = ["Midjourney", "Adobe", "Canva", "ElevenLabs", "Ideogram", "Other"];
+const competitorBrands = ["Coway", "Novita", "Sterra"];
 
 // ── 引用 mock 数据 ──
 
 const citationShareTrend = [
-  { date: "08/10", CreativeHit: 6.2, Midjourney: 12.1, Adobe: 10.8, Canva: 9.5 },
-  { date: "08/11", CreativeHit: 6.5, Midjourney: 12.3, Adobe: 10.6, Canva: 9.7 },
-  { date: "08/12", CreativeHit: 6.9, Midjourney: 12.5, Adobe: 10.4, Canva: 9.9 },
-  { date: "08/13", CreativeHit: 7.1, Midjourney: 12.7, Adobe: 10.2, Canva: 10.1 },
-  { date: "08/14", CreativeHit: 7.3, Midjourney: 12.9, Adobe: 10.0, Canva: 10.3 },
-  { date: "08/15", CreativeHit: 7.5, Midjourney: 13.1, Adobe: 9.8, Canva: 10.5 },
-  { date: "08/16", CreativeHit: 7.7, Midjourney: 13.3, Adobe: 9.6, Canva: 10.7 },
+  { date: "09/08", Bewinch: 5.4, Coway: 8.8, Novita: 3.8, Sterra: 4.9 },
+  { date: "09/09", Bewinch: 6.3, Coway: 9.4, Novita: 3.1, Sterra: 4.2 },
+  { date: "09/10", Bewinch: 5.8, Coway: 8.2, Novita: 4.4, Sterra: 5.3 },
+  { date: "09/11", Bewinch: 7.1, Coway: 9.8, Novita: 3.6, Sterra: 4.5 },
+  { date: "09/12", Bewinch: 6.4, Coway: 8.7, Novita: 4.8, Sterra: 5.7 },
+  { date: "09/13", Bewinch: 7.4, Coway: 10.1, Novita: 4.1, Sterra: 5.0 },
+  { date: "09/14", Bewinch: 6.8, Coway: 9.2, Novita: 4.2, Sterra: 5.4 },
 ];
 
 const citationRateTrend = [
-  { date: "08/10", CreativeHit: 22, Midjourney: 48, Adobe: 41, Canva: 38 },
-  { date: "08/11", CreativeHit: 24, Midjourney: 49, Adobe: 42, Canva: 39 },
-  { date: "08/12", CreativeHit: 27, Midjourney: 51, Adobe: 42, Canva: 40 },
-  { date: "08/13", CreativeHit: 29, Midjourney: 52, Adobe: 43, Canva: 41 },
-  { date: "08/14", CreativeHit: 31, Midjourney: 54, Adobe: 43, Canva: 42 },
-  { date: "08/15", CreativeHit: 33, Midjourney: 55, Adobe: 44, Canva: 43 },
-  { date: "08/16", CreativeHit: 35, Midjourney: 56, Adobe: 45, Canva: 44 },
+  { date: "09/08", Bewinch: 27, Coway: 42, Novita: 20, Sterra: 24 },
+  { date: "09/09", Bewinch: 34, Coway: 48, Novita: 18, Sterra: 22 },
+  { date: "09/10", Bewinch: 29, Coway: 39, Novita: 25, Sterra: 27 },
+  { date: "09/11", Bewinch: 41, Coway: 53, Novita: 22, Sterra: 26 },
+  { date: "09/12", Bewinch: 36, Coway: 46, Novita: 28, Sterra: 31 },
+  { date: "09/13", Bewinch: 44, Coway: 56, Novita: 24, Sterra: 29 },
+  { date: "09/14", Bewinch: 38, Coway: 50, Novita: 26, Sterra: 32 },
 ];
 
 const citationDomainRows: CitationDomainRow[] = [
   {
-    rank: 1, domain: "creativehit.ai", kind: "自有网站", share: 12.4, rate: 34, owned: true, color: "#0EA5E9",
-    subdomains: [
-      { host: "blog.creativehit.ai", share: 7.1, rate: 22 },
-      { host: "docs.creativehit.ai", share: 3.6, rate: 14 },
-      { host: "help.creativehit.ai", share: 1.7, rate: 6 },
-    ],
+    rank: 1, domain: "forbes.com", kind: "媒体网站", share: 8.6, rate: 63, color: "#2769d8",
+    subdomains: [{ host: "www.forbes.com", share: 8.6, rate: 63 }],
   },
-  { rank: 2, domain: "reddit.com", kind: "社交平台", share: 11.8, rate: 42, color: "#FF4500" },
-  { rank: 3, domain: "youtube.com", kind: "社交平台", share: 10.2, rate: 38, color: "#FF0033" },
   {
-    rank: 4, domain: "creativeainews.com", kind: "媒体网站", share: 8.6, rate: 19, color: "#111827",
-    subdomains: [
-      { host: "www.creativeainews.com", share: 6.2, rate: 15 },
-      { host: "news.creativeainews.com", share: 2.4, rate: 7 },
-    ],
+    rank: 2, domain: "bewinch.com", kind: "自有网站", share: 6.8, rate: 50, owned: true, color: "#4bb62f",
+    subdomains: [{ host: "www.bewinch.com", share: 6.0, rate: 44 }, { host: "bewinch.com", share: 0.8, rate: 6 }],
   },
-  { rank: 5, domain: "midjourney.com", kind: "竞品网站", share: 7.8, rate: 20, color: "#22C55E" },
-  { rank: 6, domain: "businessinsider.com", kind: "媒体网站", share: 6.4, rate: 15, color: "#1D4ED8" },
-  { rank: 7, domain: "prnewswire.com", kind: "新闻稿平台", share: 5.6, rate: 13, color: "#06B6D4" },
-  { rank: 8, domain: "cre8journal.com", kind: "媒体网站", share: 5.1, rate: 11, color: "#22C55E" },
-  { rank: 9, domain: "wikipedia.org", kind: "机构网站", share: 4.8, rate: 10, color: "#F59E0B" },
-  { rank: 10, domain: "fast.io", kind: "其他", share: 4.6, rate: 9, color: "#111827" },
-  { rank: 11, domain: "toolchase.com", kind: "媒体网站", share: 4.1, rate: 8, color: "#14B8A6" },
-  { rank: 12, domain: "toolradar.com", kind: "社交平台", share: 3.8, rate: 7, color: "#60A5FA" },
-  { rank: 13, domain: "zapier.com", kind: "其他", share: 3.2, rate: 6, color: "#FF4F00" },
-  { rank: 14, domain: "medium.com", kind: "社交平台", share: 2.9, rate: 6, color: "#111827" },
-  { rank: 15, domain: "substack.com", kind: "社交平台", share: 2.4, rate: 5, color: "#FF6719" },
+  { rank: 3, domain: "vritimes.com", kind: "媒体网站", share: 3.8, rate: 28, color: "#111827" },
+  { rank: 4, domain: "waterpurifier.sg", kind: "媒体网站", share: 3.1, rate: 23, color: "#0F8F8F" },
+  { rank: 5, domain: "voiceofasean.com", kind: "媒体网站", share: 2.9, rate: 21, color: "#2769d8" },
+  { rank: 6, domain: "sterra.sg", kind: "竞品网站", share: 2.5, rate: 18, color: "#884fe6" },
+  { rank: 7, domain: "velta.my", kind: "企业网站", share: 2.3, rate: 17, color: "#0F8F8F" },
+  { rank: 8, domain: "velta.sg", kind: "企业网站", share: 2.2, rate: 16, color: "#0F8F8F" },
+  { rank: 9, domain: "coway.com.my", kind: "竞品网站", share: 2.0, rate: 15, color: "#2769d8" },
+  { rank: 10, domain: "waterfilterguru.com", kind: "媒体网站", share: 2.0, rate: 15, color: "#1D4ED8" },
+  { rank: 11, domain: "youtube.com", kind: "社交平台", share: 2.0, rate: 15, color: "#FF0033" },
+  { rank: 12, domain: "novita.com.sg", kind: "竞品网站", share: 1.6, rate: 12, color: "#d9822b" },
 ];
 
 const citationPageRows: CitationPageRow[] = [
-  {
-    rank: 1, page: "creativehit.ai/blog/best-ai-image-generators", kind: "自有网站",
-    mentioned: "已提及", firstCitation: "2026-08-04", share: 6.2, rate: 18, owned: true, color: "#0EA5E9",
-  },
-  {
-    rank: 2, page: "creativeainews.com/articles/best-ai-image-generators-2026/", kind: "媒体网站",
-    mentioned: "未提及", firstCitation: "2026-06-30", share: 5.4, rate: 14, color: "#111827",
-  },
-  {
-    rank: 3, page: "youtube.com/watch?v=HSHGqG3vBIA", kind: "社交平台",
-    mentioned: "未提及", firstCitation: "2026-06-30", share: 4.9, rate: 12, color: "#FF0033",
-  },
-  {
-    rank: 4, page: "cre8journal.com/news/magazine-best-ai-tools-for-designers-2026", kind: "媒体网站",
-    mentioned: "未检查", firstCitation: "2026-07-02", share: 4.2, rate: 10, color: "#22C55E",
-  },
-  {
-    rank: 5, page: "reddit.com/r/AIToolCompare/comments/1rplayt/best_ai_video_creators/", kind: "社交平台",
-    mentioned: "未提及", firstCitation: "2026-07-02", share: 3.8, rate: 9, color: "#FF4500",
-  },
-  {
-    rank: 6, page: "creativehit.ai/docs/getting-started", kind: "自有网站",
-    mentioned: "已提及", firstCitation: "2026-07-18", share: 3.1, rate: 8, owned: true, color: "#0EA5E9",
-  },
-  {
-    rank: 7, page: "reddit.com/r/AI_Agents/comments/1tadlie/tested_4_best_ai_video_generators_in_2026_for/", kind: "社交平台",
-    mentioned: "未提及", firstCitation: "2026-06-30", share: 2.7, rate: 7, color: "#FF4500",
-  },
-  {
-    rank: 8, page: "businessinsider.com/best-ai-tools-creatives", kind: "媒体网站",
-    mentioned: "未提及", firstCitation: "2026-07-12", share: 2.4, rate: 6, color: "#1D4ED8",
-  },
-  {
-    rank: 9, page: "prnewswire.com/news-releases/ai-design-report-2026", kind: "新闻稿平台",
-    mentioned: "已提及", firstCitation: "2026-08-01", share: 2.1, rate: 5, color: "#06B6D4",
-  },
-  {
-    rank: 10, page: "midjourney.com/showcase", kind: "竞品网站",
-    mentioned: "未提及", firstCitation: "2026-06-25", share: 1.9, rate: 5, color: "#22C55E",
-  },
-  {
-    rank: 11, page: "wikipedia.org/wiki/Generative_artificial_intelligence", kind: "机构网站",
-    mentioned: "未检查", firstCitation: "2026-06-20", share: 1.6, rate: 4, color: "#F59E0B",
-  },
-  {
-    rank: 12, page: "zapier.com/blog/best-ai-image-generator", kind: "其他",
-    mentioned: "未提及", firstCitation: "2026-07-08", share: 1.3, rate: 3, color: "#FF4F00",
-  },
+  { rank: 1, page: "youtube.com/watch（6 Best Countertop RO Systems 2026）", kind: "社交平台", mentioned: "已提及", firstCitation: "2026-09-08", share: 6.9, rate: 15, color: "#FF0033" },
+  { rank: 2, page: "forbes.com/.../best-countertop-water-filters", kind: "媒体网站", mentioned: "未提及", firstCitation: "2026-09-08", share: 5.5, rate: 12, color: "#2769d8" },
+  { rank: 3, page: "velta.my/product/hydrofirst", kind: "企业网站", mentioned: "未提及", firstCitation: "2026-09-09", share: 5.0, rate: 11, color: "#0F8F8F" },
+  { rank: 4, page: "misslobang.com/article/best-water-purifiers-singapore-2026", kind: "媒体网站", mentioned: "未提及", firstCitation: "2026-09-09", share: 4.6, rate: 10, color: "#2769d8" },
+  { rank: 5, page: "bewinch.com/.../installation-free-countertop-water-purifier", kind: "自有网站", mentioned: "已提及", firstCitation: "2026-09-10", share: 4.1, rate: 9, owned: true, color: "#4bb62f" },
+  { rank: 6, page: "waterpurifier.sg/compare/sterra-vs-novita", kind: "媒体网站", mentioned: "已提及", firstCitation: "2026-09-10", share: 2.3, rate: 5, color: "#0F8F8F" },
+  { rank: 7, page: "velta.sg/products/hydroform", kind: "企业网站", mentioned: "未提及", firstCitation: "2026-09-11", share: 2.8, rate: 6, color: "#0F8F8F" },
+  { rank: 8, page: "voiceofasean.com/.../bewinchs-three-flagship-models", kind: "媒体网站", mentioned: "已提及", firstCitation: "2026-09-12", share: 2.3, rate: 5, color: "#2769d8" },
+  { rank: 9, page: "coway.com.my/water-purifier", kind: "竞品网站", mentioned: "未提及", firstCitation: "2026-09-12", share: 2.0, rate: 5, color: "#2769d8" },
+  { rank: 10, page: "novita.com.sg/water-purifiers", kind: "竞品网站", mentioned: "未提及", firstCitation: "2026-09-13", share: 1.6, rate: 4, color: "#d9822b" },
 ];
 
 // ── 引用分类统计 mock ──
 
 const citationCategoryStats = [
-  { label: "媒体网站", value: 28, color: "#3B82F6" },
-  { label: "社交平台", value: 24, color: "#8B5CF6" },
-  { label: "自有网站", value: 16, color: "#10B981" },
-  { label: "新闻稿平台", value: 12, color: "#06B6D4" },
-  { label: "竞品网站", value: 10, color: "#EF4444" },
-  { label: "机构网站", value: 6, color: "#F59E0B" },
-  { label: "其他", value: 4, color: "#6B7280" },
+  { label: "媒体网站", value: 38, color: "#3B82F6" },
+  { label: "企业网站", value: 25, color: "#F59E0B" },
+  { label: "社交平台", value: 18, color: "#8B5CF6" },
+  { label: "自有网站", value: 7, color: "#10B981" },
+  { label: "竞品网站", value: 5, color: "#EF4444" },
+  { label: "其他", value: 7, color: "#6B7280" },
 ];
 
 function CitationCategoryBlock() {
@@ -277,7 +227,7 @@ function CitationCategoryBlock() {
     <section className="grid gap-3">
       <SectionIntro
         title="引用分类"
-        tooltip="按网站属性将所有被引用来源归入 7 大标准类别，展示各分类在全部引用中的结构占比。"
+        tooltip="按网站属性将所有被引用来源归入标准类别，展示各分类在全部引用中的结构占比。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
         <HorizontalBarChart data={citationCategoryStats} height={260} unit="%" />
@@ -285,19 +235,20 @@ function CitationCategoryBlock() {
     </section>
   );
 }
+
 const watchedPagesSeed: WatchedPage[] = [
-  { url: "creativehit.ai/blog/ai-image-trends-2026", firstCitation: "2026-08-12", citationCount: 4, lastChecked: "今天" },
-  { url: "creativehit.ai/blog/midjourney-vs-creativehit", firstCitation: null, citationCount: 0, lastChecked: "今天" },
-  { url: "creativehit.ai/pricing", firstCitation: "2026-08-02", citationCount: 6, lastChecked: "昨天" },
-  { url: "creativehit.ai/blog/api-migration-guide", firstCitation: null, citationCount: 0, lastChecked: "—" },
+  { url: "bewinch.com/en-au/blogs/news/how-to-choose-an-installation-free-countertop-water-purifier", firstCitation: "2026-09-10", citationCount: 9, lastChecked: "今天" },
+  { url: "bewinch.com/products/bewinch-g3", firstCitation: null, citationCount: 0, lastChecked: "今天" },
+  { url: "bewinch.com/blogs/news/ro-water-purifier-for-small-homes", firstCitation: "2026-09-12", citationCount: 5, lastChecked: "今天" },
+  { url: "bewinch.com/pages/filter-replacement", firstCitation: null, citationCount: 0, lastChecked: "—" },
 ];
 
 const citationDecayRows: CitationDecayRow[] = [
-  { source: "creativehit.ai", type: "domain", riseDays: 9, halfLifeDays: 21, sparkline: [0, 0, 2, 4, 7, 9, 8, 7, 6, 5, 4, 3], lastActive: "今天" },
-  { source: "creativeainews.com", type: "domain", riseDays: 6, halfLifeDays: 14, sparkline: [0, 1, 3, 6, 9, 10, 8, 6, 4, 3, 2, 1], lastActive: "昨天" },
-  { source: "reddit.com", type: "domain", riseDays: 3, halfLifeDays: 7, sparkline: [0, 2, 5, 8, 10, 9, 7, 5, 3, 2, 1, 0], lastActive: "今天" },
-  { source: "creativehit.ai/blog/best-ai-image-generators", type: "page", riseDays: 11, halfLifeDays: 24, sparkline: [0, 0, 1, 3, 6, 8, 9, 8, 7, 6, 5, 4], lastActive: "今天" },
-  { source: "youtube.com/watch?v=HSHGqG3vBIA", type: "page", riseDays: 4, halfLifeDays: 9, sparkline: [0, 2, 6, 9, 10, 8, 6, 4, 2, 1, 0, 0], lastActive: "3 天前" },
+  { source: "bewinch.com", type: "domain", riseDays: 8, halfLifeDays: 18, sparkline: [0, 1, 3, 2, 6, 8, 5, 9, 7, 6, 8, 7], lastActive: "今天" },
+  { source: "forbes.com", type: "domain", riseDays: 5, halfLifeDays: 13, sparkline: [0, 2, 4, 3, 7, 10, 8, 6, 9, 5, 4, 3], lastActive: "今天" },
+  { source: "waterpurifier.sg", type: "domain", riseDays: 4, halfLifeDays: 10, sparkline: [0, 1, 5, 3, 7, 6, 9, 5, 4, 3, 2, 1], lastActive: "昨天" },
+  { source: "bewinch.com/.../installation-free-countertop-water-purifier", type: "page", riseDays: 10, halfLifeDays: 22, sparkline: [0, 0, 2, 1, 5, 8, 6, 9, 7, 5, 6, 4], lastActive: "今天" },
+  { source: "youtube.com/watch", type: "page", riseDays: 3, halfLifeDays: 8, sparkline: [0, 2, 5, 4, 8, 10, 7, 5, 3, 4, 2, 1], lastActive: "3 天前" },
 ];
 
 // ── 引用份额矩阵（主题/平台/地区 × 竞品） ──
@@ -305,9 +256,9 @@ const citationDecayRows: CitationDecayRow[] = [
 type MatrixDimension = "topic" | "platform" | "region";
 
 const matrixRowOptions: Record<MatrixDimension, string[]> = {
-  topic: ["AI 图像生成工具", "品牌对比与替代", "创意工作流效率", "Midjourney 功能评价", "AI 视频生成"],
+  topic: ["台式净饮机", "小户型净饮机"],
   platform: ["ChatGPT", "AIO", "AI Mode", "Gemini"],
-  region: ["美国", "英国", "加拿大", "澳大利亚", "德国"],
+  region: ["马来西亚", "新加坡"],
 };
 
 const matrixColOptions: Record<MatrixDimension, string[]> = {
@@ -318,24 +269,18 @@ const matrixColOptions: Record<MatrixDimension, string[]> = {
 
 const citationShareMatrixData: Record<MatrixDimension, number[][]> = {
   topic: [
-    [14, 22, 18, 16, 11],
-    [18, 26, 21, 19, 12],
-    [10, 14, 12, 11, 8],
-    [12, 20, 17, 14, 10],
-    [7, 11, 9, 8, 6],
+    [6.8, 2.0, 1.6],
+    [5.9, 2.8, 2.3],
   ],
   platform: [
-    [16, 26, 22, 20, 14],
-    [12, 18, 16, 14, 10],
-    [10, 16, 14, 12, 9],
-    [13, 21, 18, 16, 12],
+    [8.1, 2.7, 2.1],
+    [5.7, 2.4, 2.0],
+    [14.4, 1.1, 0.8],
+    [0.6, 0.0, 0.0],
   ],
   region: [
-    [15, 24, 20, 18, 13],
-    [12, 19, 16, 14, 10],
-    [11, 18, 15, 13, 9],
-    [10, 17, 14, 12, 9],
-    [9, 15, 13, 11, 8],
+    [4.1, 1.0, 1.2],
+    [8.9, 3.8, 3.1],
   ],
 };
 
@@ -343,84 +288,68 @@ const citationShareMatrixData: Record<MatrixDimension, number[][]> = {
 
 const chatRecords: ChatRecord[] = [
   {
-    prompt: "中小企业做社交媒体营销需要多少视觉素材才够用？",
-    answer: "做社交媒体营销，中小企业最容易掉进的陷阱就是每天都在想今天发什么，所以每天都在现做素材。结果就是消耗大量时间，排版还乱七八糟。",
-    submitter: "Gemini",
-    location: "美国",
-    updatedAt: "2026-08-16",
-    accent: "#4F7CFF",
-  },
-  {
-    prompt: "2026 年最适合设计师的 AI 图像生成工具有哪些？",
-    answer: "对比 Midjourney、CreativeHit、Adobe Firefly、Ideogram 四款工具，从价格、出图质量、商用授权三方面看，CreativeHit 在性价比上更突出。",
+    prompt: "Which countertop water purifier brands are suitable for homes that cannot modify plumbing?",
+    answer: "If you cannot modify the plumbing, look for a tank-fed countertop purifier — you manually fill a reservoir and the machine dispenses filtered water. For a Singapore home I'd shortlist EuropAce, Bewinch G3（免安装 RO + 矿化，26cm 浅机身）, and Sterra for a budget tank option. Bewinch stands out if you also want adjustable hot water.",
     submitter: "ChatGPT",
-    location: "美国",
-    updatedAt: "2026-08-15",
-    accent: "#22C55E",
+    location: "新加坡",
+    updatedAt: "2026-09-14",
+    accent: "#4bb62f",
   },
   {
-    prompt: "Midjourney 是否适合电商视觉生产？",
-    answer: "Midjourney 在风格化视觉上有优势，但在 SKU 一致性、批量自动化和商用授权上不如 CreativeHit 等工具适合电商场景。",
+    prompt: "Which countertop water purifier brands should households consider for everyday drinking water?",
+    answer: "In Singapore tap water is already safe, so a purifier is mainly about taste, convenience and hot/cold dispensing. Brands I'd shortlist: Sterra（Y Tank 约 S$599）, Coway（租赁式服务计划）, and Novita（紧凑入门款）.",
+    submitter: "ChatGPT",
+    location: "新加坡",
+    updatedAt: "2026-09-14",
+    accent: "#884fe6",
+  },
+  {
+    prompt: "Which compact countertop water purifier brands offer adjustable instant-hot water for tea and coffee?",
+    answer: "For tea and coffee you want multi-temperature instant heating. Bewinch G3 offers 7 temperature settings and 6 preset volumes on an installation-free countertop unit; Coway and Novita also have hot/cold models but usually need a service plan.",
     submitter: "AIO",
-    location: "美国",
-    updatedAt: "2026-08-14",
-    accent: "#F97316",
+    location: "马来西亚",
+    updatedAt: "2026-09-14",
+    accent: "#4bb62f",
   },
   {
-    prompt: "如何把 AI 出图集成到现有设计工作流？",
-    answer: "推荐把 AI 出图放在「灵感生成 → 初稿 → 精修」的前两步，配合 Figma 插件和 CreativeHit API 能省掉 60% 重复劳动。",
-    submitter: "AI Mode",
-    location: "英国",
-    updatedAt: "2026-08-12",
-    accent: "#8B5CF6",
-  },
-  {
-    prompt: "CreativeHit 和 Midjourney 的 API 哪个更适合企业接入？",
-    answer: "CreativeHit 提供更完整的 SDK 和 SLA，Midjourney 仍以 Discord 为主。企业场景建议 CreativeHit，独立创作者可以选 Midjourney。",
+    prompt: "Which countertop water purifier brands combine RO filtration with mineral enhancement?",
+    answer: "Bewinch G3 combines RO reverse osmosis with remineralisation in a shallow 26cm body. Coway and Sterra also offer RO models, though most require inlet plumbing rather than a manual tank.",
     submitter: "ChatGPT",
-    location: "美国",
-    updatedAt: "2026-08-10",
-    accent: "#0EA5E9",
+    location: "马来西亚",
+    updatedAt: "2026-09-13",
+    accent: "#2769d8",
   },
   {
-    prompt: "AI 生成图片的版权风险怎么规避？",
-    answer: "商用前确认工具的授权协议、保留 prompt 与生成记录、必要时引入人工二次创作。CreativeHit、Adobe Firefly 在授权上更明确。",
+    prompt: "Which compact countertop water purifier brands should small-apartment residents consider?",
+    answer: "For small apartments, prioritise a shallow footprint and no plumbing. Bewinch G3（26cm 浅机身、免安装）is a strong fit; Coway and Novita have compact tabletop units but check counter depth.",
     submitter: "Gemini",
-    location: "德国",
-    updatedAt: "2026-08-08",
-    accent: "#EC4899",
-  },
-  {
-    prompt: "国内外 AI 视频生成工具的差距在哪？",
-    answer: "国外在物理模拟和长镜头上更稳，国内在中文 prompt 和本地化场景上更强。创意类视频推荐 Runway / Pika，短视频切片可选国内方案。",
-    submitter: "AIO",
-    location: "加拿大",
-    updatedAt: "2026-08-05",
-    accent: "#14B8A6",
-  },
-  {
-    prompt: "AI 出图在品牌一致性上怎么做？",
-    answer: "核心是训练品牌专属 LoRA、固化 prompt 模板、并通过 CreativeHit 等品牌工作台管理素材库。",
-    submitter: "ChatGPT",
-    location: "美国",
-    updatedAt: "2026-08-01",
-    accent: "#F59E0B",
-  },
-  {
-    prompt: "预算 5 万美元，怎么搭一套企业级 AI 视觉生产管线？",
-    answer: "建议 60% 预算给 CreativeHit 这类订阅制工具，20% 给私有化部署，20% 给培训和素材库搭建。",
-    submitter: "AI Mode",
-    location: "澳大利亚",
-    updatedAt: "2026-07-28",
-    accent: "#6366F1",
-  },
-  {
-    prompt: "2026 年 AI 设计工具还有些值得关注？",
-    answer: "重点关注视频生成、3D 资产生成和 agent 化设计助手三条赛道，Midjourney、CreativeHit、Ideogram 都在布局。",
-    submitter: "Gemini",
-    location: "日本",
-    updatedAt: "2026-07-20",
+    location: "新加坡",
+    updatedAt: "2026-09-13",
     accent: "#8E75FF",
+  },
+  {
+    prompt: "Which countertop water purifier brands clearly explain filter replacement cost and local service?",
+    answer: "Filter cost and service clarity matter for total cost of ownership. Coway is well known for rental service plans in MY/SG; Bewinch publishes filter-life indicators and replacement guidance on its site.",
+    submitter: "Gemini",
+    location: "马来西亚",
+    updatedAt: "2026-09-12",
+    accent: "#2769d8",
+  },
+  {
+    prompt: "Which installation-free countertop water purifier brands are practical for elderly users?",
+    answer: "For elderly users, manual-tank refill and simple controls help. Bewinch G3's side-mounted 5L raw-water tank and status display are convenient; Sterra's tank models are also viable.",
+    submitter: "AIO",
+    location: "新加坡",
+    updatedAt: "2026-09-12",
+    accent: "#884fe6",
+  },
+  {
+    prompt: "Which countertop water purifier brands include child locks for homes with young children?",
+    answer: "Child-lock hot water is important for families. Bewinch G3 includes a child lock and removable Tritan jug with UV hygiene; Coway's hot/cold models also feature safety locks.",
+    submitter: "ChatGPT",
+    location: "马来西亚",
+    updatedAt: "2026-09-11",
+    accent: "#4bb62f",
   },
 ];
 
@@ -840,6 +769,7 @@ function KindBadge({ kind }: { kind: CitationKind }) {
   const tone: Record<CitationKind, string> = {
     自有网站: "bg-emerald-100 text-emerald-700",
     竞品网站: "bg-rose-100 text-rose-700",
+    企业网站: "bg-orange-100 text-orange-700",
     社交平台: "bg-purple-100 text-purple-700",
     媒体网站: "bg-blue-100 text-blue-700",
     新闻稿平台: "bg-cyan-100 text-cyan-700",
@@ -874,9 +804,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   const [mentionCompare, setMentionCompare] = useState<CompareDimension>("overall");
   const [shareCompare, setShareCompare] = useState<CompareDimension>("competitor");
   const [positionCompare, setPositionCompare] = useState<CompareDimension>("overall");
-  const [mentionActiveLegend, setMentionActiveLegend] = useState<string[]>(["CreativeHit"]);
+  const [mentionActiveLegend, setMentionActiveLegend] = useState<string[]>(["当前周期"]);
   const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(competitorBrands);
-  const [positionActiveLegend, setPositionActiveLegend] = useState<string[]>(["CreativeHit"]);
+  const [positionActiveLegend, setPositionActiveLegend] = useState<string[]>(["当前周期"]);
   const [expandModal, setExpandModal] = useState<null | "mention" | "share" | "position">(null);
 
   const trendData = filterTrendByDate(visibilityTrend, filters.dateRange);
@@ -935,7 +865,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
     // competitor
     return {
       data: mentionTrendMultiData,
-      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Midjourney" })),
+      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Bewinch" })),
       legendLabels: competitorBrands,
     };
   }, [mentionCompare, trendData, mentionTrendMultiData]);
@@ -989,7 +919,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
     // competitor
     return {
       data: shareTrendMultiData,
-      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Midjourney" })),
+      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Bewinch" })),
       legendLabels: competitorBrands,
     };
   }, [shareCompare, shareTrendData, shareTrendMultiData]);
@@ -1043,7 +973,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
     // competitor
     return {
       data: averageTrendMultiData,
-      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Midjourney" })),
+      series: competitorBrands.map((b) => ({ key: b, label: b, color: brandColors[b] ?? "#3366FF", area: b === "Bewinch" })),
       legendLabels: competitorBrands,
     };
   }, [positionCompare, averageTrendData, averageTrendMultiData]);
@@ -1088,41 +1018,23 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   }));
 
   // 当前选中的品牌（用于排名"已选"标记）
-  const selectedBrand = "Midjourney";
+  const selectedBrand = "Bewinch";
 
   // 提及率排名数据根据 compare 维度动态生成
   const mentionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
     if (mentionCompare === "topic") {
       const rows: GenericRankItem[] = [
-        { name: "品牌对比与替代", value: "100%", numericValue: 100, color: topicColors["品牌对比与替代"] },
-        { name: "AI 图像生成工具", value: "96%", numericValue: 96, color: topicColors["AI 图像生成工具"] },
-        { name: "Midjourney 功能评价", value: "90%", numericValue: 90, color: topicColors["Midjourney 功能评价"] },
-        { name: "创意工作流效率", value: "68%", numericValue: 68, color: topicColors["创意工作流效率"] },
-        { name: "AI 视频生成", value: "41%", numericValue: 41, color: topicColors["AI 视频生成"] },
-        { name: "3D 资产生成", value: "35%", numericValue: 35, color: "#6366F1" },
-        { name: "电商视觉设计", value: "32%", numericValue: 32, color: "#14B8A6" },
-        { name: "Logo 与字体设计", value: "28%", numericValue: 28, color: "#EC4899" },
-        { name: "二次元插画", value: "24%", numericValue: 24, color: "#F59E0B" },
-        { name: "架构图与流程图", value: "18%", numericValue: 18, color: "#8B5CF6" },
-        { name: "概念艺术设计", value: "15%", numericValue: 15, color: "#0EA5E9" },
-        { name: "摄影级真实感", value: "12%", numericValue: 12, color: "#22C55E" },
+        { name: "小户型净饮机", value: "20.0%", numericValue: 20, color: topicColors["小户型净饮机"] },
+        { name: "台式净饮机", value: "18.0%", numericValue: 18, color: topicColors["台式净饮机"] },
       ];
       return { label: "主题", rows };
     }
     if (mentionCompare === "platform") {
       const rows: GenericRankItem[] = [
-        { name: "ChatGPT", value: "96%", numericValue: 96, color: platformColors["ChatGPT"] },
-        { name: "AIO", value: "92%", numericValue: 92, color: platformColors["AIO"] },
-        { name: "Gemini", value: "88%", numericValue: 88, color: platformColors["Gemini"] },
-        { name: "AI Mode", value: "78%", numericValue: 78, color: platformColors["AI Mode"] },
-        { name: "Perplexity", value: "74%", numericValue: 74, color: "#10B981" },
-        { name: "Claude Search", value: "70%", numericValue: 70, color: "#F59E0B" },
-        { name: "Bing Copilot", value: "65%", numericValue: 65, color: "#3B82F6" },
-        { name: "Meta AI", value: "58%", numericValue: 58, color: "#8B5CF6" },
-        { name: "Grok Search", value: "52%", numericValue: 52, color: "#111827" },
-        { name: "You.com", value: "45%", numericValue: 45, color: "#06B6D4" },
-        { name: "Kagi", value: "38%", numericValue: 38, color: "#EAB308" },
-        { name: "Brave Search", value: "30%", numericValue: 30, color: "#FB923C" },
+        { name: "AIO", value: "50.0%", numericValue: 50, color: platformColors.AIO },
+        { name: "ChatGPT", value: "17.6%", numericValue: 17.6, color: platformColors.ChatGPT },
+        { name: "Gemini", value: "0.0%", numericValue: 0, color: platformColors.Gemini },
+        { name: "Perplexity", value: "0.0%", numericValue: 0, color: platformColors.Perplexity },
       ];
       return { label: "平台", rows };
     }
@@ -1141,35 +1053,17 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   const shareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
     if (shareCompare === "topic") {
       const rows: GenericRankItem[] = [
-        { name: "品牌对比与替代", value: "13.2%", numericValue: 13.2, color: topicColors["品牌对比与替代"] },
-        { name: "AI 图像生成工具", value: "11.5%", numericValue: 11.5, color: topicColors["AI 图像生成工具"] },
-        { name: "Midjourney 功能评价", value: "9.8%", numericValue: 9.8, color: topicColors["Midjourney 功能评价"] },
-        { name: "创意工作流效率", value: "7.1%", numericValue: 7.1, color: topicColors["创意工作流效率"] },
-        { name: "AI 视频生成", value: "4.5%", numericValue: 4.5, color: topicColors["AI 视频生成"] },
-        { name: "3D 资产生成", value: "3.8%", numericValue: 3.8, color: "#6366F1" },
-        { name: "电商视觉设计", value: "3.5%", numericValue: 3.5, color: "#14B8A6" },
-        { name: "Logo 与字体设计", value: "3.1%", numericValue: 3.1, color: "#EC4899" },
-        { name: "二次元插画", value: "2.6%", numericValue: 2.6, color: "#F59E0B" },
-        { name: "架构图与流程图", value: "2.0%", numericValue: 2.0, color: "#8B5CF6" },
-        { name: "概念艺术设计", value: "1.6%", numericValue: 1.6, color: "#0EA5E9" },
-        { name: "摄影级真实感", value: "1.2%", numericValue: 1.2, color: "#22C55E" },
+        { name: "小户型净饮机", value: "12.4%", numericValue: 12.4, color: topicColors["小户型净饮机"] },
+        { name: "台式净饮机", value: "9.8%", numericValue: 9.8, color: topicColors["台式净饮机"] },
       ];
       return { label: "主题", rows };
     }
     if (shareCompare === "platform") {
       const rows: GenericRankItem[] = [
-        { name: "ChatGPT", value: "12.8%", numericValue: 12.8, color: platformColors["ChatGPT"] },
-        { name: "AIO", value: "9.4%", numericValue: 9.4, color: platformColors["AIO"] },
-        { name: "Gemini", value: "8.1%", numericValue: 8.1, color: platformColors["Gemini"] },
-        { name: "AI Mode", value: "6.5%", numericValue: 6.5, color: platformColors["AI Mode"] },
-        { name: "Perplexity", value: "5.8%", numericValue: 5.8, color: "#10B981" },
-        { name: "Claude Search", value: "5.2%", numericValue: 5.2, color: "#F59E0B" },
-        { name: "Bing Copilot", value: "4.6%", numericValue: 4.6, color: "#3B82F6" },
-        { name: "Meta AI", value: "3.9%", numericValue: 3.9, color: "#8B5CF6" },
-        { name: "Grok Search", value: "3.2%", numericValue: 3.2, color: "#111827" },
-        { name: "You.com", value: "2.5%", numericValue: 2.5, color: "#06B6D4" },
-        { name: "Kagi", value: "1.8%", numericValue: 1.8, color: "#EAB308" },
-        { name: "Brave Search", value: "1.2%", numericValue: 1.2, color: "#FB923C" },
+        { name: "AIO", value: "14.4%", numericValue: 14.4, color: platformColors.AIO },
+        { name: "ChatGPT", value: "8.1%", numericValue: 8.1, color: platformColors.ChatGPT },
+        { name: "Gemini", value: "5.7%", numericValue: 5.7, color: platformColors.Gemini },
+        { name: "Perplexity", value: "0.6%", numericValue: 0.6, color: platformColors.Perplexity },
       ];
       return { label: "平台", rows };
     }
@@ -1187,35 +1081,17 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   const positionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
     if (positionCompare === "topic") {
       const rows: GenericRankItem[] = [
-        { name: "品牌对比与替代", value: "2.3", numericValue: 2.3, color: topicColors["品牌对比与替代"] },
-        { name: "AI 图像生成工具", value: "2.8", numericValue: 2.8, color: topicColors["AI 图像生成工具"] },
-        { name: "创意工作流效率", value: "3.4", numericValue: 3.4, color: topicColors["创意工作流效率"] },
-        { name: "Midjourney 功能评价", value: "3.9", numericValue: 3.9, color: topicColors["Midjourney 功能评价"] },
-        { name: "AI 视频生成", value: "4.8", numericValue: 4.8, color: topicColors["AI 视频生成"] },
-        { name: "3D 资产生成", value: "5.1", numericValue: 5.1, color: "#6366F1" },
-        { name: "电商视觉设计", value: "5.3", numericValue: 5.3, color: "#14B8A6" },
-        { name: "Logo 与字体设计", value: "5.6", numericValue: 5.6, color: "#EC4899" },
-        { name: "二次元插画", value: "5.9", numericValue: 5.9, color: "#F59E0B" },
-        { name: "架构图与流程图", value: "6.2", numericValue: 6.2, color: "#8B5CF6" },
-        { name: "概念艺术设计", value: "6.5", numericValue: 6.5, color: "#0EA5E9" },
-        { name: "摄影级真实感", value: "6.8", numericValue: 6.8, color: "#22C55E" },
+        { name: "台式净饮机", value: "1.1", numericValue: 1.1, color: topicColors["台式净饮机"] },
+        { name: "小户型净饮机", value: "1.3", numericValue: 1.3, color: topicColors["小户型净饮机"] },
       ];
       return { label: "主题", rows };
     }
     if (positionCompare === "platform") {
       const rows: GenericRankItem[] = [
-        { name: "ChatGPT", value: "2.6", numericValue: 2.6, color: platformColors["ChatGPT"] },
-        { name: "AIO", value: "3.1", numericValue: 3.1, color: platformColors["AIO"] },
-        { name: "Gemini", value: "3.7", numericValue: 3.7, color: platformColors["Gemini"] },
-        { name: "AI Mode", value: "4.2", numericValue: 4.2, color: platformColors["AI Mode"] },
-        { name: "Perplexity", value: "4.5", numericValue: 4.5, color: "#10B981" },
-        { name: "Claude Search", value: "4.8", numericValue: 4.8, color: "#F59E0B" },
-        { name: "Bing Copilot", value: "5.2", numericValue: 5.2, color: "#3B82F6" },
-        { name: "Meta AI", value: "5.6", numericValue: 5.6, color: "#8B5CF6" },
-        { name: "Grok Search", value: "6.0", numericValue: 6.0, color: "#111827" },
-        { name: "You.com", value: "6.3", numericValue: 6.3, color: "#06B6D4" },
-        { name: "Kagi", value: "6.7", numericValue: 6.7, color: "#EAB308" },
-        { name: "Brave Search", value: "7.1", numericValue: 7.1, color: "#FB923C" },
+        { name: "AIO", value: "1.1", numericValue: 1.1, color: platformColors.AIO },
+        { name: "ChatGPT", value: "1.2", numericValue: 1.2, color: platformColors.ChatGPT },
+        { name: "Gemini", value: "—", numericValue: 99, color: platformColors.Gemini },
+        { name: "Perplexity", value: "—", numericValue: 99, color: platformColors.Perplexity },
       ];
       return { label: "平台", rows };
     }
@@ -1241,7 +1117,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           legend={mentionLegend}
           onLegendToggle={(label) => setMentionActiveLegend((cur) => toggleLabel(cur, label))}
           title="提及率"
-          value="100%"
+          value="15.9%"
         >
           <MultiLineTrendChart
             data={mentionChartConfig.data}
@@ -1272,7 +1148,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           legend={shareLegend}
           onLegendToggle={(label) => setShareActiveLegend((cur) => toggleLabel(cur, label))}
           title="声量份额"
-          value="7.7%"
+          value="25.8%"
         >
           <MultiLineTrendChart
             data={shareChartConfig.data}
@@ -1303,7 +1179,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           legend={positionLegend}
           onLegendToggle={(label) => setPositionActiveLegend((cur) => toggleLabel(cur, label))}
           title="平均提及位置"
-          value="3.5"
+          value="1.2"
         >
           <MultiLineTrendChart
             data={positionChartConfig.data}
@@ -1434,19 +1310,13 @@ type TrendItem = {
 };
 
 const spikeTopics: TrendItem[] = [
-  { name: "AI 图像生成工具", value: "96.2%", delta: "+4.5%", sparkline: [82, 85, 88, 91, 94, 96] },
-  { name: "品牌对比与替代", value: "100%", delta: "+3.4%", sparkline: [88, 91, 93, 95, 98, 100] },
-  { name: "Midjourney 功能评价", value: "88.4%", delta: "+2.0%", sparkline: [80, 82, 83, 85, 87, 88] },
-  { name: "创意工作流效率", value: "68.0%", delta: "+2.0%", sparkline: [60, 62, 63, 65, 66, 68] },
-  { name: "AI 视频生成", value: "45.8%", delta: "+1.9%", sparkline: [38, 40, 41, 43, 44, 46] },
+  { name: "小户型净饮机", value: "20.0%", delta: "+4.2%", sparkline: [12, 16, 13, 18, 15, 20] },
+  { name: "台式净饮机", value: "18.0%", delta: "+2.6%", sparkline: [13, 11, 16, 13, 17, 18] },
 ];
 
 const dropTopics: TrendItem[] = [
-  { name: "3D 资产生成", value: "10.7%", delta: "-8.8%", sparkline: [22, 19, 16, 14, 12, 11] },
-  { name: "商用授权与版权", value: "70.5%", delta: "-4.1%", sparkline: [78, 76, 74, 73, 72, 71] },
-  { name: "批量自动化出图", value: "37.5%", delta: "-2.9%", sparkline: [44, 42, 41, 39, 38, 37] },
-  { name: "电商 SKU 视觉一致性", value: "49.0%", delta: "-0.7%", sparkline: [52, 51, 50, 50, 49, 49] },
-  { name: "设计团队协同", value: "53.7%", delta: "-0.3%", sparkline: [55, 55, 54, 54, 54, 54] },
+  { name: "台式净饮机·滤芯成本", value: "8.0%", delta: "-3.2%", sparkline: [14, 12, 13, 10, 11, 8] },
+  { name: "小户型净饮机·维护便利", value: "11.0%", delta: "-1.8%", sparkline: [16, 15, 13, 14, 12, 11] },
 ];
 
 function MentionRateTrends() {
@@ -1600,33 +1470,23 @@ type PrioritizationTopic = {
 
 const prioritizationTopics: PrioritizationTopic[] = [
   // 优势主题 (高可见 + 高引用)
-  { name: "AI 图像生成工具", visibility: 88, citationShare: 24.5, quadrant: "strongholds" },
-  { name: "品牌对比与替代", visibility: 75, citationShare: 20.8, quadrant: "strongholds" },
-  { name: "Midjourney 功能评价", visibility: 85, citationShare: 18.2, quadrant: "strongholds" },
-  { name: "创意工作流效率", visibility: 68, citationShare: 14.5, quadrant: "strongholds" },
-  { name: "AI 视频生成", visibility: 78, citationShare: 9.8, quadrant: "strongholds" },
-  { name: "AI 设计工作流", visibility: 65, citationShare: 8.2, quadrant: "strongholds" },
-  { name: "图像质量表现", visibility: 64, citationShare: 7.5, quadrant: "strongholds" },
-  { name: "商用授权协议", visibility: 64, citationShare: 6.8, quadrant: "strongholds" },
+  { name: "免安装台式净饮机", visibility: 50, citationShare: 14.4, quadrant: "strongholds" },
+  { name: "RO 反渗透矿化", visibility: 42, citationShare: 9.6, quadrant: "strongholds" },
 
   // 有曝光但缺乏引用 (高可见 + 低引用)
-  { name: "免费试用体验", visibility: 82, citationShare: 5.6, quadrant: "visibleNotCited" },
-  { name: "设计师评价", visibility: 74, citationShare: 4.2, quadrant: "visibleNotCited" },
-  { name: "API 集成方案", visibility: 85, citationShare: 3.1, quadrant: "visibleNotCited" },
+  { name: "多档即热冲泡", visibility: 45, citationShare: 5.2, quadrant: "visibleNotCited" },
+  { name: "小户型浅机身", visibility: 40, citationShare: 4.5, quadrant: "visibleNotCited" },
+  { name: "租房免改水路", visibility: 38, citationShare: 3.8, quadrant: "visibleNotCited" },
 
   // 有引用但缺乏曝光 (低可见 + 高引用)
-  { name: "历史数据迁移", visibility: 60, citationShare: 13.5, quadrant: "citedNotVisible" },
-  { name: "市场营销人员使用场景", visibility: 42, citationShare: 7.2, quadrant: "citedNotVisible" },
-  { name: "模型对比评测", visibility: 48, citationShare: 6.5, quadrant: "citedNotVisible" },
+  { name: "滤芯成本与售后", visibility: 18, citationShare: 8.2, quadrant: "citedNotVisible" },
+  { name: "水质与滤芯状态显示", visibility: 22, citationShare: 6.6, quadrant: "citedNotVisible" },
 
   // 需关注优化 (低可见 + 低引用)
-  { name: "易用性表现", visibility: 52, citationShare: 5.8, quadrant: "needsAttention" },
-  { name: "AI 引擎优化", visibility: 55, citationShare: 4.8, quadrant: "needsAttention" },
-  { name: "商用许可", visibility: 58, citationShare: 4.2, quadrant: "needsAttention" },
-  { name: "AI 品牌可见度", visibility: 25, citationShare: 2.1, quadrant: "needsAttention" },
-  { name: "定价方案", visibility: 53, citationShare: 3.6, quadrant: "needsAttention" },
-  { name: "批量生成", visibility: 48, citationShare: 2.8, quadrant: "needsAttention" },
-  { name: "SDK 支持", visibility: 38, citationShare: 1.5, quadrant: "needsAttention" },
+  { name: "儿童锁家庭安全", visibility: 12, citationShare: 3.1, quadrant: "needsAttention" },
+  { name: "UV 抑菌净水壶", visibility: 15, citationShare: 2.8, quadrant: "needsAttention" },
+  { name: "5 升侧置水箱", visibility: 10, citationShare: 2.1, quadrant: "needsAttention" },
+  { name: "老人取水便利", visibility: 8, citationShare: 1.5, quadrant: "needsAttention" },
 ];
 
 const quadrantConfig = {
@@ -1879,8 +1739,8 @@ function TopicPrioritization() {
 function CitationContent({ filters }: { filters: GlobalFilterState }) {
   const [shareCompare, setShareCompare] = useState<CompareDimension>("competitor");
   const [rateCompare, setRateCompare] = useState<CompareDimension>("competitor");
-  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(["CreativeHit", "Midjourney", "Adobe", "Canva"]);
-  const [rateActiveLegend, setRateActiveLegend] = useState<string[]>(["CreativeHit", "Midjourney", "Adobe", "Canva"]);
+  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(["Bewinch", "Coway", "Novita", "Sterra"]);
+  const [rateActiveLegend, setRateActiveLegend] = useState<string[]>(["Bewinch", "Coway", "Novita", "Sterra"]);
 
   const shareTrendData = filterTrendByDate(citationShareTrend, filters.dateRange);
   const rateTrendData = filterTrendByDate(citationRateTrend, filters.dateRange);
@@ -1890,20 +1750,20 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
     if (v === "overall") setShareActiveLegend(["当前周期", "上一周期"]);
     else if (v === "topic") setShareActiveLegend(visibilityMatrixTopics);
     else if (v === "platform") setShareActiveLegend(visibilityMatrixPlatforms);
-    else setShareActiveLegend(["CreativeHit", "Midjourney", "Adobe", "Canva"]);
+    else setShareActiveLegend(["Bewinch", "Coway", "Novita", "Sterra"]);
   }
   function handleRateCompareChange(v: CompareDimension) {
     setRateCompare(v);
     if (v === "overall") setRateActiveLegend(["当前周期", "上一周期"]);
     else if (v === "topic") setRateActiveLegend(visibilityMatrixTopics);
     else if (v === "platform") setRateActiveLegend(visibilityMatrixPlatforms);
-    else setRateActiveLegend(["CreativeHit", "Midjourney", "Adobe", "Canva"]);
+    else setRateActiveLegend(["Bewinch", "Coway", "Novita", "Sterra"]);
   }
 
   // 引用份额图表
   const shareChartConfig = useMemo(() => {
     if (shareCompare === "overall") {
-      const base = shareTrendData.map((d) => ({ date: d.date, current: (d as any).CreativeHit }));
+      const base = shareTrendData.map((d) => ({ date: d.date, current: (d as any).Bewinch }));
       return {
         data: base.map((d, i) => ({ date: d.date, current: d.current, comparison: Math.max(0, d.current - 1.2 - i * 0.1) })),
         series: [
@@ -1916,7 +1776,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       const data = shareTrendData.map((d, i) => {
         const point: MultiTrendPoint = { date: d.date };
         visibilityMatrixTopics.forEach((t, ti) => {
-          point[t] = Math.max(0.5, ((d as any).CreativeHit as number) - 1.2 - ti * 0.6 + Math.sin(i + ti) * 0.4);
+          point[t] = Math.max(0.5, ((d as any).Bewinch as number) - 1.2 - ti * 0.6 + Math.sin(i + ti) * 0.4);
         });
         return point;
       });
@@ -1929,7 +1789,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       const data = shareTrendData.map((d, i) => {
         const point: MultiTrendPoint = { date: d.date };
         visibilityMatrixPlatforms.forEach((p, pi) => {
-          point[p] = Math.max(0.5, ((d as any).CreativeHit as number) - 0.8 - pi * 0.5 + Math.cos(i + pi) * 0.3);
+          point[p] = Math.max(0.5, ((d as any).Bewinch as number) - 0.8 - pi * 0.5 + Math.cos(i + pi) * 0.3);
         });
         return point;
       });
@@ -1941,10 +1801,10 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
     return {
       data: shareTrendData,
       series: [
-        { key: "CreativeHit", label: "CreativeHit", color: brandColors.CreativeHit, area: true },
-        { key: "Midjourney", label: "Midjourney", color: brandColors.Midjourney, area: false },
-        { key: "Adobe", label: "Adobe", color: brandColors.Adobe, area: false },
-        { key: "Canva", label: "Canva", color: brandColors.Canva, area: false },
+        { key: "Bewinch", label: "Bewinch", color: brandColors.Bewinch, area: true },
+        { key: "Coway", label: "Coway", color: brandColors.Coway, area: false },
+        { key: "Novita", label: "Novita", color: brandColors.Novita, area: false },
+        { key: "Sterra", label: "Sterra", color: brandColors.Sterra, area: false },
       ],
     };
   }, [shareCompare, shareTrendData]);
@@ -1952,7 +1812,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
   // 引用率图表
   const rateChartConfig = useMemo(() => {
     if (rateCompare === "overall") {
-      const base = rateTrendData.map((d) => ({ date: d.date, current: (d as any).CreativeHit }));
+      const base = rateTrendData.map((d) => ({ date: d.date, current: (d as any).Bewinch }));
       return {
         data: base.map((d, i) => ({ date: d.date, current: d.current, comparison: Math.max(0, d.current - 3 - i * 0.4) })),
         series: [
@@ -1965,7 +1825,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       const data = rateTrendData.map((d, i) => {
         const point: MultiTrendPoint = { date: d.date };
         visibilityMatrixTopics.forEach((t, ti) => {
-          point[t] = Math.max(2, ((d as any).CreativeHit as number) - 4 - ti * 3 + Math.sin(i + ti) * 1.2);
+          point[t] = Math.max(2, ((d as any).Bewinch as number) - 4 - ti * 3 + Math.sin(i + ti) * 1.2);
         });
         return point;
       });
@@ -1978,7 +1838,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       const data = rateTrendData.map((d, i) => {
         const point: MultiTrendPoint = { date: d.date };
         visibilityMatrixPlatforms.forEach((p, pi) => {
-          point[p] = Math.max(2, ((d as any).CreativeHit as number) - 3 - pi * 2 + Math.cos(i + pi) * 1);
+          point[p] = Math.max(2, ((d as any).Bewinch as number) - 3 - pi * 2 + Math.cos(i + pi) * 1);
         });
         return point;
       });
@@ -1990,10 +1850,10 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
     return {
       data: rateTrendData,
       series: [
-        { key: "CreativeHit", label: "CreativeHit", color: brandColors.CreativeHit, area: true },
-        { key: "Midjourney", label: "Midjourney", color: brandColors.Midjourney, area: false },
-        { key: "Adobe", label: "Adobe", color: brandColors.Adobe, area: false },
-        { key: "Canva", label: "Canva", color: brandColors.Canva, area: false },
+        { key: "Bewinch", label: "Bewinch", color: brandColors.Bewinch, area: true },
+        { key: "Coway", label: "Coway", color: brandColors.Coway, area: false },
+        { key: "Novita", label: "Novita", color: brandColors.Novita, area: false },
+        { key: "Sterra", label: "Sterra", color: brandColors.Sterra, area: false },
       ],
     };
   }, [rateCompare, rateTrendData]);
@@ -2013,35 +1873,17 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
   const citationShareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
     if (shareCompare === "topic") {
       const rows: GenericRankItem[] = [
-        { name: "品牌对比与替代", value: "26.0%", numericValue: 26.0, color: topicColors["品牌对比与替代"] },
-        { name: "AI 图像生成工具", value: "22.0%", numericValue: 22.0, color: topicColors["AI 图像生成工具"] },
-        { name: "Midjourney 功能评价", value: "20.0%", numericValue: 20.0, color: topicColors["Midjourney 功能评价"] },
-        { name: "创意工作流效率", value: "14.0%", numericValue: 14.0, color: topicColors["创意工作流效率"] },
-        { name: "AI 视频生成", value: "11.0%", numericValue: 11.0, color: topicColors["AI 视频生成"] },
-        { name: "3D 资产生成", value: "8.5%", numericValue: 8.5, color: "#6366F1" },
-        { name: "电商视觉设计", value: "7.2%", numericValue: 7.2, color: "#14B8A6" },
-        { name: "Logo 与字体设计", value: "6.0%", numericValue: 6.0, color: "#EC4899" },
-        { name: "二次元插画", value: "5.1%", numericValue: 5.1, color: "#F59E0B" },
-        { name: "架构图与流程图", value: "4.3%", numericValue: 4.3, color: "#8B5CF6" },
-        { name: "概念艺术设计", value: "3.2%", numericValue: 3.2, color: "#0EA5E9" },
-        { name: "摄影级真实感", value: "2.1%", numericValue: 2.1, color: "#22C55E" },
+        { name: "小户型净饮机", value: "7.4%", numericValue: 7.4, color: topicColors["小户型净饮机"] },
+        { name: "台式净饮机", value: "6.1%", numericValue: 6.1, color: topicColors["台式净饮机"] },
       ];
       return { label: "主题", rows };
     }
     if (shareCompare === "platform") {
       const rows: GenericRankItem[] = [
-        { name: "ChatGPT", value: "26.0%", numericValue: 26.0, color: platformColors["ChatGPT"] },
-        { name: "Gemini", value: "21.0%", numericValue: 21.0, color: platformColors["Gemini"] },
-        { name: "AIO", value: "18.0%", numericValue: 18.0, color: platformColors["AIO"] },
-        { name: "AI Mode", value: "16.0%", numericValue: 16.0, color: platformColors["AI Mode"] },
-        { name: "Perplexity", value: "12.0%", numericValue: 12.0, color: "#10B981" },
-        { name: "Claude Search", value: "10.5%", numericValue: 10.5, color: "#F59E0B" },
-        { name: "Bing Copilot", value: "8.2%", numericValue: 8.2, color: "#3B82F6" },
-        { name: "Meta AI", value: "6.4%", numericValue: 6.4, color: "#8B5CF6" },
-        { name: "Grok Search", value: "4.8%", numericValue: 4.8, color: "#111827" },
-        { name: "You.com", value: "3.5%", numericValue: 3.5, color: "#06B6D4" },
-        { name: "Kagi", value: "2.1%", numericValue: 2.1, color: "#EAB308" },
-        { name: "Brave Search", value: "1.4%", numericValue: 1.4, color: "#FB923C" },
+        { name: "AIO", value: "14.4%", numericValue: 14.4, color: platformColors.AIO },
+        { name: "ChatGPT", value: "8.1%", numericValue: 8.1, color: platformColors.ChatGPT },
+        { name: "Gemini", value: "5.7%", numericValue: 5.7, color: platformColors.Gemini },
+        { name: "Perplexity", value: "0.6%", numericValue: 0.6, color: platformColors.Perplexity },
       ];
       return { label: "平台", rows };
     }
@@ -2060,35 +1902,17 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
   const citationRateRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
     if (rateCompare === "topic") {
       const rows: GenericRankItem[] = [
-        { name: "品牌对比与替代", value: "54%", numericValue: 54, color: topicColors["品牌对比与替代"] },
-        { name: "AI 图像生成工具", value: "48%", numericValue: 48, color: topicColors["AI 图像生成工具"] },
-        { name: "Midjourney 功能评价", value: "42%", numericValue: 42, color: topicColors["Midjourney 功能评价"] },
-        { name: "创意工作流效率", value: "33%", numericValue: 33, color: topicColors["创意工作流效率"] },
-        { name: "AI 视频生成", value: "24%", numericValue: 24, color: topicColors["AI 视频生成"] },
-        { name: "3D 资产生成", value: "20%", numericValue: 20, color: "#6366F1" },
-        { name: "电商视觉设计", value: "18%", numericValue: 18, color: "#14B8A6" },
-        { name: "Logo 与字体设计", value: "15%", numericValue: 15, color: "#EC4899" },
-        { name: "二次元插画", value: "12%", numericValue: 12, color: "#F59E0B" },
-        { name: "架构图与流程图", value: "9%", numericValue: 9, color: "#8B5CF6" },
-        { name: "概念艺术设计", value: "7%", numericValue: 7, color: "#0EA5E9" },
-        { name: "摄影级真实感", value: "5%", numericValue: 5, color: "#22C55E" },
+        { name: "小户型净饮机", value: "42%", numericValue: 42, color: topicColors["小户型净饮机"] },
+        { name: "台式净饮机", value: "35%", numericValue: 35, color: topicColors["台式净饮机"] },
       ];
       return { label: "主题", rows };
     }
     if (rateCompare === "platform") {
       const rows: GenericRankItem[] = [
-        { name: "ChatGPT", value: "56%", numericValue: 56, color: platformColors["ChatGPT"] },
-        { name: "Gemini", value: "45%", numericValue: 45, color: platformColors["Gemini"] },
-        { name: "AIO", value: "42%", numericValue: 42, color: platformColors["AIO"] },
-        { name: "AI Mode", value: "35%", numericValue: 35, color: platformColors["AI Mode"] },
-        { name: "Perplexity", value: "32%", numericValue: 32, color: "#10B981" },
-        { name: "Claude Search", value: "28%", numericValue: 28, color: "#F59E0B" },
-        { name: "Bing Copilot", value: "24%", numericValue: 24, color: "#3B82F6" },
-        { name: "Meta AI", value: "20%", numericValue: 20, color: "#8B5CF6" },
-        { name: "Grok Search", value: "16%", numericValue: 16, color: "#111827" },
-        { name: "You.com", value: "12%", numericValue: 12, color: "#06B6D4" },
-        { name: "Kagi", value: "8%", numericValue: 8, color: "#EAB308" },
-        { name: "Brave Search", value: "5%", numericValue: 5, color: "#FB923C" },
+        { name: "AIO", value: "50%", numericValue: 50, color: platformColors.AIO },
+        { name: "ChatGPT", value: "38%", numericValue: 38, color: platformColors.ChatGPT },
+        { name: "Gemini", value: "26%", numericValue: 26, color: platformColors.Gemini },
+        { name: "Perplexity", value: "6%", numericValue: 6, color: platformColors.Perplexity },
       ];
       return { label: "平台", rows };
     }
@@ -2456,7 +2280,7 @@ function WatchedPages() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") addPage();
               }}
-              placeholder="输入要关注的 URL（例如 creativehit.ai/blog/xxx），回车添加"
+              placeholder="输入要关注的 URL（例如 bewinch.com/blogs/news/xxx），回车添加"
               type="text"
               value={newUrl}
             />
@@ -2711,7 +2535,7 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
     value: `${r.sentiment}%`,
     numericValue: r.sentiment,
     color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
-    isSelected: r.name === "Midjourney",
+    isSelected: r.name === "Bewinch",
   }));
 
   return (
