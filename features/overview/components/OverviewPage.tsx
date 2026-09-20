@@ -97,7 +97,6 @@ type CitationPageRow = {
 
 type WatchedPage = {
   url: string;
-  status: "已发布" | "计划中";
   firstCitation: string | null;
   citationCount: number;
   lastChecked: string;
@@ -270,13 +269,13 @@ const citationPageRows: CitationPageRow[] = [
 // ── 引用分类统计 mock ──
 
 const citationCategoryStats = [
-  { label: "媒体网站 (Earned Media)", value: 28, color: "#3B82F6" },
-  { label: "社交平台 (Social)", value: 24, color: "#8B5CF6" },
-  { label: "自有网站 (Owned)", value: 16, color: "#10B981" },
-  { label: "新闻稿平台 (PRWire)", value: 12, color: "#06B6D4" },
-  { label: "竞品网站 (Competition)", value: 10, color: "#EF4444" },
-  { label: "机构网站 (Institutions)", value: 6, color: "#F59E0B" },
-  { label: "其他 (Other)", value: 4, color: "#6B7280" },
+  { label: "媒体网站", value: 28, color: "#3B82F6" },
+  { label: "社交平台", value: 24, color: "#8B5CF6" },
+  { label: "自有网站", value: 16, color: "#10B981" },
+  { label: "新闻稿平台", value: 12, color: "#06B6D4" },
+  { label: "竞品网站", value: 10, color: "#EF4444" },
+  { label: "机构网站", value: 6, color: "#F59E0B" },
+  { label: "其他", value: 4, color: "#6B7280" },
 ];
 
 function CitationCategoryBlock() {
@@ -293,10 +292,10 @@ function CitationCategoryBlock() {
   );
 }
 const watchedPagesSeed: WatchedPage[] = [
-  { url: "creativehit.ai/blog/ai-image-trends-2026", status: "已发布", firstCitation: "2026-08-12", citationCount: 4, lastChecked: "今天" },
-  { url: "creativehit.ai/blog/midjourney-vs-creativehit", status: "已发布", firstCitation: null, citationCount: 0, lastChecked: "今天" },
-  { url: "creativehit.ai/pricing", status: "已发布", firstCitation: "2026-08-02", citationCount: 6, lastChecked: "昨天" },
-  { url: "creativehit.ai/blog/api-migration-guide", status: "计划中", firstCitation: null, citationCount: 0, lastChecked: "—" },
+  { url: "creativehit.ai/blog/ai-image-trends-2026", firstCitation: "2026-08-12", citationCount: 4, lastChecked: "今天" },
+  { url: "creativehit.ai/blog/midjourney-vs-creativehit", firstCitation: null, citationCount: 0, lastChecked: "今天" },
+  { url: "creativehit.ai/pricing", firstCitation: "2026-08-02", citationCount: 6, lastChecked: "昨天" },
+  { url: "creativehit.ai/blog/api-migration-guide", firstCitation: null, citationCount: 0, lastChecked: "—" },
 ];
 
 const citationDecayRows: CitationDecayRow[] = [
@@ -1606,41 +1605,41 @@ type PrioritizationTopic = {
 };
 
 const prioritizationTopics: PrioritizationTopic[] = [
-  // Strongholds (高可见 + 高引用)
-  { name: "AI Agents", visibility: 88, citationShare: 24.5, quadrant: "strongholds" },
-  { name: "Reusable agent libraries and...", visibility: 75, citationShare: 20.8, quadrant: "strongholds" },
-  { name: "Prompt Volume", visibility: 85, citationShare: 18.2, quadrant: "strongholds" },
-  { name: "Rank Higher In", visibility: 68, citationShare: 14.5, quadrant: "strongholds" },
-  { name: "AI Citation Analysis", visibility: 78, citationShare: 9.8, quadrant: "strongholds" },
-  { name: "AI Video Generation", visibility: 65, citationShare: 8.2, quadrant: "strongholds" },
-  { name: "AI Workflow", visibility: 64, citationShare: 7.5, quadrant: "strongholds" },
-  { name: "Image Quality", visibility: 64, citationShare: 6.8, quadrant: "strongholds" },
+  // 优势主题 (高可见 + 高引用)
+  { name: "AI 图像生成工具", visibility: 88, citationShare: 24.5, quadrant: "strongholds" },
+  { name: "品牌对比与替代", visibility: 75, citationShare: 20.8, quadrant: "strongholds" },
+  { name: "Midjourney 功能评价", visibility: 85, citationShare: 18.2, quadrant: "strongholds" },
+  { name: "创意工作流效率", visibility: 68, citationShare: 14.5, quadrant: "strongholds" },
+  { name: "AI 视频生成", visibility: 78, citationShare: 9.8, quadrant: "strongholds" },
+  { name: "AI 设计工作流", visibility: 65, citationShare: 8.2, quadrant: "strongholds" },
+  { name: "图像质量表现", visibility: 64, citationShare: 7.5, quadrant: "strongholds" },
+  { name: "商用授权协议", visibility: 64, citationShare: 6.8, quadrant: "strongholds" },
 
-  // Visible, Not Cited (高可见 + 低引用)
-  { name: "overall", visibility: 82, citationShare: 5.6, quadrant: "visibleNotCited" },
-  { name: "historical data for marketers", visibility: 74, citationShare: 4.2, quadrant: "visibleNotCited" },
-  { name: "API Integration", visibility: 85, citationShare: 3.1, quadrant: "visibleNotCited" },
+  // 有曝光但缺乏引用 (高可见 + 低引用)
+  { name: "免费试用体验", visibility: 82, citationShare: 5.6, quadrant: "visibleNotCited" },
+  { name: "设计师评价", visibility: 74, citationShare: 4.2, quadrant: "visibleNotCited" },
+  { name: "API 集成方案", visibility: 85, citationShare: 3.1, quadrant: "visibleNotCited" },
 
-  // Cited, Not Visible (低可见 + 高引用)
-  { name: "Historical Agents Data", visibility: 60, citationShare: 13.5, quadrant: "citedNotVisible" },
-  { name: "marketing engineer", visibility: 42, citationShare: 7.2, quadrant: "citedNotVisible" },
-  { name: "Model Comparison", visibility: 48, citationShare: 6.5, quadrant: "citedNotVisible" },
+  // 有引用但缺乏曝光 (低可见 + 高引用)
+  { name: "历史数据迁移", visibility: 60, citationShare: 13.5, quadrant: "citedNotVisible" },
+  { name: "市场营销人员使用场景", visibility: 42, citationShare: 7.2, quadrant: "citedNotVisible" },
+  { name: "模型对比评测", visibility: 48, citationShare: 6.5, quadrant: "citedNotVisible" },
 
-  // Needs Attention (低可见 + 低引用)
-  { name: "Ease of Use", visibility: 52, citationShare: 5.8, quadrant: "needsAttention" },
-  { name: "AI Optimization", visibility: 55, citationShare: 4.8, quadrant: "needsAttention" },
-  { name: "Commercial License", visibility: 58, citationShare: 4.2, quadrant: "needsAttention" },
-  { name: "AI Brand Visibility", visibility: 25, citationShare: 2.1, quadrant: "needsAttention" },
-  { name: "Pricing Plans", visibility: 53, citationShare: 3.6, quadrant: "needsAttention" },
-  { name: "Batch Generation", visibility: 48, citationShare: 2.8, quadrant: "needsAttention" },
-  { name: "SDK Support", visibility: 38, citationShare: 1.5, quadrant: "needsAttention" },
+  // 需关注优化 (低可见 + 低引用)
+  { name: "易用性表现", visibility: 52, citationShare: 5.8, quadrant: "needsAttention" },
+  { name: "AI 引擎优化", visibility: 55, citationShare: 4.8, quadrant: "needsAttention" },
+  { name: "商用许可", visibility: 58, citationShare: 4.2, quadrant: "needsAttention" },
+  { name: "AI 品牌可见度", visibility: 25, citationShare: 2.1, quadrant: "needsAttention" },
+  { name: "定价方案", visibility: 53, citationShare: 3.6, quadrant: "needsAttention" },
+  { name: "批量生成", visibility: 48, citationShare: 2.8, quadrant: "needsAttention" },
+  { name: "SDK 支持", visibility: 38, citationShare: 1.5, quadrant: "needsAttention" },
 ];
 
 const quadrantConfig = {
-  needsAttention: { label: "Needs attention", color: "#EF4444" },
-  citedNotVisible: { label: "Cited, Not Visible", color: "#F59E0B" },
-  visibleNotCited: { label: "Visible, Not Cited", color: "#3B82F6" },
-  strongholds: { label: "Strongholds", color: "#22C55E" },
+  needsAttention: { label: "需关注优化", color: "#EF4444" },
+  citedNotVisible: { label: "有引用缺曝光", color: "#F59E0B" },
+  visibleNotCited: { label: "有曝光缺引用", color: "#3B82F6" },
+  strongholds: { label: "优势主题", color: "#22C55E" },
 };
 
 function TopicPrioritization() {
@@ -1669,7 +1668,7 @@ function TopicPrioritization() {
         },
       },
       xAxis: {
-        name: "Visibility",
+        name: "可见度",
         nameLocation: "middle" as const,
         nameGap: 30,
         type: "value" as const,
@@ -1682,7 +1681,7 @@ function TopicPrioritization() {
         splitLine: { lineStyle: { color: "#F3F4F6", type: "dotted" as const } },
       },
       yAxis: {
-        name: "Citation Share",
+        name: "引用份额",
         nameLocation: "middle" as const,
         nameGap: 40,
         type: "value" as const,
@@ -1734,7 +1733,7 @@ function TopicPrioritization() {
                     offset: [10, 10],
                     fontSize: 11,
                     color: "#6B7280",
-                    formatter: "Cited, Not Visible",
+                    formatter: "有引用缺曝光",
                   },
                 },
                 { coord: [63, 7] },
@@ -1748,7 +1747,7 @@ function TopicPrioritization() {
                     offset: [-10, 10],
                     fontSize: 11,
                     color: "#6B7280",
-                    formatter: "Strongholds",
+                    formatter: "优势主题",
                   },
                 },
                 { coord: [100, 7] },
@@ -1762,7 +1761,7 @@ function TopicPrioritization() {
                     offset: [10, -10],
                     fontSize: 11,
                     color: "#6B7280",
-                    formatter: "Needs attention",
+                    formatter: "需关注优化",
                   },
                 },
                 { coord: [63, 0] },
@@ -1776,7 +1775,7 @@ function TopicPrioritization() {
                     offset: [-10, -10],
                     fontSize: 11,
                     color: "#6B7280",
-                    formatter: "Visible, Not Cited",
+                    formatter: "有曝光缺引用",
                   },
                 },
                 { coord: [100, 0] },
@@ -1801,7 +1800,7 @@ function TopicPrioritization() {
               onClick={() => setViewMode("matrix")}
               type="button"
             >
-              Matrix
+              矩阵
             </button>
             <button
               className={cn(
@@ -1811,34 +1810,34 @@ function TopicPrioritization() {
               onClick={() => setViewMode("table")}
               type="button"
             >
-              Table
+              列表
             </button>
           </div>
         }
-        title="主题优先级 (Topic Prioritization)"
-        tooltip="横轴 = Visibility (可见度 / 提及率)，纵轴 = Citation Share (引用份额)。右上角 Strongholds 为高可见高引用堡垒主题。"
+        title="主题优先级"
+        tooltip="横轴 = 可见度 (提及率)，纵轴 = 引用份额。右上角为高可见高引用的优势主题。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         {/* 顶部 4 象限统计标签 */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border/60 px-5 py-3.5 text-xs">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-[2px] bg-[#EF4444]" />
-            <span className="font-medium text-foreground">Needs attention</span>
+            <span className="font-medium text-foreground">需关注优化</span>
             <span className="text-muted-foreground">{counts.needsAttention}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-[2px] bg-[#F59E0B]" />
-            <span className="font-medium text-foreground">Cited, Not Visible</span>
+            <span className="font-medium text-foreground">有引用缺曝光</span>
             <span className="text-muted-foreground">{counts.citedNotVisible}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-[2px] bg-[#3B82F6]" />
-            <span className="font-medium text-foreground">Visible, Not Cited</span>
+            <span className="font-medium text-foreground">有曝光缺引用</span>
             <span className="text-muted-foreground">{counts.visibleNotCited}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-[2px] bg-[#22C55E]" />
-            <span className="font-medium text-foreground">Strongholds</span>
+            <span className="font-medium text-foreground">优势主题</span>
             <span className="text-muted-foreground">{counts.strongholds}</span>
           </div>
         </div>
@@ -2442,7 +2441,7 @@ function WatchedPages() {
     if (!trimmed) return;
     setPages((cur) => [
       ...cur,
-      { url: trimmed, status: "计划中", firstCitation: null, citationCount: 0, lastChecked: "—" },
+      { url: trimmed, firstCitation: null, citationCount: 0, lastChecked: "—" },
     ]);
     setNewUrl("");
   }
@@ -2474,27 +2473,21 @@ function WatchedPages() {
           </div>
         </div>
         <div className="scrollbar-none overflow-x-auto">
-          <div className="min-w-[920px]">
-            <div className="grid grid-cols-[minmax(360px,1fr)_120px_140px_120px_120px] border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+          <div className="min-w-[800px]">
+            <div className="grid grid-cols-[minmax(360px,1fr)_140px_120px_120px] border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
               <span>URL</span>
-              <span>状态</span>
               <span>首次被引用</span>
               <span className="text-right">引用次数</span>
               <span className="text-right">最近检查</span>
             </div>
             {filtered.map((row) => (
               <div
-                className="grid grid-cols-[minmax(360px,1fr)_120px_140px_120px_120px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0"
+                className="grid grid-cols-[minmax(360px,1fr)_140px_120px_120px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0"
                 key={row.url}
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <DomainIcon color="#0EA5E9" label={row.url} />
                   <span className="truncate font-medium">{row.url}</span>
-                </span>
-                <span>
-                  <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium", row.status === "已发布" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700")}>
-                    {row.status}
-                  </span>
                 </span>
                 <span className="text-muted-foreground">{row.firstCitation ?? "—"}</span>
                 <span className="text-right tabular-nums">{row.citationCount}</span>
