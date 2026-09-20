@@ -121,11 +121,8 @@ export const platformFilterOptions: GlobalFilterOption[] = [
 ];
 
 export const mockTopics: Topic[] = [
-  { id: "topic-1", name: "AI 图像生成工具", type: "非品牌", status: "启用", promptCount: 8 },
-  { id: "topic-2", name: "品牌对比与替代", type: "品牌", status: "启用", promptCount: 5 },
-  { id: "topic-3", name: "创意工作流效率", type: "非品牌", status: "启用", promptCount: 6 },
-  { id: "topic-4", name: "Midjourney 功能评价", type: "品牌", status: "启用", promptCount: 4 },
-  { id: "topic-5", name: "AI 视频生成", type: "非品牌", status: "停用", promptCount: 3 },
+  { id: "topic-1", name: "台式净饮机", type: "非品牌", status: "启用", promptCount: 25 },
+  { id: "topic-2", name: "小户型净饮机", type: "非品牌", status: "启用", promptCount: 25 },
 ];
 
 export const topicFilterOptions: GlobalFilterOption[] = mockTopics.map((t) => ({
@@ -156,13 +153,6 @@ export const tagFilterOptions: GlobalFilterOption[] = [
 
 /** 地区筛选选项 */
 export const regionFilterOptions: GlobalFilterOption[] = [
-  { label: "美国", value: "US" },
-  { label: "英国", value: "UK" },
-  { label: "加拿大", value: "CA" },
-  { label: "澳大利亚", value: "AU" },
-  { label: "德国", value: "DE" },
-  { label: "法国", value: "FR" },
-  { label: "日本", value: "JP" },
+  { label: "马来西亚", value: "MY" },
   { label: "新加坡", value: "SG" },
-  { label: "全球", value: "global" },
 ];

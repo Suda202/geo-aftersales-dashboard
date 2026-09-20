@@ -407,7 +407,6 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
   function renderMultiDropdown(key: "platforms" | "topics" | "intents" | "tags" | "regions", options: GlobalFilterOption[]) {
     return (
       <MultiFilterDropdown
-        emptyOption={key === "tags" ? { value: "__none__", label: "无标签" } : undefined}
         options={options}
         selected={value[key]}
         showMatchMode={key === "tags"}

@@ -101,10 +101,10 @@ export function AppShell({ children }: AppShellProps) {
             className="grid h-8 w-8 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground"
             aria-hidden="true"
           >
-            CH
+            BW
           </div>
           <div>
-            <strong className="block text-sm font-semibold tracking-tight">CreativeHit</strong>
+            <strong className="block text-sm font-semibold tracking-tight">Bewinch</strong>
             <span className="mt-0.5 block text-xs text-muted-foreground">AI 可见性分析平台</span>
           </div>
         </div>

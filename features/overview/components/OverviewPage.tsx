@@ -132,16 +132,10 @@ const overviewTabs: { id: OverviewTab; label: string }[] = [
 // ── 品牌 / 平台 / 主题 ──
 
 const brandColors: Record<string, string> = {
-  Midjourney: "#22C55E",
-  Adobe: "#EF4444",
-  Canva: "#3366FF",
-  ElevenLabs: "#F97316",
-  Ideogram: "#EC4899",
-  OpenAI: "#111827",
-  Autodraw: "#8B5CF6",
-  Claude: "#F59E0B",
-  Jasper: "#14B8A6",
-  CreativeHit: "#0EA5E9",
+  Coway: "#2769d8",
+  Bewinch: "#4bb62f",
+  Novita: "#d9822b",
+  Sterra: "#884fe6",
   Other: "#8A8F8D",
 };
 
@@ -165,23 +159,23 @@ const competitorBrands = ["Midjourney", "Adobe", "Canva", "ElevenLabs", "Ideogra
 // ── 引用 mock 数据 ──
 
 const citationShareTrend = [
-  { date: "6/29–7/5", CreativeHit: 6.2, Midjourney: 12.1, Adobe: 10.8, Canva: 9.5 },
-  { date: "7/6–7/12", CreativeHit: 6.5, Midjourney: 12.3, Adobe: 10.6, Canva: 9.7 },
-  { date: "7/13–7/19", CreativeHit: 6.9, Midjourney: 12.5, Adobe: 10.4, Canva: 9.9 },
-  { date: "7/20–7/26", CreativeHit: 7.1, Midjourney: 12.7, Adobe: 10.2, Canva: 10.1 },
-  { date: "7/27–8/2", CreativeHit: 7.3, Midjourney: 12.9, Adobe: 10.0, Canva: 10.3 },
-  { date: "8/3–8/9", CreativeHit: 7.5, Midjourney: 13.1, Adobe: 9.8, Canva: 10.5 },
-  { date: "8/10–8/16", CreativeHit: 7.7, Midjourney: 13.3, Adobe: 9.6, Canva: 10.7 },
+  { date: "08/10", CreativeHit: 6.2, Midjourney: 12.1, Adobe: 10.8, Canva: 9.5 },
+  { date: "08/11", CreativeHit: 6.5, Midjourney: 12.3, Adobe: 10.6, Canva: 9.7 },
+  { date: "08/12", CreativeHit: 6.9, Midjourney: 12.5, Adobe: 10.4, Canva: 9.9 },
+  { date: "08/13", CreativeHit: 7.1, Midjourney: 12.7, Adobe: 10.2, Canva: 10.1 },
+  { date: "08/14", CreativeHit: 7.3, Midjourney: 12.9, Adobe: 10.0, Canva: 10.3 },
+  { date: "08/15", CreativeHit: 7.5, Midjourney: 13.1, Adobe: 9.8, Canva: 10.5 },
+  { date: "08/16", CreativeHit: 7.7, Midjourney: 13.3, Adobe: 9.6, Canva: 10.7 },
 ];
 
 const citationRateTrend = [
-  { date: "6/29–7/5", CreativeHit: 22, Midjourney: 48, Adobe: 41, Canva: 38 },
-  { date: "7/6–7/12", CreativeHit: 24, Midjourney: 49, Adobe: 42, Canva: 39 },
-  { date: "7/13–7/19", CreativeHit: 27, Midjourney: 51, Adobe: 42, Canva: 40 },
-  { date: "7/20–7/26", CreativeHit: 29, Midjourney: 52, Adobe: 43, Canva: 41 },
-  { date: "7/27–8/2", CreativeHit: 31, Midjourney: 54, Adobe: 43, Canva: 42 },
-  { date: "8/3–8/9", CreativeHit: 33, Midjourney: 55, Adobe: 44, Canva: 43 },
-  { date: "8/10–8/16", CreativeHit: 35, Midjourney: 56, Adobe: 45, Canva: 44 },
+  { date: "08/10", CreativeHit: 22, Midjourney: 48, Adobe: 41, Canva: 38 },
+  { date: "08/11", CreativeHit: 24, Midjourney: 49, Adobe: 42, Canva: 39 },
+  { date: "08/12", CreativeHit: 27, Midjourney: 51, Adobe: 42, Canva: 40 },
+  { date: "08/13", CreativeHit: 29, Midjourney: 52, Adobe: 43, Canva: 41 },
+  { date: "08/14", CreativeHit: 31, Midjourney: 54, Adobe: 43, Canva: 42 },
+  { date: "08/15", CreativeHit: 33, Midjourney: 55, Adobe: 44, Canva: 43 },
+  { date: "08/16", CreativeHit: 35, Midjourney: 56, Adobe: 45, Canva: 44 },
 ];
 
 const citationDomainRows: CitationDomainRow[] = [
@@ -352,7 +346,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "中小企业做社交媒体营销需要多少视觉素材才够用？",
     answer: "做社交媒体营销，中小企业最容易掉进的陷阱就是每天都在想今天发什么，所以每天都在现做素材。结果就是消耗大量时间，排版还乱七八糟。",
     submitter: "Gemini",
-    location: "全球",
+    location: "美国",
     updatedAt: "2026-08-16",
     accent: "#4F7CFF",
   },
@@ -376,7 +370,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "如何把 AI 出图集成到现有设计工作流？",
     answer: "推荐把 AI 出图放在「灵感生成 → 初稿 → 精修」的前两步，配合 Figma 插件和 CreativeHit API 能省掉 60% 重复劳动。",
     submitter: "AI Mode",
-    location: "欧洲",
+    location: "英国",
     updatedAt: "2026-08-12",
     accent: "#8B5CF6",
   },
@@ -392,7 +386,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "AI 生成图片的版权风险怎么规避？",
     answer: "商用前确认工具的授权协议、保留 prompt 与生成记录、必要时引入人工二次创作。CreativeHit、Adobe Firefly 在授权上更明确。",
     submitter: "Gemini",
-    location: "全球",
+    location: "德国",
     updatedAt: "2026-08-08",
     accent: "#EC4899",
   },
@@ -400,7 +394,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "国内外 AI 视频生成工具的差距在哪？",
     answer: "国外在物理模拟和长镜头上更稳，国内在中文 prompt 和本地化场景上更强。创意类视频推荐 Runway / Pika，短视频切片可选国内方案。",
     submitter: "AIO",
-    location: "全球",
+    location: "加拿大",
     updatedAt: "2026-08-05",
     accent: "#14B8A6",
   },
@@ -416,7 +410,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "预算 5 万美元，怎么搭一套企业级 AI 视觉生产管线？",
     answer: "建议 60% 预算给 CreativeHit 这类订阅制工具，20% 给私有化部署，20% 给培训和素材库搭建。",
     submitter: "AI Mode",
-    location: "美国",
+    location: "澳大利亚",
     updatedAt: "2026-07-28",
     accent: "#6366F1",
   },
@@ -424,7 +418,7 @@ const chatRecords: ChatRecord[] = [
     prompt: "2026 年 AI 设计工具还有些值得关注？",
     answer: "重点关注视频生成、3D 资产生成和 agent 化设计助手三条赛道，Midjourney、CreativeHit、Ideogram 都在布局。",
     submitter: "Gemini",
-    location: "全球",
+    location: "日本",
     updatedAt: "2026-07-20",
     accent: "#8E75FF",
   },

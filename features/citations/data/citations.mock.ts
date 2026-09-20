@@ -1,54 +1,26 @@
-// Citations feature mock 数据
+// Citations feature mock 数据（Bewinch 真实采集，ChatGPT + Gemini）
 import type { CitationSourceRow } from "@/types/analytics";
 
 export const citationLevels = ["domain", "host", "url"] as const;
 
 export const citationSources: CitationSourceRow[] = [
-  { level: "domain", source: "zhihu.com", retrieved: "79.2%", citation: "2.6", type: "UGC" },
-  { level: "host", source: "www.zhihu.com", retrieved: "62.4%", citation: "2.1", type: "UGC" },
+  { level: "domain", source: "forbes.com", retrieved: "63", citation: "8.6", type: "媒体" },
+  { level: "url", source: "forbes.com/.../best-countertop-water-filters", retrieved: "12", citation: "5.5", type: "媒体" },
+  { level: "domain", source: "bewinch.com", retrieved: "50", citation: "6.8", type: "企业站" },
   {
     level: "url",
-    source: "zhihu.com/question/650120178",
-    retrieved: "38.6%",
-    citation: "1.4",
-    type: "问答页",
+    source: "bewinch.com/.../installation-free-countertop-water-purifier",
+    retrieved: "9",
+    citation: "4.1",
+    type: "企业站",
   },
-  { level: "domain", source: "a16z.com", retrieved: "54.2%", citation: "1.6", type: "媒体" },
-  {
-    level: "host",
-    source: "future.a16z.com",
-    retrieved: "42.8%",
-    citation: "1.2",
-    type: "专栏",
-  },
-  {
-    level: "url",
-    source: "future.a16z.com/ai-marketing-stack-guide",
-    retrieved: "21.3%",
-    citation: "0.9",
-    type: "文章页",
-  },
-  {
-    level: "domain",
-    source: "creativeai.news",
-    retrieved: "33.3%",
-    citation: "1.4",
-    type: "媒体",
-  },
-  {
-    level: "host",
-    source: "insights.creativeai.news",
-    retrieved: "28.9%",
-    citation: "1.1",
-    type: "专题页",
-  },
-  {
-    level: "url",
-    source: "insights.creativeai.news/brand-visibility-report",
-    retrieved: "16.7%",
-    citation: "0.7",
-    type: "报告页",
-  },
+  { level: "domain", source: "vritimes.com", retrieved: "28", citation: "3.8", type: "媒体" },
+  { level: "domain", source: "waterpurifier.sg", retrieved: "23", citation: "3.1", type: "媒体" },
+  { level: "url", source: "waterpurifier.sg/compare/sterra-vs-novita", retrieved: "5", citation: "2.3", type: "媒体" },
+  { level: "domain", source: "youtube.com", retrieved: "15", citation: "2.0", type: "UGC" },
+  { level: "domain", source: "coway.com.my", retrieved: "15", citation: "2.0", type: "企业站" },
+  { level: "domain", source: "sterra.sg", retrieved: "18", citation: "2.5", type: "企业站" },
+  { level: "domain", source: "novita.com.sg", retrieved: "12", citation: "1.6", type: "企业站" },
 ];
 
 export const citationTypeColors: Record<string, string> = {
@@ -60,10 +32,6 @@ export const citationTypeColors: Record<string, string> = {
 
 export const citationTypeCategory: Record<string, string> = {
   UGC: "UGC",
-  问答页: "UGC",
   媒体: "媒体",
-  专栏: "媒体",
-  专题页: "媒体",
-  文章页: "媒体",
-  报告页: "媒体",
+  企业站: "企业站",
 };

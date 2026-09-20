@@ -14,7 +14,7 @@ type AssistantMessage = {
 const quickPrompts = [
   "帮我生成一份品牌可见性报告",
   "找出最近回答里没有引用我们的来源",
-  "对比 CreativeHit 和主要竞品的 AI 推荐理由",
+  "对比 Bewinch 和主要竞品的 AI 推荐理由",
   "总结负面情绪驱动因素并给出行动建议",
 ];
 
@@ -41,7 +41,7 @@ const initialMessages: AssistantMessage[] = [
     id: 1,
     role: "agent",
     content:
-      "你好，我是 CreativeHit 助手。你可以让我查看品牌可见性、解释指标变化、整理引用来源，或直接生成下一步优化建议。",
+      "你好，我是 Bewinch 助手。你可以让我查看品牌可见性、解释指标变化、整理引用来源，或直接生成下一步优化建议。",
   },
 ];
 
@@ -57,7 +57,7 @@ function createAgentReply(input: string) {
   }
 
   if (/来源|引用|source|citation/i.test(normalized)) {
-    return "可以从引用覆盖开始查。优先处理三类来源：高频出现但未提及 CreativeHit 的页面、竞品独占来源、以及带来负面语境的内容。";
+    return "可以从引用覆盖开始查。优先处理三类来源：高频出现但未提及 Bewinch 的页面、竞品独占来源、以及带来负面语境的内容。";
   }
 
   if (/负面|情绪|sentiment/i.test(normalized)) {

@@ -29,7 +29,7 @@ function ChatDetailModal({
     };
   }, [onClose]);
 
-  const mentionCount = (chat.answer.match(/CreativeHit/g) || []).length;
+  const mentionCount = (chat.answer.match(/Bewinch/g) || []).length;
 
   const levelColor: Record<string, string> = {
     domain: "bg-primary/10 text-primary",
@@ -97,11 +97,11 @@ function ChatDetailModal({
             </div>
             <div className="relative p-4 pl-5 bg-muted/20 rounded-xl text-sm leading-7 border border-border/60">
               <Quote size={16} className="absolute top-3 left-2.5 text-muted-foreground/40" />
-              {chat.answer.split("CreativeHit").map((part, index, parts) => (
+              {chat.answer.split("Bewinch").map((part, index, parts) => (
                 <React.Fragment key={`${part}-${index}`}>
                   {part}
                   {index < parts.length - 1 ? (
-                    <mark className="bg-primary/15 text-primary font-semibold px-1 py-0.5 rounded">CreativeHit</mark>
+                    <mark className="bg-primary/15 text-primary font-semibold px-1 py-0.5 rounded">Bewinch</mark>
                   ) : null}
                 </React.Fragment>
               ))}
@@ -116,7 +116,7 @@ function ChatDetailModal({
             <div className="flex items-center gap-3 p-3 rounded-xl border border-border/60 bg-card hover:bg-muted/20 transition-colors">
               <span className="w-9 h-9 grid place-items-center rounded-lg bg-primary text-primary-foreground text-sm font-bold shrink-0">C</span>
               <div className="flex-1 min-w-0">
-                <span className="block text-sm font-medium">CreativeHit</span>
+                <span className="block text-sm font-medium">Bewinch</span>
                 <span className="text-xs text-muted-foreground">正文出现 {mentionCount} 次</span>
               </div>
               <div className="text-right">

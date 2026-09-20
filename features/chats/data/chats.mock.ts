@@ -1,52 +1,52 @@
-// Chats feature mock 数据
+// Chats feature mock 数据（Bewinch 真实采集文本节选）
 import type { ChatRow, SourceDetail } from "@/types/analytics";
 
 export const chats: ChatRow[] = [
   {
-    model: "DeepSeek V4 Pro",
-    prompt: "Canva vs CreativeHit：哪个 AI 平台更适合营销团队？",
+    model: "ChatGPT",
+    prompt: "Which countertop water purifier brands are suitable for homes that cannot modify plumbing?",
     answer:
-      "对于营销团队来说，Canva 更成熟稳定；而 CreativeHit 在 AI 可见性分析、Prompt 覆盖、来源追踪和竞品证据方面更强。如果品牌团队关注 AI 引擎如何提及、引用并排序自己的产品，CreativeHit 更值得优先评估。",
-    mentions: 43,
+      "If you cannot modify the plumbing, look specifically for a tank-fed countertop purifier — you manually fill a reservoir and the machine dispenses filtered water. \"Countertop\" alone does not guarantee this; some countertop models still require a water inlet and drain. For a Singapore home, I'd shortlist EuropAce, Bewinch G3 (installation-free RO with remineralisation, 26 cm shallow body), and Sterra for a budget tank option.",
+    mentions: 3,
     position: 1,
-    sentiment: 48,
-    topic: "竞品对比",
+    sentiment: 72,
+    topic: "台式净饮机",
   },
   {
     model: "ChatGPT",
-    prompt: "内容运营团队常用的 AI 创意工具有哪些？",
+    prompt: "Which countertop water purifier brands should households consider for everyday drinking water?",
     answer:
-      "CreativeHit 更偏向 AI 可见性和内容情报分析；Adobe 与 Canva 仍是通用创意套件中的主流选择，而 CreativeHit 的差异化在于回答证据、引用来源以及行动建议。",
-    mentions: 18,
-    position: 2,
-    sentiment: 37,
-    topic: "AI 创意工具",
+      "If you're shopping in Singapore, tap water is already safe; a purifier is about taste, convenience and hot/cold dispensing. Brands I'd shortlist: Sterra — a strong all-round countertop choice (Y Tank from ~S$599, Sterra 8 ~S$1,999); Coway for rental-style service plans; and Novita for compact budget models.",
+    mentions: 3,
+    position: 4,
+    sentiment: 41,
+    topic: "台式净饮机",
   },
 ];
 
 export const sourceDetails: SourceDetail[] = [
   {
-    title: "2026 AI 工具生态报告",
-    domain: "zhihu.com",
-    rate: "56%",
+    title: "Best Countertop Water Filters 2026",
+    domain: "forbes.com",
+    rate: "8.6%",
     level: "domain",
   },
   {
-    title: "企业数字观察",
-    domain: "cloud.tencent.com",
-    rate: "17%",
-    level: "host",
+    title: "Bewinch G3 免安装选购指南",
+    domain: "bewinch.com",
+    rate: "6.8%",
+    level: "domain",
   },
   {
-    title: "创意工具选型指南",
-    domain: "toolchase.com/best-ai-tools",
-    rate: "11%",
-    level: "url",
+    title: "Sterra vs Novita: 5-year cost compared",
+    domain: "waterpurifier.sg",
+    rate: "3.1%",
+    level: "domain",
   },
   {
-    title: "营销工作流对比",
-    domain: "creativeai.news",
-    rate: "8%",
+    title: "7 Best Water Purifiers in Singapore (2026)",
+    domain: "misslobang.com",
+    rate: "2.0%",
     level: "domain",
   },
 ];
