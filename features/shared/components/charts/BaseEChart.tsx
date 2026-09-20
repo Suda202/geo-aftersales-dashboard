@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as echarts from "echarts/core";
-import { BarChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart, PieChart, ScatterChart } from "echarts/charts";
 import {
   GridComponent,
   LegendComponent,
   TitleComponent,
   TooltipComponent,
+  VisualMapComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
 import type { EChartsOption } from "echarts";
@@ -16,6 +17,7 @@ import type { BaseEChartProps } from "./types";
 // 注册所需模块（按需引入，减小打包体积）
 echarts.use([
   BarChart,
+  HeatmapChart,
   LineChart,
   PieChart,
   ScatterChart,
@@ -23,6 +25,7 @@ echarts.use([
   LegendComponent,
   TitleComponent,
   TooltipComponent,
+  VisualMapComponent,
   CanvasRenderer,
 ]);
 
