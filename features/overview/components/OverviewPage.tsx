@@ -539,24 +539,32 @@ function ChartPanel({
   );
 }
 
+type GenericRankItem = {
+  name: string;
+  value: string;
+  numericValue: number;
+  color: string;
+  owned?: boolean;
+  isSelected?: boolean;
+};
+
 type RankingTableProps = {
   title: string;
   value: string;
   valueLabel: string;
-  rows: BrandMetric[];
-  mode: "mention" | "share" | "position" | "sentiment";
-  selectedBrand?: string;
+  dimensionLabel?: string;
+  rows: GenericRankItem[];
   onExpand?: () => void;
 };
 
-function RankingTable({ title, value, valueLabel, rows, mode, selectedBrand = "Midjourney", onExpand }: RankingTableProps) {
-  function getValue(row: BrandMetric) {
-    if (mode === "position") return row.position.toFixed(1);
-    if (mode === "share") return `${row.sov}%`;
-    if (mode === "sentiment") return `${row.sentiment}%`;
-    return `${row.mentionRate}%`;
-  }
-
+function RankingTable({
+  title,
+  value,
+  valueLabel,
+  dimensionLabel = "品牌",
+  rows,
+  onExpand,
+}: RankingTableProps) {
   return (
     <Card className="flex min-h-[320px] flex-col rounded-lg border border-border/70 bg-card p-0 shadow-none">
       <div className="px-5 pt-4">
@@ -565,12 +573,11 @@ function RankingTable({ title, value, valueLabel, rows, mode, selectedBrand = "M
       </div>
       <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_92px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
         <span>序号</span>
-        <span>品牌</span>
+        <span>{dimensionLabel}</span>
         <span className="text-right">{valueLabel}</span>
       </div>
       <div className="flex-1 px-5">
-        {rows.map((row, index) => {
-          const isSelected = row.name === selectedBrand;
+        {rows.slice(0, 5).map((row, index) => {
           return (
             <div
               className="grid grid-cols-[36px_minmax(0,1fr)_92px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0"
@@ -580,22 +587,31 @@ function RankingTable({ title, value, valueLabel, rows, mode, selectedBrand = "M
               <span className="flex min-w-0 items-center gap-2">
                 <span
                   className="grid h-4 w-4 shrink-0 place-items-center rounded-[4px] text-[9px] font-semibold text-white"
-                  style={{ background: brandColors[row.name] ?? "hsl(var(--muted-foreground))" }}
+                  style={{ background: row.color }}
                 >
                   {brandInitial(row.name)}
                 </span>
                 <span className="truncate font-medium">{row.name}</span>
-                {isSelected ? (
-                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">已选</span>
+                {row.owned ? <OwnedBadge /> : null}
+                {row.isSelected ? (
+                  <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                    已选
+                  </span>
                 ) : null}
               </span>
-              <span className="text-right font-semibold tabular-nums">{getValue(row)}</span>
+              <span className="text-right font-semibold tabular-nums">{row.value}</span>
             </div>
           );
         })}
       </div>
       <div className="flex justify-end px-5 py-3">
-        <Button className="h-7 gap-1 rounded-md px-2.5 text-[11px]" onClick={onExpand} size="sm" type="button" variant="ghost">
+        <Button
+          className="h-7 gap-1 rounded-md px-2.5 text-[11px]"
+          onClick={onExpand}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
           展开
           <MoreHorizontal size={13} />
         </Button>
@@ -992,6 +1008,100 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   // 当前选中的品牌（用于排名"已选"标记）
   const selectedBrand = "Midjourney";
 
+  // 提及率排名数据根据 compare 维度动态生成
+  const mentionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (mentionCompare === "topic") {
+      const rows: GenericRankItem[] = [
+        { name: "品牌对比与替代", value: "100%", numericValue: 100, color: topicColors["品牌对比与替代"] },
+        { name: "AI 图像生成工具", value: "96%", numericValue: 96, color: topicColors["AI 图像生成工具"] },
+        { name: "Midjourney 功能评价", value: "90%", numericValue: 90, color: topicColors["Midjourney 功能评价"] },
+        { name: "创意工作流效率", value: "68%", numericValue: 68, color: topicColors["创意工作流效率"] },
+        { name: "AI 视频生成", value: "41%", numericValue: 41, color: topicColors["AI 视频生成"] },
+      ];
+      return { label: "主题", rows };
+    }
+    if (mentionCompare === "platform") {
+      const rows: GenericRankItem[] = [
+        { name: "ChatGPT", value: "96%", numericValue: 96, color: platformColors["ChatGPT"] },
+        { name: "AIO", value: "92%", numericValue: 92, color: platformColors["AIO"] },
+        { name: "Gemini", value: "88%", numericValue: 88, color: platformColors["Gemini"] },
+        { name: "AI Mode", value: "78%", numericValue: 78, color: platformColors["AI Mode"] },
+      ];
+      return { label: "平台", rows };
+    }
+    // overall 或 competitor：按竞品品牌
+    const rows: GenericRankItem[] = visibilityRows.map((r) => ({
+      name: r.name,
+      value: `${r.mentionRate}%`,
+      numericValue: r.mentionRate,
+      color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
+      isSelected: r.name === selectedBrand,
+    }));
+    return { label: "品牌", rows };
+  }, [mentionCompare, selectedBrand]);
+
+  // 声量份额排名数据根据 compare 维度动态生成
+  const shareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (shareCompare === "topic") {
+      const rows: GenericRankItem[] = [
+        { name: "品牌对比与替代", value: "13.2%", numericValue: 13.2, color: topicColors["品牌对比与替代"] },
+        { name: "AI 图像生成工具", value: "11.5%", numericValue: 11.5, color: topicColors["AI 图像生成工具"] },
+        { name: "Midjourney 功能评价", value: "9.8%", numericValue: 9.8, color: topicColors["Midjourney 功能评价"] },
+        { name: "创意工作流效率", value: "7.1%", numericValue: 7.1, color: topicColors["创意工作流效率"] },
+        { name: "AI 视频生成", value: "4.5%", numericValue: 4.5, color: topicColors["AI 视频生成"] },
+      ];
+      return { label: "主题", rows };
+    }
+    if (shareCompare === "platform") {
+      const rows: GenericRankItem[] = [
+        { name: "ChatGPT", value: "12.8%", numericValue: 12.8, color: platformColors["ChatGPT"] },
+        { name: "AIO", value: "9.4%", numericValue: 9.4, color: platformColors["AIO"] },
+        { name: "Gemini", value: "8.1%", numericValue: 8.1, color: platformColors["Gemini"] },
+        { name: "AI Mode", value: "6.5%", numericValue: 6.5, color: platformColors["AI Mode"] },
+      ];
+      return { label: "平台", rows };
+    }
+    const rows: GenericRankItem[] = shareRows.map((r) => ({
+      name: r.name,
+      value: `${r.sov}%`,
+      numericValue: r.sov,
+      color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
+      isSelected: r.name === selectedBrand,
+    }));
+    return { label: "品牌", rows };
+  }, [shareCompare, selectedBrand]);
+
+  // 平均提及位置排名数据根据 compare 维度动态生成
+  const positionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (positionCompare === "topic") {
+      const rows: GenericRankItem[] = [
+        { name: "品牌对比与替代", value: "2.3", numericValue: 2.3, color: topicColors["品牌对比与替代"] },
+        { name: "AI 图像生成工具", value: "2.8", numericValue: 2.8, color: topicColors["AI 图像生成工具"] },
+        { name: "创意工作流效率", value: "3.4", numericValue: 3.4, color: topicColors["创意工作流效率"] },
+        { name: "Midjourney 功能评价", value: "3.9", numericValue: 3.9, color: topicColors["Midjourney 功能评价"] },
+        { name: "AI 视频生成", value: "4.8", numericValue: 4.8, color: topicColors["AI 视频生成"] },
+      ];
+      return { label: "主题", rows };
+    }
+    if (positionCompare === "platform") {
+      const rows: GenericRankItem[] = [
+        { name: "ChatGPT", value: "2.6", numericValue: 2.6, color: platformColors["ChatGPT"] },
+        { name: "AIO", value: "3.1", numericValue: 3.1, color: platformColors["AIO"] },
+        { name: "Gemini", value: "3.7", numericValue: 3.7, color: platformColors["Gemini"] },
+        { name: "AI Mode", value: "4.2", numericValue: 4.2, color: platformColors["AI Mode"] },
+      ];
+      return { label: "平台", rows };
+    }
+    const rows: GenericRankItem[] = rankingRows.map((r) => ({
+      name: r.name,
+      value: r.position.toFixed(1),
+      numericValue: r.position,
+      color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
+      isSelected: r.name === selectedBrand,
+    }));
+    return { label: "品牌", rows };
+  }, [positionCompare, selectedBrand]);
+
   return (
     <>
       {/* 提及率 */}
@@ -1017,10 +1127,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
-          mode="mention"
+          dimensionLabel={mentionRankData.label}
           onExpand={() => setExpandModal("mention")}
-          rows={visibilityRows}
-          selectedBrand={selectedBrand}
+          rows={mentionRankData.rows}
           title="提及率排名"
           value="#1"
           valueLabel="提及率"
@@ -1050,10 +1159,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
-          mode="share"
+          dimensionLabel={shareRankData.label}
           onExpand={() => setExpandModal("share")}
-          rows={shareRows}
-          selectedBrand={selectedBrand}
+          rows={shareRankData.rows}
           title="声量份额排名"
           value="#1"
           valueLabel="声量份额"
@@ -1085,10 +1193,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
-          mode="position"
+          dimensionLabel={positionRankData.label}
           onExpand={() => setExpandModal("position")}
-          rows={rankingRows}
-          selectedBrand={selectedBrand}
+          rows={positionRankData.rows}
           title="平均提及位置排名"
           value="#5"
           valueLabel="平均提及位置"
@@ -1106,37 +1213,85 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 排名弹窗 */}
       {expandModal === "mention" ? (
-        <BrandRankingModal onClose={() => setExpandModal(null)} rows={visibilityRows} title="提及率排名" valueLabel="提及率" />
+        <GenericRankingModal
+          dimensionLabel={mentionRankData.label}
+          onClose={() => setExpandModal(null)}
+          rows={mentionRankData.rows}
+          title="提及率排名"
+          valueLabel="提及率"
+        />
       ) : null}
       {expandModal === "share" ? (
-        <BrandRankingModal onClose={() => setExpandModal(null)} rows={shareRows} title="声量份额排名" valueLabel="声量份额" />
+        <GenericRankingModal
+          dimensionLabel={shareRankData.label}
+          onClose={() => setExpandModal(null)}
+          rows={shareRankData.rows}
+          title="声量份额排名"
+          valueLabel="声量份额"
+        />
       ) : null}
       {expandModal === "position" ? (
-        <BrandRankingModal onClose={() => setExpandModal(null)} rows={rankingRows} title="平均提及位置排名" valueLabel="平均提及位置" />
+        <GenericRankingModal
+          dimensionLabel={positionRankData.label}
+          onClose={() => setExpandModal(null)}
+          rows={positionRankData.rows}
+          title="平均提及位置排名"
+          valueLabel="平均提及位置"
+        />
       ) : null}
     </>
   );
 }
 
-function BrandRankingModal({ rows, title, valueLabel, onClose }: { rows: BrandMetric[]; title: string; valueLabel: string; onClose: () => void }) {
+function GenericRankingModal({
+  rows,
+  title,
+  dimensionLabel,
+  valueLabel,
+  onClose,
+}: {
+  rows: GenericRankItem[];
+  title: string;
+  dimensionLabel: string;
+  valueLabel: string;
+  onClose: () => void;
+}) {
   return (
     <PagedModal
       columns={[
-        { key: "rank", label: "序号", width: "64px", render: (_r, i) => <span className="text-muted-foreground">{i + 1}.</span> },
         {
-          key: "name", label: "品牌", render: (row) => (
+          key: "rank",
+          label: "序号",
+          width: "64px",
+          render: (_r, i) => <span className="text-muted-foreground">{i + 1}.</span>,
+        },
+        {
+          key: "name",
+          label: dimensionLabel,
+          render: (row) => (
             <span className="flex items-center gap-2">
               <span
                 className="grid h-4 w-4 place-items-center rounded-[4px] text-[9px] font-semibold text-white"
-                style={{ background: brandColors[row.name] ?? "#94A3B8" }}
+                style={{ background: row.color }}
               >
                 {brandInitial(row.name)}
               </span>
               <span className="font-medium">{row.name}</span>
+              {row.owned ? <OwnedBadge /> : null}
+              {row.isSelected ? (
+                <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  已选
+                </span>
+              ) : null}
             </span>
           ),
         },
-        { key: "value", label: valueLabel, align: "right", render: (row) => <span className="font-semibold tabular-nums">{valueLabel === "平均提及位置" ? row.position.toFixed(1) : valueLabel === "声量份额" ? `${row.sov}%` : `${row.mentionRate}%`}</span> },
+        {
+          key: "value",
+          label: valueLabel,
+          align: "right",
+          render: (row) => <span className="font-semibold tabular-nums">{row.value}</span>,
+        },
       ]}
       onClose={onClose}
       rows={rows}
@@ -1474,6 +1629,74 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
     active: rateActiveLegend.includes(s.label),
   }));
 
+  // 引用份额排名根据 shareCompare 切换
+  const citationShareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (shareCompare === "topic") {
+      const rows: GenericRankItem[] = [
+        { name: "品牌对比与替代", value: "26.0%", numericValue: 26.0, color: topicColors["品牌对比与替代"] },
+        { name: "AI 图像生成工具", value: "22.0%", numericValue: 22.0, color: topicColors["AI 图像生成工具"] },
+        { name: "Midjourney 功能评价", value: "20.0%", numericValue: 20.0, color: topicColors["Midjourney 功能评价"] },
+        { name: "创意工作流效率", value: "14.0%", numericValue: 14.0, color: topicColors["创意工作流效率"] },
+        { name: "AI 视频生成", value: "11.0%", numericValue: 11.0, color: topicColors["AI 视频生成"] },
+      ];
+      return { label: "主题", rows };
+    }
+    if (shareCompare === "platform") {
+      const rows: GenericRankItem[] = [
+        { name: "ChatGPT", value: "26.0%", numericValue: 26.0, color: platformColors["ChatGPT"] },
+        { name: "Gemini", value: "21.0%", numericValue: 21.0, color: platformColors["Gemini"] },
+        { name: "AIO", value: "18.0%", numericValue: 18.0, color: platformColors["AIO"] },
+        { name: "AI Mode", value: "16.0%", numericValue: 16.0, color: platformColors["AI Mode"] },
+      ];
+      return { label: "平台", rows };
+    }
+    // 竞品/总体
+    const rows: GenericRankItem[] = citationDomainRows.map((d) => ({
+      name: d.domain,
+      value: `${d.share.toFixed(1)}%`,
+      numericValue: d.share,
+      color: d.color,
+      owned: d.owned,
+    }));
+    return { label: "域名", rows };
+  }, [shareCompare]);
+
+  // 引用率排名根据 rateCompare 切换
+  const citationRateRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (rateCompare === "topic") {
+      const rows: GenericRankItem[] = [
+        { name: "品牌对比与替代", value: "54%", numericValue: 54, color: topicColors["品牌对比与替代"] },
+        { name: "AI 图像生成工具", value: "48%", numericValue: 48, color: topicColors["AI 图像生成工具"] },
+        { name: "Midjourney 功能评价", value: "42%", numericValue: 42, color: topicColors["Midjourney 功能评价"] },
+        { name: "创意工作流效率", value: "33%", numericValue: 33, color: topicColors["创意工作流效率"] },
+        { name: "AI 视频生成", value: "24%", numericValue: 24, color: topicColors["AI 视频生成"] },
+      ];
+      return { label: "主题", rows };
+    }
+    if (rateCompare === "platform") {
+      const rows: GenericRankItem[] = [
+        { name: "ChatGPT", value: "56%", numericValue: 56, color: platformColors["ChatGPT"] },
+        { name: "Gemini", value: "45%", numericValue: 45, color: platformColors["Gemini"] },
+        { name: "AIO", value: "42%", numericValue: 42, color: platformColors["AIO"] },
+        { name: "AI Mode", value: "35%", numericValue: 35, color: platformColors["AI Mode"] },
+      ];
+      return { label: "平台", rows };
+    }
+    // 竞品/总体
+    const sorted = [...citationDomainRows].sort((a, b) => b.rate - a.rate);
+    const rows: GenericRankItem[] = sorted.map((d) => ({
+      name: d.domain,
+      value: `${d.rate}%`,
+      numericValue: d.rate,
+      color: d.color,
+      owned: d.owned,
+    }));
+    return { label: "域名", rows };
+  }, [rateCompare]);
+
+  const [citationShareModal, setCitationShareModal] = useState(false);
+  const [citationRateModal, setCitationRateModal] = useState(false);
+
   return (
     <>
       {/* 引用份额 */}
@@ -1498,7 +1721,14 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
             showLegend={false}
           />
         </ChartPanel>
-        <CitationShareRanking />
+        <RankingTable
+          dimensionLabel={citationShareRankData.label}
+          onExpand={() => setCitationShareModal(true)}
+          rows={citationShareRankData.rows}
+          title="引用份额排名"
+          value="#1"
+          valueLabel="引用份额"
+        />
       </AnalysisBlock>
 
       {/* 引用率 */}
@@ -1523,7 +1753,14 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
             showLegend={false}
           />
         </ChartPanel>
-        <CitationRateRanking />
+        <RankingTable
+          dimensionLabel={citationRateRankData.label}
+          onExpand={() => setCitationRateModal(true)}
+          rows={citationRateRankData.rows}
+          title="引用率排名"
+          value="#1"
+          valueLabel="引用率"
+        />
       </AnalysisBlock>
 
       {/* 热门引用域名 */}
@@ -1540,129 +1777,24 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 引用份额矩阵 */}
       <CitationShareMatrix />
-    </>
-  );
-}
 
-// ── 引用份额排名 ──
-
-function CitationShareRanking() {
-  const [expanded, setExpanded] = useState(false);
-  const top = citationDomainRows.slice(0, 5);
-  return (
-    <>
-      <Card className="flex min-h-[320px] flex-col rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="px-5 pt-4">
-          <p className="m-0 text-xs font-medium text-muted-foreground">引用份额排名</p>
-          <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">#1</p>
-        </div>
-        <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_92px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
-          <span>序号</span>
-          <span>域名</span>
-          <span className="text-right">引用份额</span>
-        </div>
-        <div className="flex-1 px-5">
-          {top.map((row) => (
-            <div className="grid grid-cols-[36px_minmax(0,1fr)_92px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0" key={row.domain}>
-              <span className="text-muted-foreground">{row.rank}.</span>
-              <span className="flex min-w-0 items-center gap-2">
-                <DomainIcon color={row.color} label={row.domain} />
-                <span className="truncate font-medium">{row.domain}</span>
-                {row.owned ? <OwnedBadge /> : null}
-              </span>
-              <span className="text-right font-semibold tabular-nums">{row.share.toFixed(1)}%</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-end px-5 py-3">
-          <Button className="h-7 gap-1 rounded-md px-2.5 text-[11px]" onClick={() => setExpanded(true)} size="sm" type="button" variant="ghost">
-            展开
-            <MoreHorizontal size={13} />
-          </Button>
-        </div>
-      </Card>
-      {expanded ? (
-        <PagedModal
-          columns={[
-            { key: "rank", label: "序号", width: "64px", render: (row: CitationDomainRow) => <span className="text-muted-foreground">{row.rank}.</span> },
-            {
-              key: "domain", label: "域名", render: (row) => (
-                <span className="flex items-center gap-2">
-                  <DomainIcon color={row.color} label={row.domain} />
-                  <span className="font-medium">{row.domain}</span>
-                  {row.owned ? <OwnedBadge /> : null}
-                </span>
-              ),
-            },
-            { key: "kind", label: "类别", render: (row) => <KindBadge kind={row.kind} /> },
-            { key: "share", label: "引用份额", align: "right", render: (row) => <span className="font-semibold tabular-nums">{row.share.toFixed(1)}%</span> },
-          ]}
-          onClose={() => setExpanded(false)}
-          rows={citationDomainRows}
+      {/* 弹窗 */}
+      {citationShareModal ? (
+        <GenericRankingModal
+          dimensionLabel={citationShareRankData.label}
+          onClose={() => setCitationShareModal(false)}
+          rows={citationShareRankData.rows}
           title="引用份额排名"
+          valueLabel="引用份额"
         />
       ) : null}
-    </>
-  );
-}
-
-// ── 引用率排名 ──
-
-function CitationRateRanking() {
-  const [expanded, setExpanded] = useState(false);
-  const top = [...citationDomainRows].sort((a, b) => b.rate - a.rate).slice(0, 5);
-  const all = [...citationDomainRows].sort((a, b) => b.rate - a.rate);
-  return (
-    <>
-      <Card className="flex min-h-[320px] flex-col rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="px-5 pt-4">
-          <p className="m-0 text-xs font-medium text-muted-foreground">引用率排名</p>
-          <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">#1</p>
-        </div>
-        <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_92px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
-          <span>序号</span>
-          <span>域名</span>
-          <span className="text-right">引用率</span>
-        </div>
-        <div className="flex-1 px-5">
-          {top.map((row, i) => (
-            <div className="grid grid-cols-[36px_minmax(0,1fr)_92px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0" key={row.domain}>
-              <span className="text-muted-foreground">{i + 1}.</span>
-              <span className="flex min-w-0 items-center gap-2">
-                <DomainIcon color={row.color} label={row.domain} />
-                <span className="truncate font-medium">{row.domain}</span>
-                {row.owned ? <OwnedBadge /> : null}
-              </span>
-              <span className="text-right font-semibold tabular-nums">{row.rate}%</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-end px-5 py-3">
-          <Button className="h-7 gap-1 rounded-md px-2.5 text-[11px]" onClick={() => setExpanded(true)} size="sm" type="button" variant="ghost">
-            展开
-            <MoreHorizontal size={13} />
-          </Button>
-        </div>
-      </Card>
-      {expanded ? (
-        <PagedModal
-          columns={[
-            { key: "rank", label: "序号", width: "64px", render: (_r, i) => <span className="text-muted-foreground">{i + 1}.</span> },
-            {
-              key: "domain", label: "域名", render: (row: CitationDomainRow) => (
-                <span className="flex items-center gap-2">
-                  <DomainIcon color={row.color} label={row.domain} />
-                  <span className="font-medium">{row.domain}</span>
-                  {row.owned ? <OwnedBadge /> : null}
-                </span>
-              ),
-            },
-            { key: "kind", label: "类别", render: (row) => <KindBadge kind={row.kind} /> },
-            { key: "rate", label: "引用率", align: "right", render: (row) => <span className="font-semibold tabular-nums">{row.rate}%</span> },
-          ]}
-          onClose={() => setExpanded(false)}
-          rows={all}
+      {citationRateModal ? (
+        <GenericRankingModal
+          dimensionLabel={citationRateRankData.label}
+          onClose={() => setCitationRateModal(false)}
+          rows={citationRateRankData.rows}
           title="引用率排名"
+          valueLabel="引用率"
         />
       ) : null}
     </>
@@ -2162,6 +2294,14 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
     { label: "当前周期", color: "hsl(var(--primary))" },
     { label: "上一周期", color: "hsl(var(--muted-foreground))" },
   ];
+  const sentimentRankRows: GenericRankItem[] = sentimentRows.map((r) => ({
+    name: r.name,
+    value: `${r.sentiment}%`,
+    numericValue: r.sentiment,
+    color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
+    isSelected: r.name === "Midjourney",
+  }));
+
   return (
     <AnalysisBlock description="品牌在 AI 回答中的整体情绪倾向。" title="正向情感占比">
       <ChartPanel legend={legend} title="正向情感占比" value="58%" valueDelta="+2.0% vs 上一周期">
@@ -2178,9 +2318,8 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
         />
       </ChartPanel>
       <RankingTable
-        mode="sentiment"
-        rows={sentimentRows}
-        selectedBrand="Midjourney"
+        dimensionLabel="品牌"
+        rows={sentimentRankRows}
         title="情感得分排名"
         value="#2"
         valueLabel="正向情感占比"
