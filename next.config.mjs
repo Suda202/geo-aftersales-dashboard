@@ -2,7 +2,8 @@
 const nextConfig = {
   reactStrictMode: true,
   devIndicators: false,
-  output: "standalone",
+  output: "export",
+  images: { unoptimized: true },
   allowedDevOrigins: ["10.18.130.255"],
 };
 

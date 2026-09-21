@@ -1,0 +1,4 @@
+# 纯静态托管：本地已用 `next build`（output: export）产出 out/，Netlify 不再构建
+[build]
+  publish = "out"
+  command = ""
