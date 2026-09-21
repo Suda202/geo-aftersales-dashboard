@@ -2509,7 +2509,6 @@ function SentimentExprBlock() {
                 <div className="flex items-center gap-3 text-xs" key={e.label}>
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{e.count} 次</span>
                 </div>
               ))}
             </div>
@@ -2521,7 +2520,6 @@ function SentimentExprBlock() {
                 <div className="flex items-center gap-3 text-xs" key={e.label}>
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
                   <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{e.count} 次</span>
                 </div>
               ))}
             </div>

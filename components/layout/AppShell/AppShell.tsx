@@ -105,7 +105,6 @@ export function AppShell({ children }: AppShellProps) {
           </div>
           <div>
             <strong className="block text-sm font-semibold tracking-tight">Bewinch</strong>
-            <span className="mt-0.5 block text-xs text-muted-foreground">AI 可见性分析平台</span>
           </div>
         </div>
 
