@@ -802,7 +802,7 @@ function DomainIcon({ label, color }: { label: string; color: string }) {
 
 function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   const [mentionCompare, setMentionCompare] = useState<CompareDimension>("overall");
-  const [shareCompare, setShareCompare] = useState<CompareDimension>("competitor");
+  const [shareCompare, setShareCompare] = useState<CompareDimension>("overall");
   const [positionCompare, setPositionCompare] = useState<CompareDimension>("overall");
   const [mentionActiveLegend, setMentionActiveLegend] = useState<string[]>(["当前周期"]);
   const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(competitorBrands);
@@ -1737,10 +1737,10 @@ function TopicPrioritization() {
 // ── 引用 Tab ──
 
 function CitationContent({ filters }: { filters: GlobalFilterState }) {
-  const [shareCompare, setShareCompare] = useState<CompareDimension>("competitor");
-  const [rateCompare, setRateCompare] = useState<CompareDimension>("competitor");
-  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(["Bewinch", "Coway", "Novita", "Sterra"]);
-  const [rateActiveLegend, setRateActiveLegend] = useState<string[]>(["Bewinch", "Coway", "Novita", "Sterra"]);
+  const [shareCompare, setShareCompare] = useState<CompareDimension>("overall");
+  const [rateCompare, setRateCompare] = useState<CompareDimension>("overall");
+  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(["当前周期"]);
+  const [rateActiveLegend, setRateActiveLegend] = useState<string[]>(["当前周期"]);
 
   const shareTrendData = filterTrendByDate(citationShareTrend, filters.dateRange);
   const rateTrendData = filterTrendByDate(citationRateTrend, filters.dateRange);
