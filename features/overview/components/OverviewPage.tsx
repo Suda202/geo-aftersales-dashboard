@@ -2524,6 +2524,64 @@ function CitationShareMatrix() {
 
 // ── 情感 Tab ──
 
+type SentimentExpr = { label: string; count: number };
+
+// 正/负向表达 Top5（来自 Bewinch 售前诊断报告句子级情感判读，跨 MY/SG 汇总）
+const positiveExprTop: SentimentExpr[] = [
+  { label: "免安装零管线", count: 74 },
+  { label: "综合推荐首选", count: 74 },
+  { label: "机身超薄省空间", count: 62 },
+  { label: "小户型租房适配", count: 40 },
+  { label: "多档控温冲奶", count: 30 },
+];
+
+const negativeExprTop: SentimentExpr[] = [
+  { label: "加水耗材负担", count: 4 },
+  { label: "矿化控温数据有限", count: 4 },
+  { label: "性价比较差", count: 2 },
+  { label: "机身紧凑度较差", count: 2 },
+  { label: "污染物去除较差", count: 2 },
+];
+
+function SentimentExprBlock() {
+  return (
+    <section className="grid gap-3">
+      <SectionIntro
+        title="正负向表达 Top5"
+        tooltip="品牌被评价时最常出现的正向与负向观点标签及其出现次数，来自句子级情感判读的归纳。"
+      />
+      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <div className="grid divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="p-5">
+            <h3 className="m-0 text-xs font-semibold text-emerald-600">正向表达</h3>
+            <div className="mt-4 grid gap-2.5">
+              {positiveExprTop.map((e) => (
+                <div className="flex items-center gap-3 text-xs" key={e.label}>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{e.count} 次</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="p-5">
+            <h3 className="m-0 text-xs font-semibold text-rose-600">负向表达</h3>
+            <div className="mt-4 grid gap-2.5">
+              {negativeExprTop.map((e) => (
+                <div className="flex items-center gap-3 text-xs" key={e.label}>
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{e.count} 次</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
 function SentimentContent({ filters }: { filters: GlobalFilterState }) {
   const trendData = filterTrendByDate(sentimentTrend, filters.dateRange);
   const legend = [
@@ -2539,31 +2597,34 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
   }));
 
   return (
-    <AnalysisBlock
-      title="正向情感占比"
-      tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
-    >
-      <ChartPanel legend={legend} title="正向情感占比" value="58%">
-        <MultiLineTrendChart
-          data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 3 - i * 0.2 }))}
-          height={220}
-          max={100}
-          min={0}
-          series={[
-            { key: "current", label: "当前周期", color: "#3366FF", area: true },
-            { key: "comparison", label: "上一周期", color: "#94A3B8", area: false },
-          ]}
-          showLegend={false}
+    <>
+      <AnalysisBlock
+        title="正向情感占比"
+        tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
+      >
+        <ChartPanel legend={legend} title="正向情感占比" value="64%">
+          <MultiLineTrendChart
+            data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 3 - i * 0.2 }))}
+            height={220}
+            max={100}
+            min={0}
+            series={[
+              { key: "current", label: "当前周期", color: "#3366FF", area: true },
+              { key: "comparison", label: "上一周期", color: "#94A3B8", area: false },
+            ]}
+            showLegend={false}
+          />
+        </ChartPanel>
+        <RankingTable
+          dimensionLabel="品牌"
+          rows={sentimentRankRows}
+          title="情感得分排名"
+          value="#1"
+          valueLabel="正向情感占比"
         />
-      </ChartPanel>
-      <RankingTable
-        dimensionLabel="品牌"
-        rows={sentimentRankRows}
-        title="情感得分排名"
-        value="#2"
-        valueLabel="正向情感占比"
-      />
-    </AnalysisBlock>
+      </AnalysisBlock>
+      <SentimentExprBlock />
+    </>
   );
 }
 
