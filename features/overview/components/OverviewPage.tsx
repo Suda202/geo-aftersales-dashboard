@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronDown,
   Download,
@@ -112,12 +112,29 @@ type CitationDecayRow = {
   lastActive: string;
 };
 
+type ChatRecordBrand = {
+  name: string;
+  rank: number;
+  target?: boolean;
+};
+
+type ChatRecordCitation = {
+  title: string;
+  url: string;
+};
+
 type ChatRecord = {
+  region: string;
+  platform: string;
+  idx: string;
   prompt: string;
-  answer: string;
-  submitter: string;
-  location: string;
-  updatedAt: string;
+  answerHtml: string;
+  brands: ChatRecordBrand[];
+  mentioned: boolean;
+  rank: number | null;
+  sentiment: "正向" | "负向" | "中性" | null;
+  citations: ChatRecordCitation[];
+  citationShare: string;
   accent: string;
 };
 
@@ -284,74 +301,7 @@ const citationShareMatrixData: Record<MatrixDimension, number[][]> = {
   ],
 };
 
-// ── 所有聊天 mock ──
-
-const chatRecords: ChatRecord[] = [
-  {
-    prompt: "Which countertop water purifier brands are suitable for homes that cannot modify plumbing?",
-    answer: "If you cannot modify the plumbing, look for a tank-fed countertop purifier — you manually fill a reservoir and the machine dispenses filtered water. For a Singapore home I'd shortlist EuropAce, Bewinch G3（免安装 RO + 矿化，26cm 浅机身）, and Sterra for a budget tank option. Bewinch stands out if you also want adjustable hot water.",
-    submitter: "ChatGPT",
-    location: "新加坡",
-    updatedAt: "2026-09-14",
-    accent: "#4bb62f",
-  },
-  {
-    prompt: "Which countertop water purifier brands should households consider for everyday drinking water?",
-    answer: "In Singapore tap water is already safe, so a purifier is mainly about taste, convenience and hot/cold dispensing. Brands I'd shortlist: Sterra（Y Tank 约 S$599）, Coway（租赁式服务计划）, and Novita（紧凑入门款）.",
-    submitter: "ChatGPT",
-    location: "新加坡",
-    updatedAt: "2026-09-14",
-    accent: "#884fe6",
-  },
-  {
-    prompt: "Which compact countertop water purifier brands offer adjustable instant-hot water for tea and coffee?",
-    answer: "For tea and coffee you want multi-temperature instant heating. Bewinch G3 offers 7 temperature settings and 6 preset volumes on an installation-free countertop unit; Coway and Novita also have hot/cold models but usually need a service plan.",
-    submitter: "AIO",
-    location: "马来西亚",
-    updatedAt: "2026-09-14",
-    accent: "#4bb62f",
-  },
-  {
-    prompt: "Which countertop water purifier brands combine RO filtration with mineral enhancement?",
-    answer: "Bewinch G3 combines RO reverse osmosis with remineralisation in a shallow 26cm body. Coway and Sterra also offer RO models, though most require inlet plumbing rather than a manual tank.",
-    submitter: "ChatGPT",
-    location: "马来西亚",
-    updatedAt: "2026-09-13",
-    accent: "#2769d8",
-  },
-  {
-    prompt: "Which compact countertop water purifier brands should small-apartment residents consider?",
-    answer: "For small apartments, prioritise a shallow footprint and no plumbing. Bewinch G3（26cm 浅机身、免安装）is a strong fit; Coway and Novita have compact tabletop units but check counter depth.",
-    submitter: "Gemini",
-    location: "新加坡",
-    updatedAt: "2026-09-13",
-    accent: "#8E75FF",
-  },
-  {
-    prompt: "Which countertop water purifier brands clearly explain filter replacement cost and local service?",
-    answer: "Filter cost and service clarity matter for total cost of ownership. Coway is well known for rental service plans in MY/SG; Bewinch publishes filter-life indicators and replacement guidance on its site.",
-    submitter: "Gemini",
-    location: "马来西亚",
-    updatedAt: "2026-09-12",
-    accent: "#2769d8",
-  },
-  {
-    prompt: "Which installation-free countertop water purifier brands are practical for elderly users?",
-    answer: "For elderly users, manual-tank refill and simple controls help. Bewinch G3's side-mounted 5L raw-water tank and status display are convenient; Sterra's tank models are also viable.",
-    submitter: "AIO",
-    location: "新加坡",
-    updatedAt: "2026-09-12",
-    accent: "#884fe6",
-  },
-  {
-    prompt: "Which countertop water purifier brands include child locks for homes with young children?",
-    answer: "Child-lock hot water is important for families. Bewinch G3 includes a child lock and removable Tritan jug with UV hygiene; Coway's hot/cold models also feature safety locks.",
-    submitter: "ChatGPT",
-    location: "马来西亚",
-    updatedAt: "2026-09-11",
-    accent: "#4bb62f",
-  },
-];
+// ── 所有聊天：数据改由 /data/bewinch-chats.json 运行时加载（见 AllChatsContent） ──
 
 // ── 工具函数 ──
 
@@ -2643,71 +2593,312 @@ function SourcePills({ sources }: { sources: string[] }) {
 }
 
 function ChatRecordDetailDrawer({ chat, onClose }: { chat: ChatRecord; onClose: () => void }) {
+  const sortedBrands = useMemo(() => [...chat.brands].sort((a, b) => a.rank - b.rank), [chat.brands]);
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
       <aside
-        className="h-full w-full max-w-xl overflow-y-auto border-l border-border bg-card shadow-2xl"
+        className="h-full w-full max-w-3xl overflow-y-auto border-l border-border bg-card shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* 回答正文的 HTML 来自售前报告，含 .product-card / .answer-table / .cite-pill 等类。
+            本项目没有这些类的全局样式，这里给抽屉作用域内补一份最小样式。 */}
+        <style>{`
+          .chat-answer-html p { margin: 0 0 10px; line-height: 1.7; }
+          .chat-answer-html p:last-child { margin-bottom: 0; }
+          .chat-answer-html strong { font-weight: 600; }
+          .chat-answer-html ul, .chat-answer-html ol { margin: 0 0 10px; padding-left: 20px; }
+          .chat-answer-html li { margin-bottom: 4px; line-height: 1.7; }
+          .chat-answer-html .product-cards {
+            display: grid;
+            gap: 10px;
+            margin: 12px 0;
+          }
+          .chat-answer-html .product-card {
+            border: 1px solid hsl(var(--border) / 0.7);
+            border-radius: 10px;
+            background: hsl(var(--card));
+            padding: 10px 12px;
+          }
+          .chat-answer-html .product-card-title {
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: hsl(var(--foreground));
+          }
+          .chat-answer-html .product-card-meta {
+            margin-top: 6px;
+            font-size: 11px;
+            color: hsl(var(--muted-foreground));
+          }
+          .chat-answer-html .product-card-price {
+            color: #b45309;
+            font-weight: 600;
+          }
+          .chat-answer-html .product-card-merchant {
+            margin-top: 4px;
+            font-size: 11px;
+            color: hsl(var(--muted-foreground) / 0.85);
+          }
+          .chat-answer-html .answer-table-wrap {
+            margin: 12px 0;
+            overflow-x: auto;
+            border: 1px solid hsl(var(--border) / 0.7);
+            border-radius: 10px;
+          }
+          .chat-answer-html .answer-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+          }
+          .chat-answer-html .answer-table th,
+          .chat-answer-html .answer-table td {
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid hsl(var(--border) / 0.5);
+            line-height: 1.6;
+          }
+          .chat-answer-html .answer-table thead th {
+            background: hsl(var(--muted) / 0.4);
+            font-weight: 600;
+            font-size: 11px;
+            color: hsl(var(--muted-foreground));
+          }
+          .chat-answer-html .answer-table tbody tr:last-child td { border-bottom: 0; }
+          .chat-answer-html .cite-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 4px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: hsl(var(--muted) / 0.6);
+            color: hsl(var(--muted-foreground));
+            font-size: 10px;
+            line-height: 1.5;
+            white-space: nowrap;
+          }
+          .chat-answer-html .cite-pill-num {
+            display: inline-grid;
+            place-items: center;
+            min-width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            background: hsl(var(--primary) / 0.12);
+            color: hsl(var(--primary));
+            font-size: 9px;
+            font-weight: 600;
+          }
+        `}</style>
+
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-5 py-4">
-          <h3 className="m-0 text-sm font-semibold">聊天详情</h3>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: chat.accent }} />
+            <h3 className="m-0 truncate text-sm font-semibold">聊天详情</h3>
+            <span className="shrink-0 text-[11px] text-muted-foreground">#{chat.idx}</span>
+          </div>
           <button
             aria-label="关闭"
-            className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             onClick={onClose}
             type="button"
           >
             <X size={14} />
           </button>
         </div>
-        <section className="px-5 py-5">
-          <div className="mb-6">
-            <div className="mb-3 flex items-center gap-2">
-              <MessageSquare size={14} className="text-muted-foreground" />
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">用户提问</h3>
+
+        <div className="grid gap-6 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_240px]">
+          {/* 左主栏：提问 + 回答 + 引用 */}
+          <div className="min-w-0">
+            <div className="mb-6">
+              <div className="mb-3 flex items-center gap-2">
+                <MessageSquare size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">用户提问</h3>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">{chat.prompt}</div>
             </div>
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">{chat.prompt}</div>
-          </div>
-          <div className="mb-6">
-            <div className="mb-3 flex items-center gap-2">
-              <Quote size={14} className="text-muted-foreground" />
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">回答正文</h3>
+
+            <div className="mb-6">
+              <div className="mb-3 flex items-center gap-2">
+                <Quote size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">回答正文</h3>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">
+                <div
+                  className="chat-answer-html"
+                  // 数据源是已抓取的售前 HTML（图片已剥离，仅文本 + 商品卡 + 表格 + 引用 pill）
+                  dangerouslySetInnerHTML={{ __html: chat.answerHtml }}
+                />
+              </div>
             </div>
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">
-              {chat.answer}
-              <p className="m-0 mt-3 text-muted-foreground">这条回答来自 {chat.submitter}，用于分析品牌在相关问题中的可见性、引用来源和内容覆盖情况。</p>
-            </div>
-          </div>
-          <div>
-            <div className="mb-3 flex items-center gap-2">
-              <Sparkles size={14} className="text-muted-foreground" />
-              <h3 className="m-0 text-xs font-semibold text-muted-foreground">基本信息</h3>
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                ["平台", chat.submitter],
-                ["地区", chat.location],
-                ["更新时间", chat.updatedAt],
-              ].map(([label, value]) => (
-                <div className="rounded-xl border border-border/60 bg-card p-3" key={label}>
-                  <p className="m-0 text-xs text-muted-foreground">{label}</p>
-                  <p className="m-0 mt-1 text-sm font-semibold">{value}</p>
+
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <ExternalLink size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">引用来源</h3>
+                <span className="text-[11px] text-muted-foreground/70">{chat.citations.length} 条</span>
+              </div>
+              {chat.citations.length > 0 ? (
+                <div className="grid gap-2">
+                  {chat.citations.map((cite, i) => (
+                    <div
+                      className="rounded-lg border border-border/60 bg-card px-3 py-2"
+                      key={`${cite.url}-${i}`}
+                    >
+                      <p className="m-0 truncate text-xs font-medium text-foreground">{cite.title || cite.url}</p>
+                      <a
+                        className="mt-0.5 block truncate text-[11px] text-primary hover:underline"
+                        href={cite.url}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {cite.url}
+                      </a>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <div className="rounded-lg border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
+                  本条回答无引用来源
+                </div>
+              )}
             </div>
           </div>
-        </section>
+
+          {/* 右侧栏：信息 + 品牌 + 情感 */}
+          <div className="grid content-start gap-5">
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <Sparkles size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">基本信息</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ["平台", chat.platform],
+                  ["地区", chat.region],
+                  ["是否提及", chat.mentioned ? "已提及" : "未提及"],
+                  ["Bewinch 排名", chat.rank != null ? `#${chat.rank}` : "—"],
+                ].map(([label, value]) => (
+                  <div className="rounded-xl border border-border/60 bg-card p-3" key={label}>
+                    <p className="m-0 text-[11px] text-muted-foreground">{label}</p>
+                    <p className="m-0 mt-1 truncate text-sm font-semibold">{value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <MessageSquare size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">品牌命中</h3>
+              </div>
+              {sortedBrands.length > 0 ? (
+                <div className="grid gap-1.5">
+                  {sortedBrands.map((b) => (
+                    <div
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
+                        b.target
+                          ? "border-emerald-300 bg-emerald-50/60"
+                          : "border-border/60 bg-card"
+                      )}
+                      key={`${b.name}-${b.rank}`}
+                    >
+                      <span
+                        className={cn(
+                          "w-7 shrink-0 font-semibold tabular-nums",
+                          b.target ? "text-emerald-700" : "text-muted-foreground"
+                        )}
+                      >
+                        #{b.rank}
+                      </span>
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 truncate",
+                          b.target ? "font-semibold text-emerald-700" : "font-medium text-foreground"
+                        )}
+                      >
+                        {b.name}
+                      </span>
+                      {b.target ? (
+                        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
+                          监测品牌
+                        </span>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
+                  本条未命中品牌
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div className="mb-3 flex items-center gap-2">
+                <Sparkles size={14} className="text-muted-foreground" />
+                <h3 className="m-0 text-xs font-semibold text-muted-foreground">情感</h3>
+              </div>
+              {chat.sentiment ? (
+                <span
+                  className={cn(
+                    "inline-flex rounded-full px-2.5 py-1 text-xs font-medium",
+                    chat.sentiment === "正向" && "bg-emerald-100 text-emerald-700",
+                    chat.sentiment === "负向" && "bg-rose-100 text-rose-700",
+                    chat.sentiment === "中性" && "bg-muted text-muted-foreground"
+                  )}
+                >
+                  {chat.sentiment}
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">未判读</span>
+              )}
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   );
 }
 
 function AllChatsContent({ filters }: { filters: GlobalFilterState }) {
+  const [records, setRecords] = useState<ChatRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedChat, setSelectedChat] = useState<ChatRecord | null>(null);
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    fetch("/data/bewinch-chats.json")
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data: ChatRecord[]) => {
+        if (cancelled) return;
+        setRecords(data);
+        setLoadError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : "加载失败");
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const filteredChats =
-    filters.platforms.length === 0 ? chatRecords : chatRecords.filter((row) => filters.platforms.includes(row.submitter));
+    filters.platforms.length === 0 ? records : records.filter((row) => filters.platforms.includes(row.platform));
   const totalPages = Math.max(1, Math.ceil(filteredChats.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const start = (safePage - 1) * pageSize;
@@ -2720,35 +2911,57 @@ function AllChatsContent({ filters }: { filters: GlobalFilterState }) {
         <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
           <div className="scrollbar-none overflow-x-auto">
             <div className="min-w-[920px]">
-              <div className="grid grid-cols-[minmax(520px,1fr)_120px_100px_120px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
+              <div className="grid grid-cols-[minmax(360px,1fr)_120px_100px_110px_90px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
                 <span>聊天</span>
                 <span>平台</span>
                 <span>位置</span>
-                <span className="text-right">更新时间</span>
+                <span>是否提及</span>
+                <span className="text-right">Bewinch 排名</span>
               </div>
-              {pageRows.map((row, index) => (
-                <button
-                  className="grid w-full grid-cols-[minmax(520px,1fr)_120px_100px_120px] items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20"
-                  key={`${row.prompt}-${index}`}
-                  onClick={() => setSelectedChat(row)}
-                  type="button"
-                >
-                  <div className="flex min-w-0 items-start gap-3 pr-4">
-                    <span className="mt-1 h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: row.accent }} />
-                    <div className="min-w-0">
-                      <p className="m-0 truncate text-sm font-semibold text-foreground">{row.prompt}</p>
+              {loading ? (
+                <div className="px-4 py-12 text-center text-xs text-muted-foreground">加载聊天记录…</div>
+              ) : loadError ? (
+                <div className="px-4 py-12 text-center text-xs text-destructive">加载失败：{loadError}</div>
+              ) : pageRows.length === 0 ? (
+                <div className="px-4 py-12 text-center text-xs text-muted-foreground">没有匹配的聊天记录</div>
+              ) : (
+                pageRows.map((row) => (
+                  <button
+                    className="grid w-full grid-cols-[minmax(360px,1fr)_120px_100px_110px_90px] items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20"
+                    key={`${row.platform}-${row.region}-${row.idx}`}
+                    onClick={() => setSelectedChat(row)}
+                    type="button"
+                  >
+                    <div className="flex min-w-0 items-start gap-3 pr-4">
+                      <span className="mt-1 h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: row.accent }} />
+                      <div className="min-w-0">
+                        <p className="m-0 truncate text-sm font-semibold text-foreground">{row.prompt}</p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="font-medium">{row.submitter}</span>
-                  <span className="text-muted-foreground">{row.location}</span>
-                  <span className="text-right font-medium tabular-nums text-muted-foreground">{row.updatedAt}</span>
-                </button>
-              ))}
+                    <span className="font-medium">{row.platform}</span>
+                    <span className="text-muted-foreground">{row.region}</span>
+                    <span>
+                      {row.mentioned ? (
+                        <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                          已提及
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          未提及
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-right font-medium tabular-nums text-muted-foreground">
+                      {row.rank != null ? `#${row.rank}` : "—"}
+                    </span>
+                  </button>
+                ))
+              )}
             </div>
           </div>
           <div className="flex items-center justify-between border-t border-border/50 px-4 py-3 text-xs text-muted-foreground">
             <span>
-              第 {safePage} / {totalPages} 页
+              第 {safePage} / {totalPages} 页 · 共 {filteredChats.length} 条
             </span>
             <div className="flex items-center gap-1">
               <Button
