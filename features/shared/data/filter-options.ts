@@ -17,7 +17,11 @@ function getSunday(monday: Date): Date {
 }
 
 function formatDate(date: Date): string {
-  return date.toISOString().slice(0, 10);
+  // 按本地日期格式化；toISOString 会转成 UTC，东八区零点会落到前一天
+  const year = date.getFullYear();
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function getDaysAgoRange(days: number): { startDate: string; endDate: string } {
@@ -48,8 +52,9 @@ export const defaultGlobalFilters: GlobalFilterState = {
 /** 对比时段计算方式选项（对齐 Profound Prev. Period） */
 export const comparisonPresetOptions: { value: ComparisonPreset; label: string }[] = [
   { label: "上一周期", value: "prevPeriod" },
-  { label: "上一周期（上个月）", value: "prevPeriodLastMonth" },
-  { label: "自定义", value: "custom" },
+  { label: "上月同期", value: "prevPeriodLastMonth" },
+  { label: "去年同期", value: "prevPeriodLastYear" },
+  { label: "自定义范围", value: "custom" },
 ];
 
 /** 由所选日期范围推算对比时段的实际起止（用于展示与统计） */
@@ -66,11 +71,16 @@ export function resolveComparisonRange(
     return { startDate: "", endDate: "" };
   }
 
-  if (comparison.preset === "prevPeriodLastMonth") {
+  if (comparison.preset === "prevPeriodLastMonth" || comparison.preset === "prevPeriodLastYear") {
     const s = new Date(start);
     const e = new Date(end);
-    s.setMonth(s.getMonth() - 1);
-    e.setMonth(e.getMonth() - 1);
+    if (comparison.preset === "prevPeriodLastMonth") {
+      s.setMonth(s.getMonth() - 1);
+      e.setMonth(e.getMonth() - 1);
+    } else {
+      s.setFullYear(s.getFullYear() - 1);
+      e.setFullYear(e.getFullYear() - 1);
+    }
     return { startDate: formatDate(s), endDate: formatDate(e) };
   }
 

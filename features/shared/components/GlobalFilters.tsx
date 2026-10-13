@@ -75,21 +75,15 @@ function formatDateLabel(dateRange: GlobalDateRange) {
 
   if (!dateRange.startDate) return "选择日期";
   if (!dateRange.endDate) return `${dateRange.startDate} 起`;
+  return formatRangeText(dateRange.startDate, dateRange.endDate);
+}
 
-  // 检查跨年
-  const start = dateRange.startDate;
-  const end = dateRange.endDate;
-  const startYear = start.slice(0, 4);
-  const endYear = end.slice(0, 4);
-
+function formatRangeText(start: string, end: string, withYear = false) {
+  if (!start || !end) return "—";
   // 单日
-  if (start === end) {
-    return start;
-  }
-
-  if (startYear === endYear) {
-    return `${start.slice(5)} 至 ${end.slice(5)}`;
-  }
+  if (start === end) return start;
+  // 同年省略年份，跨年保留；对比下拉里始终带年份，避免看不出「去年同期」
+  if (!withYear && start.slice(0, 4) === end.slice(0, 4)) return `${start.slice(5)} 至 ${end.slice(5)}`;
   return `${start} 至 ${end}`;
 }
 
@@ -97,7 +91,7 @@ function isSameDateRange(left: GlobalDateRange, right: GlobalDateRange) {
   return left.preset === right.preset && left.startDate === right.startDate && left.endDate === right.endDate;
 }
 
-function getCalendarModifiers(dateRange: GlobalDateRange) {
+function getCalendarModifiers(dateRange: { startDate: string; endDate: string }) {
   const from = parseDateValue(dateRange.startDate);
   const to = parseDateValue(dateRange.endDate);
 
@@ -121,6 +115,11 @@ function isDefaultFilters(value: GlobalFilterState) {
 }
 
 function formatComparisonLabel(value: GlobalFilterState) {
+  if (value.comparison.preset === "custom") {
+    return value.comparison.startDate && value.comparison.endDate
+      ? formatRangeText(value.comparison.startDate, value.comparison.endDate)
+      : "自定义范围";
+  }
   const preset = comparisonPresetOptions.find((opt) => opt.value === value.comparison.preset);
   return preset?.label ?? "上一周期";
 }
@@ -305,10 +304,17 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
   const [isStuck, setIsStuck] = useState(false);
   // 日历里已选中、等待第二次点击扩展为范围的那一天
   const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
+  // 对比时段「自定义范围」的日历是否展开，以及等待第二次点击的那一天
+  const [showCompareCalendar, setShowCompareCalendar] = useState(false);
+  const [compareAnchor, setCompareAnchor] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (openKey !== "date") setRangeAnchor(null);
+    if (openKey !== "comparison") {
+      setShowCompareCalendar(false);
+      setCompareAnchor(null);
+    }
   }, [openKey]);
 
   useEffect(() => {
@@ -375,6 +381,19 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
 
   function selectComparisonPreset(preset: ComparisonPreset) {
     update({ comparison: { preset, startDate: "", endDate: "" } });
+  }
+
+  function selectCompareDate(date: Date) {
+    // 与主日期同一套交互：先选单日，再点另一天扩展为范围
+    const clicked = formatDateValue(date);
+    if (compareAnchor && compareAnchor !== clicked) {
+      const [startDate, endDate] = compareAnchor < clicked ? [compareAnchor, clicked] : [clicked, compareAnchor];
+      update({ comparison: { preset: "custom", startDate, endDate } });
+      setCompareAnchor(null);
+      return;
+    }
+    update({ comparison: { preset: "custom", startDate: clicked, endDate: clicked } });
+    setCompareAnchor(compareAnchor === clicked ? null : clicked);
   }
 
   return (
@@ -476,7 +495,8 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           ) : null}
         </div>
 
-        {/* 对比时段 */}
+        {/* 对比时段：与 Profound 一致，「vs.」放在两个按钮之间，每个选项下方直接写出推算出的日期 */}
+        <span className="text-xs text-muted-foreground">vs.</span>
         <div className="relative">
           <Button
             aria-expanded={openKey === "comparison"}
@@ -485,43 +505,99 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
             type="button"
             variant="secondary"
           >
-            <span className="text-muted-foreground">对比</span>
             {formatComparisonLabel(value)}
             <ChevronDown size={12} />
           </Button>
           {openKey === "comparison" ? (
-            <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-64 overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
-              <div className="border-b border-border/70 px-3 py-2">
-                <p className="m-0 text-[10px] text-muted-foreground">对比时段计算方式</p>
-              </div>
+            <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[300px] overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
               <div className="p-1">
-                {comparisonPresetOptions.map((opt) => {
-                  const active = value.comparison.preset === opt.value;
-                  return (
-                    <button
-                      aria-pressed={active}
-                      className={cn(
-                        "flex h-9 w-full items-center justify-between px-3 text-left text-xs font-medium transition-colors",
-                        active ? "text-foreground" : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
-                      )}
-                      key={opt.value}
-                      onClick={() => {
-                        selectComparisonPreset(opt.value);
-                        setOpenKey(null);
-                      }}
-                      type="button"
-                    >
-                      <span className="truncate">{opt.label}</span>
-                      {active ? <Check size={12} /> : null}
-                    </button>
-                  );
-                })}
+                {comparisonPresetOptions
+                  .filter((opt) => opt.value !== "custom")
+                  .map((opt) => {
+                    const active = value.comparison.preset === opt.value;
+                    const range = resolveComparisonRange(value.dateRange, { preset: opt.value, startDate: "", endDate: "" });
+                    return (
+                      <button
+                        aria-pressed={active}
+                        className={cn(
+                          "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors",
+                          active ? "bg-muted/60" : "hover:bg-muted/40"
+                        )}
+                        key={opt.value}
+                        onClick={() => {
+                          selectComparisonPreset(opt.value);
+                          setOpenKey(null);
+                        }}
+                        type="button"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-xs font-medium text-foreground">{opt.label}</span>
+                          <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
+                            {formatRangeText(range.startDate, range.endDate, true)}
+                          </span>
+                        </span>
+                        {active ? <Check className="shrink-0" size={13} /> : null}
+                      </button>
+                    );
+                  })}
               </div>
-              <div className="border-t border-border/50 px-3 py-2">
-                <p className="m-0 text-[10px] text-muted-foreground">
-                  {resolveComparisonRange(value.dateRange, value.comparison).startDate || "—"} 至{" "}
-                  {resolveComparisonRange(value.dateRange, value.comparison).endDate || "—"}
-                </p>
+              <div className="border-t border-border/60 p-1">
+                <button
+                  aria-pressed={value.comparison.preset === "custom"}
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors",
+                    value.comparison.preset === "custom" ? "bg-muted/60" : "hover:bg-muted/40"
+                  )}
+                  onClick={() => setShowCompareCalendar((open) => !open)}
+                  type="button"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Calendar className="shrink-0 text-muted-foreground" size={13} />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-medium text-foreground">自定义范围</span>
+                      {value.comparison.preset === "custom" && value.comparison.startDate ? (
+                        <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
+                          {formatRangeText(value.comparison.startDate, value.comparison.endDate, true)}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  {value.comparison.preset === "custom" ? <Check className="shrink-0" size={13} /> : null}
+                </button>
+                {showCompareCalendar ? (
+                  <div className="px-2 pb-2 pt-1">
+                    <DayPicker
+                      captionLayout="dropdown"
+                      className="rdp-range-calendar"
+                      defaultMonth={
+                        parseDateValue(value.comparison.endDate || value.comparison.startDate) ??
+                        parseDateValue(resolveComparisonRange(value.dateRange, value.comparison).startDate) ??
+                        new Date()
+                      }
+                      endMonth={MONTH_NAV_END}
+                      fixedWeeks
+                      formatters={{
+                        formatWeekdayName: (date) => ["日", "一", "二", "三", "四", "五", "六"][date.getDay()],
+                      }}
+                      locale={zhCN}
+                      modifiers={getCalendarModifiers(
+                        value.comparison.preset === "custom" ? value.comparison : { startDate: "", endDate: "" }
+                      )}
+                      modifiersClassNames={{
+                        range_end: "rdp-range_end",
+                        range_middle: "rdp-range_middle",
+                        range_start: "rdp-range_start",
+                        selected: "rdp-selected",
+                      }}
+                      navLayout="around"
+                      numberOfMonths={1}
+                      onDayClick={selectCompareDate}
+                      showOutsideDays
+                      startMonth={MONTH_NAV_START}
+                    />
+                    <p className="m-0 mt-1 px-1 text-[10px] text-muted-foreground">点击日期选中单日；再点另一天可扩展为日期范围</p>
+                  </div>
+                ) : null}
               </div>
             </div>
           ) : null}

@@ -10,7 +10,7 @@ export type FilterChip = {
 export type DateRangePreset = "last7Days" | "last30Days" | "last60Days" | "last90Days" | "last180Days" | "last365Days" | "custom";
 
 /** 对比时段计算方式（对齐 Profound Prev. Period 逻辑） */
-export type ComparisonPreset = "prevPeriod" | "prevPeriodLastMonth" | "custom";
+export type ComparisonPreset = "prevPeriod" | "prevPeriodLastMonth" | "prevPeriodLastYear" | "custom";
 
 export type GlobalDateRange = {
   preset: DateRangePreset;
