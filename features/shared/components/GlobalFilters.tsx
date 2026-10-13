@@ -8,7 +8,6 @@ import { Button } from "@/ui";
 import {
   comparisonPresetOptions,
   defaultGlobalFilters,
-  intentFilterOptions,
   platformFilterOptions,
   regionFilterOptions,
   resolveComparisonRange,
@@ -23,7 +22,7 @@ const STUCK_OFFSET = 1;
 const MONTH_NAV_START = new Date(2020, 0);
 const MONTH_NAV_END = new Date(2030, 11);
 
-type FilterKey = "date" | "comparison" | "platforms" | "topics" | "intents" | "tags" | "regions";
+type FilterKey = "date" | "comparison" | "platforms" | "topics" | "tags" | "regions";
 
 const datePresets: { preset: DateRangePreset; label: string }[] = [
   { preset: "last7Days", label: "近 7 天" },
@@ -116,7 +115,6 @@ function isDefaultFilters(value: GlobalFilterState) {
     value.comparison.preset === defaultGlobalFilters.comparison.preset &&
     value.platforms.length === 0 &&
     value.topics.length === 0 &&
-    value.intents.length === 0 &&
     value.tags.length === 0 &&
     value.regions.length === 0
   );
@@ -362,7 +360,7 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
     setRangeAnchor(rangeAnchor === clicked ? null : clicked);
   }
 
-  function renderMultiDropdown(key: "platforms" | "topics" | "intents" | "tags" | "regions", options: GlobalFilterOption[]) {
+  function renderMultiDropdown(key: "platforms" | "topics" | "tags" | "regions", options: GlobalFilterOption[]) {
     return (
       <MultiFilterDropdown
         options={options}
@@ -549,17 +547,7 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           {openKey === "topics" ? renderMultiDropdown("topics", topicFilterOptions) : null}
         </FilterButton>
 
-        {/* 诊断意图筛选 */}
-        <FilterButton
-          active={openKey === "intents"}
-          count={value.intents.length}
-          label={getSelectedLabel(intentFilterOptions, value.intents, "全部意图")}
-          onClick={() => setOpenKey(openKey === "intents" ? null : "intents")}
-        >
-          {openKey === "intents" ? renderMultiDropdown("intents", intentFilterOptions) : null}
-        </FilterButton>
-
-        {/* Tags 筛选 */}
+        {/* Tags 筛选（含诊断意图） */}
         <FilterButton
           active={openKey === "tags"}
           count={value.tags.length}

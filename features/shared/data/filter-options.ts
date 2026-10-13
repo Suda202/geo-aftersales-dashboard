@@ -41,7 +41,6 @@ export const defaultGlobalFilters: GlobalFilterState = {
   comparison: { preset: "prevPeriod", startDate: "", endDate: "" },
   platforms: [],
   topics: [],
-  intents: [],
   tags: [],
   regions: [],
 };
@@ -130,18 +129,14 @@ export const topicFilterOptions: GlobalFilterOption[] = mockTopics.map((t) => ({
   value: t.id,
 }));
 
-/** 诊断意图选项（独立业务字段，PRD 3.2） */
-export const intentFilterOptions: GlobalFilterOption[] = [
+/** Tags 选项：项目级、运营级可扩展分类（PRD 3.3），诊断意图并入标签 */
+export const tagFilterOptions: GlobalFilterOption[] = [
   { label: "发现型", value: "discovery" },
   { label: "竞品型", value: "competitor" },
   { label: "评价型", value: "evaluation" },
   { label: "验证型", value: "verification" },
   { label: "品类认知", value: "category-awareness" },
   { label: "能力验证", value: "capability-check" },
-];
-
-/** Tags 选项：项目级、运营级可扩展分类（PRD 3.3） */
-export const tagFilterOptions: GlobalFilterOption[] = [
   { label: "核心问题", value: "core-question" },
   { label: "普通问题", value: "normal-question" },
   { label: "新品专项", value: "new-product" },

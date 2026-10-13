@@ -36,8 +36,7 @@ export type GlobalFilterState = {
   comparison: ComparisonRange;
   platforms: string[];
   topics: string[];
-  /** 诊断意图（从标签中独立出来的业务字段） */
-  intents: string[];
+  /** 标签（含诊断意图） */
   tags: string[];
   regions: string[];
 };
