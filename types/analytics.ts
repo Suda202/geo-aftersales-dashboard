@@ -39,6 +39,8 @@ export type GlobalFilterState = {
   /** 标签（含诊断意图） */
   tags: string[];
   regions: string[];
+  /** 用户画像 id；含 NO_PERSONA_VALUE 表示「无画像」 */
+  personas: string[];
 };
 
 export type GlobalFilterOption = {

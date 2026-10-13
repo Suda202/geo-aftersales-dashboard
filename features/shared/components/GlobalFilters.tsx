@@ -1,6 +1,7 @@
 "use client";
 
-import { Calendar, Check, ChevronDown, ChevronLeft, Download, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { Calendar, Check, ChevronDown, ChevronLeft, Download, PencilLine, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
@@ -8,6 +9,7 @@ import { Button } from "@/ui";
 import {
   comparisonPresetOptions,
   defaultGlobalFilters,
+  personaFilterOptions,
   platformFilterOptions,
   regionFilterOptions,
   resolveComparisonRange,
@@ -22,7 +24,7 @@ const STUCK_OFFSET = 1;
 const MONTH_NAV_START = new Date(2020, 0);
 const MONTH_NAV_END = new Date(2030, 11);
 
-type FilterKey = "date" | "comparison" | "platforms" | "topics" | "tags" | "regions";
+type FilterKey = "date" | "comparison" | "platforms" | "topics" | "tags" | "regions" | "personas";
 
 const datePresets: { preset: DateRangePreset; label: string }[] = [
   { preset: "last7Days", label: "近 7 天" },
@@ -119,7 +121,8 @@ function isDefaultFilters(value: GlobalFilterState) {
     value.platforms.length === 0 &&
     value.topics.length === 0 &&
     value.tags.length === 0 &&
-    value.regions.length === 0
+    value.regions.length === 0 &&
+    value.personas.length === 0
   );
 }
 
@@ -275,12 +278,15 @@ function MultiFilterDropdown({
   options,
   selected,
   showMatchMode,
+  footerAction,
   onChange,
 }: {
   emptyOption?: GlobalFilterOption;
   options: GlobalFilterOption[];
   selected: string[];
   showMatchMode?: boolean;
+  /** 下拉最底部的附加操作，如「管理用户画像」 */
+  footerAction?: React.ReactNode;
   onChange: (next: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -441,6 +447,7 @@ function MultiFilterDropdown({
           重置筛选
         </button>
       </div>
+      {footerAction ? <div className="border-t border-border/70 p-1">{footerAction}</div> : null}
     </div>
   );
 }
@@ -499,9 +506,14 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
     return formatDateValue(start);
   }, [value.dateRange.startDate]);
 
-  function renderMultiDropdown(key: "platforms" | "topics" | "tags" | "regions", options: GlobalFilterOption[]) {
+  function renderMultiDropdown(
+    key: "platforms" | "topics" | "tags" | "regions" | "personas",
+    options: GlobalFilterOption[],
+    footerAction?: React.ReactNode
+  ) {
     return (
       <MultiFilterDropdown
+        footerAction={footerAction}
         options={options}
         selected={value[key]}
         showMatchMode={key === "tags"}
@@ -707,6 +719,29 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           onClick={() => setOpenKey(openKey === "regions" ? null : "regions")}
         >
           {openKey === "regions" ? renderMultiDropdown("regions", regionFilterOptions) : null}
+        </FilterButton>
+
+        {/* 用户画像筛选 */}
+        <FilterButton
+          active={openKey === "personas"}
+          count={value.personas.length}
+          label={getSelectedLabel(personaFilterOptions, value.personas, "全部画像")}
+          onClick={() => setOpenKey(openKey === "personas" ? null : "personas")}
+        >
+          {openKey === "personas"
+            ? renderMultiDropdown(
+                "personas",
+                personaFilterOptions,
+                <Link
+                  className="flex h-8 w-full items-center gap-2 rounded px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
+                  href="/personas"
+                  onClick={() => setOpenKey(null)}
+                >
+                  <PencilLine size={13} />
+                  管理用户画像
+                </Link>
+              )
+            : null}
         </FilterButton>
       </div>
 

@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   Settings,
   Tags,
+  Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { NavGroupId, NavId, NavItem } from "@/types";
@@ -26,6 +27,7 @@ const navIcons: Record<NavId, LucideIcon> = {
   prompts: Brain,
   knowledge: BookOpen,
   brands: Tags,
+  personas: Users,
   settings: Settings,
 };
 

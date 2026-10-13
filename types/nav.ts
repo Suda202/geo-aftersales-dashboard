@@ -5,6 +5,7 @@ export type NavId =
   | "prompts"
   | "knowledge"
   | "brands"
+  | "personas"
   | "settings";
 
 export type NavGroupId = "assistant" | "general" | "setting";
