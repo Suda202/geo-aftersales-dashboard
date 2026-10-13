@@ -22,7 +22,13 @@ export function MultiLineTrendChart({
 }: MultiLineTrendChartProps) {
   const option = useMemo(() => {
     const t = chartTheme();
-    const range = max - min || 1;
+    // 传入的 min/max 只是默认刻度；数据超出时自动放宽，避免折线画在可视区外
+    const values = data.flatMap((d) => series.map((s) => d[s.key])).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    const dataMin = values.length ? Math.min(...values) : min;
+    const dataMax = values.length ? Math.max(...values) : max;
+    const lower = dataMin < min ? niceFloor(dataMin) : min;
+    const upper = dataMax > max ? niceCeil(dataMax * 1.1) : max;
+    const range = upper - lower || 1;
 
     return {
       grid: {
@@ -71,8 +77,8 @@ export function MultiLineTrendChart({
       },
       yAxis: {
         type: "value" as const,
-        min: invert ? max : min,
-        max: invert ? min : max,
+        min: lower,
+        max: upper,
         inverse: invert,
         axisLine: { show: false },
         axisTick: { show: false },
@@ -107,7 +113,8 @@ export function MultiLineTrendChart({
           smooth: true,
           symbol: "circle",
           symbolSize: 5,
-          showSymbol: false,
+          // 只有一个点（如选中单日）时显示圆点，否则看不到数据
+          showSymbol: data.length === 1,
           lineStyle: {
             color: seriesColor,
             width: 2.3,
@@ -141,6 +148,22 @@ export function MultiLineTrendChart({
   }, [data, series, max, min, unit, invert, showLegend]);
 
   return <BaseEChart option={option} height={height} />;
+}
+
+function niceStep(value: number) {
+  const magnitude = 10 ** Math.floor(Math.log10(Math.abs(value) || 1));
+  return magnitude / 2;
+}
+
+function niceCeil(value: number) {
+  const step = niceStep(value);
+  return Math.ceil(value / step) * step;
+}
+
+function niceFloor(value: number) {
+  if (value <= 0) return value;
+  const step = niceStep(value);
+  return Math.floor(value / step) * step;
 }
 
 function formatValue(val: number, unit: string) {

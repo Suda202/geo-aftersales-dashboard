@@ -24,8 +24,14 @@ function formatDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * 原型数据的最新采集日。「近 N 天」以它为终点，而不是系统今天，
+ * 否则默认筛选落在没有数据的日期上，图表和回答记录对不上。
+ */
+export const DATA_LATEST_DATE = "2026-09-14";
+
 function getDaysAgoRange(days: number): { startDate: string; endDate: string } {
-  const now = new Date();
+  const now = new Date(`${DATA_LATEST_DATE}T00:00:00`);
   const end = new Date(now);
   const start = new Date(now);
   start.setDate(start.getDate() - days + 1);
