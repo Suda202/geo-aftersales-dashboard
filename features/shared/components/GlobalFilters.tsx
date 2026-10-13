@@ -61,22 +61,6 @@ function formatDateValue(date?: Date) {
   return `${year}-${month}-${day}`;
 }
 
-function getMonday(date: Date): Date {
-  const d = new Date(date);
-  const day = d.getDay();
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-  d.setDate(diff);
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
-
-function getSunday(monday: Date): Date {
-  const d = new Date(monday);
-  d.setDate(d.getDate() + 6);
-  d.setHours(23, 59, 59, 999);
-  return d;
-}
-
 function formatDateLabel(dateRange: GlobalDateRange) {
   if (dateRange.preset !== "custom") {
     const presetLabels: Record<string, string> = {
@@ -98,6 +82,11 @@ function formatDateLabel(dateRange: GlobalDateRange) {
   const end = dateRange.endDate;
   const startYear = start.slice(0, 4);
   const endYear = end.slice(0, 4);
+
+  // 单日
+  if (start === end) {
+    return start;
+  }
 
   if (startYear === endYear) {
     return `${start.slice(5)} 至 ${end.slice(5)}`;
@@ -316,7 +305,13 @@ function MultiFilterDropdown({
 export function GlobalFilters({ className, value, onChange, onExport }: GlobalFiltersProps) {
   const [openKey, setOpenKey] = useState<FilterKey | null>(null);
   const [isStuck, setIsStuck] = useState(false);
+  // 日历里已选中、等待第二次点击扩展为范围的那一天
+  const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (openKey !== "date") setRangeAnchor(null);
+  }, [openKey]);
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -349,59 +344,22 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
   function selectDatePreset(preset: DateRangePreset) {
     const range = resolveDateRange(preset);
     update({ dateRange: { preset, ...range } });
+    setRangeAnchor(null);
   }
 
   function selectDate(date: Date) {
-    // 周粒度：选择任意日期时，自动扩展为所在自然周（周一至周日）
-    const monday = getMonday(date);
-    const sunday = getSunday(monday);
-    const nextStart = formatDateValue(monday);
-    const nextEnd = formatDateValue(sunday);
+    // 日粒度：第一次点击即选中单日；紧接着点另一天扩展为日期范围；范围选完后再点重新从单日开始
+    const clicked = formatDateValue(date);
 
-    // 如果当前是单周选择且已选完，则开始新的选择
-    if (value.dateRange.startDate && value.dateRange.endDate) {
-      update({
-        dateRange: {
-          preset: "custom",
-          startDate: nextStart,
-          endDate: nextEnd,
-        },
-      });
+    if (rangeAnchor && rangeAnchor !== clicked) {
+      const [startDate, endDate] = rangeAnchor < clicked ? [rangeAnchor, clicked] : [clicked, rangeAnchor];
+      update({ dateRange: { preset: "custom", startDate, endDate } });
+      setRangeAnchor(null);
       return;
     }
 
-    // 如果已有 startDate 但没有 endDate，扩展为连续周范围
-    if (value.dateRange.startDate && !value.dateRange.endDate) {
-      const existingMonday = parseDateValue(value.dateRange.startDate);
-      if (existingMonday && nextStart >= formatDateValue(existingMonday)) {
-        update({
-          dateRange: {
-            preset: "custom",
-            startDate: value.dateRange.startDate,
-            endDate: nextEnd,
-          },
-        });
-        return;
-      }
-      // 如果选的周在已有周之前，交换
-      update({
-        dateRange: {
-          preset: "custom",
-          startDate: nextStart,
-          endDate: value.dateRange.startDate ? formatDateValue(getSunday(parseDateValue(value.dateRange.startDate)!)) : nextEnd,
-        },
-      });
-      return;
-    }
-
-    // 首次选择
-    update({
-      dateRange: {
-        preset: "custom",
-        startDate: nextStart,
-        endDate: "",
-      },
-    });
+    update({ dateRange: { preset: "custom", startDate: clicked, endDate: clicked } });
+    setRangeAnchor(rangeAnchor === clicked ? null : clicked);
   }
 
   function renderMultiDropdown(key: "platforms" | "topics" | "intents" | "tags" | "regions", options: GlobalFilterOption[]) {
@@ -501,11 +459,14 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
                   />
                   <div className="mt-2 border-t border-border/50 pt-2">
                     <p className="m-0 mb-2 px-1 text-[10px] text-muted-foreground">
-                      点击任意日期选择所在自然周；再次点击可扩展为连续周范围
+                      点击日期选中单日；再点另一天可扩展为日期范围
                     </p>
                     <button
                       className="flex h-9 w-full items-center justify-center rounded-md border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-muted/60"
-                      onClick={() => update({ dateRange: defaultGlobalFilters.dateRange })}
+                      onClick={() => {
+                        update({ dateRange: defaultGlobalFilters.dateRange });
+                        setRangeAnchor(null);
+                      }}
                       type="button"
                     >
                       重置选择
