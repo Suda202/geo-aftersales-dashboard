@@ -42,9 +42,14 @@ type ModalType =
   | "drive"
   | null;
 
+function todayLabel() {
+  const d = new Date();
+  return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, "0")}-${`${d.getDate()}`.padStart(2, "0")}`;
+}
+
 const initialKnowledgeBases: KnowledgeBase[] = [
-  { id: "kb-1", name: "助咖啦", folders: 0, files: 0, updatedAt: "Jul 3, 2026" },
-  { id: "kb-2", name: "123", folders: 0, files: 1, updatedAt: "Jul 2, 2026" },
+  { id: "kb-1", name: "产品手册与规格", folders: 2, files: 6, updatedAt: "2026-09-12" },
+  { id: "kb-2", name: "安装与售后 FAQ", folders: 1, files: 4, updatedAt: "2026-09-08" },
 ];
 
 const sourceOptions = [
@@ -435,7 +440,7 @@ export function KnowledgePage({ notify }: PageProps) {
       name,
       folders: 0,
       files: 0,
-      updatedAt: "Jul 3, 2026",
+      updatedAt: todayLabel(),
     };
     setBases((current) => [next, ...current]);
     setModal(null);

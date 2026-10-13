@@ -539,11 +539,6 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
       ref={rootRef}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-xs font-semibold text-foreground">
-          <SlidersHorizontal size={13} />
-          全局筛选
-        </span>
-
         {/* 时间组：日期 vs. 对比时段，和后面的属性筛选用竖线隔开 */}
         <div className="flex items-center gap-2">
           <div className="relative">

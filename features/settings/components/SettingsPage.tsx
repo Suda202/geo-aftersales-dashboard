@@ -40,7 +40,7 @@ function createInitialProfile(): ProfileState {
   return {
     ...brandProfileSettings,
     audiences: brandProfileSettings.audiences.map((audience) => ({ ...audience, enabled: true })),
-    avatarText: "热",
+    avatarText: "BW",
     avatarColor: "#2563EB",
     avatarImage: "",
   };
@@ -197,21 +197,9 @@ function AudienceRow({
 
 function MarketMap({ note }: { note: string }) {
   return (
-    <div className="relative h-[420px] overflow-hidden rounded-2xl border border-border bg-[#f1f2f2]">
-      <div className="absolute inset-0 opacity-75">
-        <div className="absolute left-[-8%] top-[8%] h-44 w-64 rounded-[45%] bg-white/95" />
-        <div className="absolute left-[18%] top-[17%] h-28 w-40 rounded-[48%] bg-white/90" />
-        <div className="absolute left-[28%] top-[45%] h-36 w-28 rounded-[50%] bg-white/85" />
-        <div className="absolute left-[42%] top-[15%] h-28 w-40 rounded-[45%] bg-white/90" />
-        <div className="absolute left-[52%] top-[34%] h-40 w-48 rounded-[48%] bg-white/90" />
-        <div className="absolute right-[-5%] top-[22%] h-40 w-72 rounded-[45%] bg-white/90" />
-        <div className="absolute right-[18%] bottom-[18%] h-20 w-28 rounded-[46%] bg-white/80" />
-      </div>
-      <div className="absolute inset-x-0 top-1/2 h-px bg-white/90" />
-      <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-border bg-background px-5 py-2 text-sm font-semibold text-foreground shadow-sm">
-        <Check className="h-4 w-4 text-blue-600" aria-hidden="true" />
-        {note}
-      </div>
+    <div className="flex items-center gap-2 rounded-2xl border border-border bg-secondary/60 px-5 py-4 text-sm font-semibold text-foreground">
+      <Check className="h-4 w-4 text-blue-600" aria-hidden="true" />
+      {note}
     </div>
   );
 }
@@ -635,36 +623,27 @@ export function SettingsPage({ notify }: PageProps) {
         </div>
       </section>
 
-      <div className="sticky bottom-0 border-t border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[760px] items-center justify-between gap-4 py-4">
-          <p className="text-sm text-muted-foreground">
-            {isEditing ? "保存后将应用到当前页面预览。" : "公司信息用于生成提示建议与品牌语境。"}
-          </p>
-          <div className="flex items-center gap-2">
-            {isEditing ? (
-              <>
-                <Button onClick={cancelEditing} type="button" variant="secondary">
-                  取消
-                </Button>
-                <Button
-                  className="gap-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700"
-                  disabled={!canSave}
-                  onClick={saveChanges}
-                  type="button"
-                >
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  保存
-                </Button>
-              </>
-            ) : (
-              <Button className="gap-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700" onClick={beginEditing} type="button">
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-                编辑
+      {isEditing ? (
+        <div className="sticky bottom-0 border-t border-border bg-background/95 backdrop-blur">
+          <div className="mx-auto flex max-w-[760px] items-center justify-between gap-4 py-4">
+            <p className="text-sm text-muted-foreground">保存后将应用到当前页面预览。</p>
+            <div className="flex items-center gap-2">
+              <Button onClick={cancelEditing} type="button" variant="secondary">
+                取消
               </Button>
-            )}
+              <Button
+                className="gap-2 border-blue-600 bg-blue-600 text-white hover:bg-blue-700"
+                disabled={!canSave}
+                onClick={saveChanges}
+                type="button"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                保存
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
