@@ -59,7 +59,6 @@ export const defaultGlobalFilters: GlobalFilterState = {
 export const comparisonPresetOptions: { value: ComparisonPreset; label: string }[] = [
   { label: "上一周期", value: "prevPeriod" },
   { label: "上月同期", value: "prevPeriodLastMonth" },
-  { label: "去年同期", value: "prevPeriodLastYear" },
   { label: "自定义范围", value: "custom" },
 ];
 
@@ -77,16 +76,11 @@ export function resolveComparisonRange(
     return { startDate: "", endDate: "" };
   }
 
-  if (comparison.preset === "prevPeriodLastMonth" || comparison.preset === "prevPeriodLastYear") {
+  if (comparison.preset === "prevPeriodLastMonth") {
     const s = new Date(start);
     const e = new Date(end);
-    if (comparison.preset === "prevPeriodLastMonth") {
-      s.setMonth(s.getMonth() - 1);
-      e.setMonth(e.getMonth() - 1);
-    } else {
-      s.setFullYear(s.getFullYear() - 1);
-      e.setFullYear(e.getFullYear() - 1);
-    }
+    s.setMonth(s.getMonth() - 1);
+    e.setMonth(e.getMonth() - 1);
     return { startDate: formatDate(s), endDate: formatDate(e) };
   }
 
@@ -133,6 +127,7 @@ export const platformFilterOptions: GlobalFilterOption[] = [
   { label: "AIO", value: "AIO" },
   { label: "AI Mode", value: "AI Mode" },
   { label: "Gemini", value: "Gemini" },
+  { label: "Perplexity", value: "Perplexity" },
 ];
 
 export const mockTopics: Topic[] = [

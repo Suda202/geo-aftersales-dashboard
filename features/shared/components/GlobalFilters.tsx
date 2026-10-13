@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Check, ChevronDown, Download, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { Calendar, Check, ChevronDown, ChevronLeft, Download, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
@@ -31,6 +31,15 @@ const datePresets: { preset: DateRangePreset; label: string }[] = [
   { preset: "last90Days", label: "近 90 天" },
   { preset: "last180Days", label: "近 180 天" },
   { preset: "last365Days", label: "近 365 天" },
+];
+
+/** 自定义范围面板左侧的快捷范围：以 anchorEnd 为最后一天往前数 */
+const customQuickRanges: { label: string; days: number }[] = [
+  { label: "近 2 天", days: 2 },
+  { label: "近 7 天", days: 7 },
+  { label: "近 14 天", days: 14 },
+  { label: "近 4 周", days: 28 },
+  { label: "近 3 个月", days: 90 },
 ];
 
 type GlobalFiltersProps = {
@@ -82,7 +91,7 @@ function formatRangeText(start: string, end: string, withYear = false) {
   if (!start || !end) return "—";
   // 单日
   if (start === end) return start;
-  // 同年省略年份，跨年保留；对比下拉里始终带年份，避免看不出「去年同期」
+  // 同年省略年份，跨年保留；下拉选项里始终带年份，方便核对具体日期
   if (!withYear && start.slice(0, 4) === end.slice(0, 4)) return `${start.slice(5)} 至 ${end.slice(5)}`;
   return `${start} 至 ${end}`;
 }
@@ -122,6 +131,143 @@ function formatComparisonLabel(value: GlobalFilterState) {
   }
   const preset = comparisonPresetOptions.find((opt) => opt.value === value.comparison.preset);
   return preset?.label ?? "上一周期";
+}
+
+function rangeEndingAt(endDate: string, days: number) {
+  const end = parseDateValue(endDate) ?? new Date();
+  const start = new Date(end);
+  start.setDate(start.getDate() - days + 1);
+  return { startDate: formatDateValue(start), endDate: formatDateValue(end) };
+}
+
+/** 自定义范围：只有进入这里才显示日历。左侧快捷范围，右侧日历（先点单日，再点另一天扩成范围） */
+function CustomRangePanel({
+  anchorEnd,
+  hint,
+  range,
+  onBack,
+  onChange,
+}: {
+  anchorEnd: string;
+  hint?: string;
+  range: { startDate: string; endDate: string };
+  onBack: () => void;
+  onChange: (range: { startDate: string; endDate: string }) => void;
+}) {
+  const [anchor, setAnchor] = useState<string | null>(null);
+
+  function handleDayClick(date: Date) {
+    const clicked = formatDateValue(date);
+    if (anchor && anchor !== clicked) {
+      const [startDate, endDate] = anchor < clicked ? [anchor, clicked] : [clicked, anchor];
+      onChange({ startDate, endDate });
+      setAnchor(null);
+      return;
+    }
+    onChange({ startDate: clicked, endDate: clicked });
+    setAnchor(anchor === clicked ? null : clicked);
+  }
+
+  return (
+    <div>
+      <button
+        className="flex w-full items-center gap-1.5 border-b border-border/70 px-3 py-2.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        onClick={onBack}
+        type="button"
+      >
+        <ChevronLeft size={14} />
+        自定义范围
+      </button>
+      <div className="grid grid-cols-[120px_minmax(0,1fr)]">
+        <div className="border-r border-border/70 p-1">
+          {customQuickRanges.map((item) => {
+            const quick = rangeEndingAt(anchorEnd, item.days);
+            const active = quick.startDate === range.startDate && quick.endDate === range.endDate;
+            return (
+              <button
+                className={cn(
+                  "flex h-9 w-full items-center rounded-md px-3 text-left text-xs font-medium transition-colors",
+                  active ? "bg-muted/60 text-foreground" : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"
+                )}
+                key={item.label}
+                onClick={() => {
+                  onChange(quick);
+                  setAnchor(null);
+                }}
+                type="button"
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="p-2">
+          <DayPicker
+            captionLayout="dropdown"
+            className="rdp-range-calendar"
+            defaultMonth={parseDateValue(range.endDate || range.startDate || anchorEnd) ?? new Date()}
+            endMonth={MONTH_NAV_END}
+            fixedWeeks
+            formatters={{
+              formatWeekdayName: (date) => ["日", "一", "二", "三", "四", "五", "六"][date.getDay()],
+            }}
+            locale={zhCN}
+            modifiers={getCalendarModifiers(range)}
+            modifiersClassNames={{
+              range_end: "rdp-range_end",
+              range_middle: "rdp-range_middle",
+              range_start: "rdp-range_start",
+              selected: "rdp-selected",
+            }}
+            navLayout="around"
+            numberOfMonths={1}
+            onDayClick={handleDayClick}
+            showOutsideDays
+            startMonth={MONTH_NAV_START}
+          />
+          <p className="m-0 mt-1 px-1 text-[10px] text-muted-foreground">
+            {hint ?? "点击日期选中单日；再点另一天可扩展为日期范围"}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 下拉里的单个选项：名称 + 对应日期 */
+function RangeOption({
+  active,
+  icon,
+  label,
+  range,
+  onClick,
+}: {
+  active: boolean;
+  icon?: React.ReactNode;
+  label: string;
+  range?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      aria-pressed={active}
+      className={cn(
+        "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors",
+        active ? "bg-muted/60" : "hover:bg-muted/40"
+      )}
+      onClick={onClick}
+      type="button"
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        {icon}
+        <span className="min-w-0">
+          <span className="block text-xs font-medium text-foreground">{label}</span>
+          {range ? <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">{range}</span> : null}
+        </span>
+      </span>
+      {active ? <Check className="shrink-0" size={13} /> : null}
+    </button>
+  );
 }
 
 function MultiFilterDropdown({
@@ -302,19 +448,14 @@ function MultiFilterDropdown({
 export function GlobalFilters({ className, value, onChange, onExport }: GlobalFiltersProps) {
   const [openKey, setOpenKey] = useState<FilterKey | null>(null);
   const [isStuck, setIsStuck] = useState(false);
-  // 日历里已选中、等待第二次点击扩展为范围的那一天
-  const [rangeAnchor, setRangeAnchor] = useState<string | null>(null);
-  // 对比时段「自定义范围」的日历是否展开，以及等待第二次点击的那一天
-  const [showCompareCalendar, setShowCompareCalendar] = useState(false);
-  const [compareAnchor, setCompareAnchor] = useState<string | null>(null);
+  // 两个日期下拉当前是列表还是「自定义范围」日历；关闭下拉时回到列表
+  const [dateView, setDateView] = useState<"list" | "custom">("list");
+  const [compareView, setCompareView] = useState<"list" | "custom">("list");
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (openKey !== "date") setRangeAnchor(null);
-    if (openKey !== "comparison") {
-      setShowCompareCalendar(false);
-      setCompareAnchor(null);
-    }
+    if (openKey !== "date") setDateView("list");
+    if (openKey !== "comparison") setCompareView("list");
   }, [openKey]);
 
   useEffect(() => {
@@ -348,23 +489,15 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
   function selectDatePreset(preset: DateRangePreset) {
     const range = resolveDateRange(preset);
     update({ dateRange: { preset, ...range } });
-    setRangeAnchor(null);
   }
 
-  function selectDate(date: Date) {
-    // 日粒度：第一次点击即选中单日；紧接着点另一天扩展为日期范围；范围选完后再点重新从单日开始
-    const clicked = formatDateValue(date);
-
-    if (rangeAnchor && rangeAnchor !== clicked) {
-      const [startDate, endDate] = rangeAnchor < clicked ? [rangeAnchor, clicked] : [clicked, rangeAnchor];
-      update({ dateRange: { preset: "custom", startDate, endDate } });
-      setRangeAnchor(null);
-      return;
-    }
-
-    update({ dateRange: { preset: "custom", startDate: clicked, endDate: clicked } });
-    setRangeAnchor(rangeAnchor === clicked ? null : clicked);
-  }
+  // 对比时段的快捷范围以「当前时段开始前一天」为终点，避免和当前时段重叠
+  const compareAnchorEnd = useMemo(() => {
+    const start = parseDateValue(value.dateRange.startDate);
+    if (!start) return defaultGlobalFilters.dateRange.endDate;
+    start.setDate(start.getDate() - 1);
+    return formatDateValue(start);
+  }, [value.dateRange.startDate]);
 
   function renderMultiDropdown(key: "platforms" | "topics" | "tags" | "regions", options: GlobalFilterOption[]) {
     return (
@@ -383,18 +516,6 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
     update({ comparison: { preset, startDate: "", endDate: "" } });
   }
 
-  function selectCompareDate(date: Date) {
-    // 与主日期同一套交互：先选单日，再点另一天扩展为范围
-    const clicked = formatDateValue(date);
-    if (compareAnchor && compareAnchor !== clicked) {
-      const [startDate, endDate] = compareAnchor < clicked ? [compareAnchor, clicked] : [clicked, compareAnchor];
-      update({ comparison: { preset: "custom", startDate, endDate } });
-      setCompareAnchor(null);
-      return;
-    }
-    update({ comparison: { preset: "custom", startDate: clicked, endDate: clicked } });
-    setCompareAnchor(compareAnchor === clicked ? null : clicked);
-  }
 
   return (
     <div
@@ -411,197 +532,142 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           全局筛选
         </span>
 
-        {/* 日期筛选 */}
-        <div className="relative">
-          <Button
-            aria-expanded={openKey === "date"}
-            className="h-8 gap-1.5 rounded-md px-3 text-xs"
-            onClick={() => setOpenKey(openKey === "date" ? null : "date")}
-            type="button"
-            variant="secondary"
-          >
-            <Calendar size={13} />
-            {activeDateLabel}
-            <ChevronDown size={12} />
-          </Button>
-          {openKey === "date" ? (
-            <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[min(calc(100vw-2rem),560px)] overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
-              <div className="grid grid-cols-[112px_minmax(0,1fr)]">
-                <div className="border-r border-border/70 bg-muted/20 py-3">
-                  {datePresets.map((item) => {
-                    const range = resolveDateRange(item.preset);
-                    const active = value.dateRange.preset === item.preset;
-
-                    return (
-                      <button
-                        aria-pressed={active}
-                        className={cn(
-                          "flex h-9 w-full items-center justify-between px-4 text-left text-xs font-medium transition-colors",
-                          active ? "text-foreground" : "text-muted-foreground hover:bg-background/70 hover:text-foreground"
-                        )}
-                        key={item.preset}
-                        onClick={() => selectDatePreset(item.preset)}
-                        type="button"
-                      >
-                        <span className="truncate">{item.label}</span>
-                        {active ? <Check size={12} /> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="bg-popover p-3">
-                  <DayPicker
-                    captionLayout="dropdown"
-                    className="rdp-range-calendar"
-                    defaultMonth={parseDateValue(value.dateRange.endDate || value.dateRange.startDate) ?? new Date()}
-                    endMonth={MONTH_NAV_END}
-                    fixedWeeks
-                    formatters={{
-                      formatWeekdayName: (date) => ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][date.getDay()],
-                    }}
-                    locale={zhCN}
-                    modifiers={getCalendarModifiers(value.dateRange)}
-                    modifiersClassNames={{
-                      range_end: "rdp-range_end",
-                      range_middle: "rdp-range_middle",
-                      range_start: "rdp-range_start",
-                      selected: "rdp-selected",
-                    }}
-                    navLayout="around"
-                    numberOfMonths={1}
-                    onDayClick={selectDate}
-                    showOutsideDays
-                    startMonth={MONTH_NAV_START}
+        {/* 时间组：日期 vs. 对比时段，和后面的属性筛选用竖线隔开 */}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Button
+              aria-expanded={openKey === "date"}
+              className="h-8 gap-1.5 rounded-md px-3 text-xs"
+              onClick={() => setOpenKey(openKey === "date" ? null : "date")}
+              type="button"
+              variant="secondary"
+            >
+              <Calendar size={13} />
+              {activeDateLabel}
+              <ChevronDown size={12} />
+            </Button>
+            {openKey === "date" ? (
+              <div
+                className={cn(
+                  "absolute left-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10",
+                  dateView === "custom" ? "w-[440px]" : "w-[260px]"
+                )}
+              >
+                {dateView === "custom" ? (
+                  <CustomRangePanel
+                    anchorEnd={defaultGlobalFilters.dateRange.endDate}
+                    onBack={() => setDateView("list")}
+                    onChange={(range) => update({ dateRange: { preset: "custom", ...range } })}
+                    range={value.dateRange.preset === "custom" ? value.dateRange : { startDate: "", endDate: "" }}
                   />
-                  <div className="mt-2 border-t border-border/50 pt-2">
-                    <p className="m-0 mb-2 px-1 text-[10px] text-muted-foreground">
-                      点击日期选中单日；再点另一天可扩展为日期范围
-                    </p>
-                    <button
-                      className="flex h-9 w-full items-center justify-center rounded-md border border-border bg-background text-xs font-semibold text-foreground transition-colors hover:bg-muted/60"
-                      onClick={() => {
-                        update({ dateRange: defaultGlobalFilters.dateRange });
-                        setRangeAnchor(null);
-                      }}
-                      type="button"
-                    >
-                      重置选择
-                    </button>
-                  </div>
-                </div>
+                ) : (
+                  <>
+                    <div className="p-1">
+                      {datePresets.map((item) => {
+                        const range = resolveDateRange(item.preset);
+                        return (
+                          <RangeOption
+                            active={value.dateRange.preset === item.preset}
+                            key={item.preset}
+                            label={item.label}
+                            onClick={() => {
+                              selectDatePreset(item.preset);
+                              setOpenKey(null);
+                            }}
+                            range={formatRangeText(range.startDate, range.endDate, true)}
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="border-t border-border/60 p-1">
+                      <RangeOption
+                        active={value.dateRange.preset === "custom"}
+                        icon={<Calendar className="shrink-0 text-muted-foreground" size={13} />}
+                        label="自定义范围"
+                        onClick={() => setDateView("custom")}
+                        range={
+                          value.dateRange.preset === "custom"
+                            ? formatRangeText(value.dateRange.startDate, value.dateRange.endDate, true)
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
+
+          {/* 对比时段：每个选项下方直接写出推算出的日期 */}
+          <span className="text-xs text-muted-foreground">vs.</span>
+          <div className="relative">
+            <Button
+              aria-expanded={openKey === "comparison"}
+              className="h-8 gap-1.5 rounded-md px-3 text-xs"
+              onClick={() => setOpenKey(openKey === "comparison" ? null : "comparison")}
+              type="button"
+              variant="secondary"
+            >
+              {formatComparisonLabel(value)}
+              <ChevronDown size={12} />
+            </Button>
+            {openKey === "comparison" ? (
+              <div
+                className={cn(
+                  "absolute left-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10",
+                  compareView === "custom" ? "w-[440px]" : "w-[280px]"
+                )}
+              >
+                {compareView === "custom" ? (
+                  <CustomRangePanel
+                    anchorEnd={compareAnchorEnd}
+                    hint="快捷范围以当前时段开始前一天为终点"
+                    onBack={() => setCompareView("list")}
+                    onChange={(range) => update({ comparison: { preset: "custom", ...range } })}
+                    range={value.comparison.preset === "custom" ? value.comparison : { startDate: "", endDate: "" }}
+                  />
+                ) : (
+                  <>
+                    <div className="p-1">
+                      {comparisonPresetOptions
+                        .filter((opt) => opt.value !== "custom")
+                        .map((opt) => {
+                          const range = resolveComparisonRange(value.dateRange, { preset: opt.value, startDate: "", endDate: "" });
+                          return (
+                            <RangeOption
+                              active={value.comparison.preset === opt.value}
+                              key={opt.value}
+                              label={opt.label}
+                              onClick={() => {
+                                selectComparisonPreset(opt.value);
+                                setOpenKey(null);
+                              }}
+                              range={formatRangeText(range.startDate, range.endDate, true)}
+                            />
+                          );
+                        })}
+                    </div>
+                    <div className="border-t border-border/60 p-1">
+                      <RangeOption
+                        active={value.comparison.preset === "custom"}
+                        icon={<Calendar className="shrink-0 text-muted-foreground" size={13} />}
+                        label="自定义范围"
+                        onClick={() => setCompareView("custom")}
+                        range={
+                          value.comparison.preset === "custom" && value.comparison.startDate
+                            ? formatRangeText(value.comparison.startDate, value.comparison.endDate, true)
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
 
-        {/* 对比时段：与 Profound 一致，「vs.」放在两个按钮之间，每个选项下方直接写出推算出的日期 */}
-        <span className="text-xs text-muted-foreground">vs.</span>
-        <div className="relative">
-          <Button
-            aria-expanded={openKey === "comparison"}
-            className="h-8 gap-1.5 rounded-md px-3 text-xs"
-            onClick={() => setOpenKey(openKey === "comparison" ? null : "comparison")}
-            type="button"
-            variant="secondary"
-          >
-            {formatComparisonLabel(value)}
-            <ChevronDown size={12} />
-          </Button>
-          {openKey === "comparison" ? (
-            <div className="absolute left-0 top-[calc(100%+8px)] z-30 w-[300px] overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10">
-              <div className="p-1">
-                {comparisonPresetOptions
-                  .filter((opt) => opt.value !== "custom")
-                  .map((opt) => {
-                    const active = value.comparison.preset === opt.value;
-                    const range = resolveComparisonRange(value.dateRange, { preset: opt.value, startDate: "", endDate: "" });
-                    return (
-                      <button
-                        aria-pressed={active}
-                        className={cn(
-                          "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors",
-                          active ? "bg-muted/60" : "hover:bg-muted/40"
-                        )}
-                        key={opt.value}
-                        onClick={() => {
-                          selectComparisonPreset(opt.value);
-                          setOpenKey(null);
-                        }}
-                        type="button"
-                      >
-                        <span className="min-w-0">
-                          <span className="block text-xs font-medium text-foreground">{opt.label}</span>
-                          <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
-                            {formatRangeText(range.startDate, range.endDate, true)}
-                          </span>
-                        </span>
-                        {active ? <Check className="shrink-0" size={13} /> : null}
-                      </button>
-                    );
-                  })}
-              </div>
-              <div className="border-t border-border/60 p-1">
-                <button
-                  aria-pressed={value.comparison.preset === "custom"}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors",
-                    value.comparison.preset === "custom" ? "bg-muted/60" : "hover:bg-muted/40"
-                  )}
-                  onClick={() => setShowCompareCalendar((open) => !open)}
-                  type="button"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Calendar className="shrink-0 text-muted-foreground" size={13} />
-                    <span className="min-w-0">
-                      <span className="block text-xs font-medium text-foreground">自定义范围</span>
-                      {value.comparison.preset === "custom" && value.comparison.startDate ? (
-                        <span className="mt-0.5 block text-[11px] tabular-nums text-muted-foreground">
-                          {formatRangeText(value.comparison.startDate, value.comparison.endDate, true)}
-                        </span>
-                      ) : null}
-                    </span>
-                  </span>
-                  {value.comparison.preset === "custom" ? <Check className="shrink-0" size={13} /> : null}
-                </button>
-                {showCompareCalendar ? (
-                  <div className="px-2 pb-2 pt-1">
-                    <DayPicker
-                      captionLayout="dropdown"
-                      className="rdp-range-calendar"
-                      defaultMonth={
-                        parseDateValue(value.comparison.endDate || value.comparison.startDate) ??
-                        parseDateValue(resolveComparisonRange(value.dateRange, value.comparison).startDate) ??
-                        new Date()
-                      }
-                      endMonth={MONTH_NAV_END}
-                      fixedWeeks
-                      formatters={{
-                        formatWeekdayName: (date) => ["日", "一", "二", "三", "四", "五", "六"][date.getDay()],
-                      }}
-                      locale={zhCN}
-                      modifiers={getCalendarModifiers(
-                        value.comparison.preset === "custom" ? value.comparison : { startDate: "", endDate: "" }
-                      )}
-                      modifiersClassNames={{
-                        range_end: "rdp-range_end",
-                        range_middle: "rdp-range_middle",
-                        range_start: "rdp-range_start",
-                        selected: "rdp-selected",
-                      }}
-                      navLayout="around"
-                      numberOfMonths={1}
-                      onDayClick={selectCompareDate}
-                      showOutsideDays
-                      startMonth={MONTH_NAV_START}
-                    />
-                    <p className="m-0 mt-1 px-1 text-[10px] text-muted-foreground">点击日期选中单日；再点另一天可扩展为日期范围</p>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
-        </div>
+        <span aria-hidden className="mx-1 h-5 w-px bg-border" />
 
         {/* 平台筛选 */}
         <FilterButton
