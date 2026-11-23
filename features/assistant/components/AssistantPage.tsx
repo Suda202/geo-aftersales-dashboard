@@ -14,7 +14,7 @@ type AssistantMessage = {
 const quickPrompts = [
   "帮我生成一份品牌可见性报告",
   "找出最近回答里没有引用我们的来源",
-  "对比 Bewinch 和主要竞品的 AI 推荐理由",
+  "对比 Bewinch 和主要竞品被 AI 提及的理由",
   "总结负面情绪驱动因素并给出行动建议",
 ];
 
@@ -53,7 +53,7 @@ function createAgentReply(input: string) {
   }
 
   if (/竞品|竞争|compare/i.test(normalized)) {
-    return "我会先把竞品按可见性份额、平均排名、被引用域名和正负情绪拆开比较。重点看两类差距：agent 更愿意推荐谁，以及这些推荐背后引用了哪些来源。";
+    return "我会先把竞品按可见性份额、平均排名、被引用域名和正负情绪拆开比较。重点看两类差距：AI 回答里更常提到谁，以及这些回答引用了哪些来源。";
   }
 
   if (/来源|引用|source|citation/i.test(normalized)) {

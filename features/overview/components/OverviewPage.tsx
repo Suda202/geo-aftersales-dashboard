@@ -1,17 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ChevronDown,
   Download,
-  ExternalLink,
   HelpCircle,
-  MessageSquare,
   MoreHorizontal,
   Plus,
-  Quote,
   Search,
-  Sparkles,
   X,
 } from "lucide-react";
 import { Button, Card } from "@/ui";
@@ -21,11 +17,9 @@ import {
   rankingRows,
   sentimentRows,
   sentimentTrend,
-  shareOfVoice,
   shareRows,
   shareTrend,
   shareTrendMulti,
-  visibilityMatrixData,
   visibilityMatrixPlatforms,
   visibilityMatrixTopics,
   visibilityRows,
@@ -33,10 +27,13 @@ import {
   visibilityTrendMulti,
 } from "@/features/overview/data/overview.mock";
 import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
-import type { MultiTrendPoint, TrendSeries } from "@/features/shared/components/charts";
-import type { BrandMetric, GlobalFilterState, ShareOfVoiceItem } from "@/types/analytics";
+import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix";
+import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
+import type { MultiTrendPoint } from "@/features/shared/components/charts";
+import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
 import type { NavId } from "@/types";
 import { cn } from "@/lib/utils";
+import { personas } from "@/features/shared/data/personas";
 
 type PageProps = {
   filters: GlobalFilterState;
@@ -46,14 +43,17 @@ type PageProps = {
   notify?: (message: string) => void;
 };
 
-export type OverviewTab = "visibility" | "citation" | "sentiment" | "chats";
+export type OverviewTab = "visibility" | "citation" | "sentiment";
 
-type CompareDimension = "overall" | "topic" | "platform" | "competitor";
+type CompareDimension = "overall" | "topic" | "platform" | "region" | "persona" | "competitor";
+type DimensionKey = "topic" | "platform" | "region" | "persona";
 
 const compareDimensionOptions: { value: CompareDimension; label: string }[] = [
   { value: "overall", label: "总体" },
   { value: "topic", label: "主题" },
   { value: "platform", label: "平台" },
+  { value: "region", label: "地区" },
+  { value: "persona", label: "用户画像" },
   { value: "competitor", label: "竞品" },
 ];
 
@@ -106,36 +106,13 @@ type WatchedPage = {
 type CitationDecayRow = {
   source: string;
   type: "domain" | "page";
-  riseDays: number;
-  halfLifeDays: number;
   sparkline: number[];
-  lastActive: string;
-};
-
-type ChatRecordBrand = {
-  name: string;
-  rank: number;
-  target?: boolean;
-};
-
-type ChatRecordCitation = {
-  title: string;
-  url: string;
-};
-
-type ChatRecord = {
-  region: string;
-  platform: string;
-  idx: string;
-  prompt: string;
-  answerHtml: string;
-  brands: ChatRecordBrand[];
-  mentioned: boolean;
-  rank: number | null;
-  sentiment: "正向" | "负向" | "中性" | null;
-  citations: ChatRecordCitation[];
-  citationShare: string;
-  accent: string;
+  firstCited: string;
+  riseDays: number;
+  peakShare: number;
+  peakDate: string;
+  halfLifeDays: number;
+  lastCited: string;
 };
 
 // ── Tabs ──
@@ -144,7 +121,6 @@ const overviewTabs: { id: OverviewTab; label: string }[] = [
   { id: "visibility", label: "可见度" },
   { id: "citation", label: "引用" },
   { id: "sentiment", label: "情感" },
-  { id: "chats", label: "所有聊天" },
 ];
 
 // ── 品牌 / 平台 / 主题 ──
@@ -168,6 +144,27 @@ const platformColors: Record<string, string> = {
 const topicColors: Record<string, string> = {
   "台式净饮机": "#3366FF",
   "小户型净饮机": "#22C55E",
+};
+
+const NO_PERSONA_LABEL = "无画像";
+
+const regionColors: Record<string, string> = {
+  马来西亚: "#3366FF",
+  新加坡: "#F59E0B",
+};
+
+const personaPalette = ["#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#0EA5E9"];
+const personaColors: Record<string, string> = {
+  [NO_PERSONA_LABEL]: "#94A3B8",
+  ...Object.fromEntries(personas.map((p, i) => [p.name, personaPalette[i % personaPalette.length]])),
+};
+
+/** 趋势图与右侧排名共用的「对比维度」成员；用户画像尚无数据打标，只有「无画像」有值 */
+const DIMENSIONS: Record<DimensionKey, { suffix: string; label: string; items: string[]; colors: Record<string, string> }> = {
+  topic: { suffix: "Topic", label: "主题", items: visibilityMatrixTopics, colors: topicColors },
+  platform: { suffix: "Platform", label: "平台", items: visibilityMatrixPlatforms, colors: platformColors },
+  region: { suffix: "Region", label: "地区", items: ["马来西亚", "新加坡"], colors: regionColors },
+  persona: { suffix: "Persona", label: "用户画像", items: [NO_PERSONA_LABEL, ...personas.map((p) => p.name)], colors: personaColors },
 };
 
 const competitorBrands = ["Coway", "Novita", "Sterra"];
@@ -261,47 +258,20 @@ const watchedPagesSeed: WatchedPage[] = [
 ];
 
 const citationDecayRows: CitationDecayRow[] = [
-  { source: "bewinch.com", type: "domain", riseDays: 8, halfLifeDays: 18, sparkline: [0, 1, 3, 2, 6, 8, 5, 9, 7, 6, 8, 7], lastActive: "今天" },
-  { source: "forbes.com", type: "domain", riseDays: 5, halfLifeDays: 13, sparkline: [0, 2, 4, 3, 7, 10, 8, 6, 9, 5, 4, 3], lastActive: "今天" },
-  { source: "waterpurifier.sg", type: "domain", riseDays: 4, halfLifeDays: 10, sparkline: [0, 1, 5, 3, 7, 6, 9, 5, 4, 3, 2, 1], lastActive: "昨天" },
-  { source: "bewinch.com/.../installation-free-countertop-water-purifier", type: "page", riseDays: 10, halfLifeDays: 22, sparkline: [0, 0, 2, 1, 5, 8, 6, 9, 7, 5, 6, 4], lastActive: "今天" },
-  { source: "youtube.com/watch", type: "page", riseDays: 3, halfLifeDays: 8, sparkline: [0, 2, 5, 4, 8, 10, 7, 5, 3, 4, 2, 1], lastActive: "3 天前" },
+  { source: "bewinch.com", type: "domain", sparkline: [0, 1, 3, 2, 6, 8, 5, 9, 7, 6, 8, 7], firstCited: "2026-08-21", riseDays: 8, peakShare: 9.0, peakDate: "2026-08-29", halfLifeDays: 18, lastCited: "2026-09-14" },
+  { source: "forbes.com", type: "domain", sparkline: [0, 2, 4, 3, 7, 10, 8, 6, 9, 5, 4, 3], firstCited: "2026-08-18", riseDays: 5, peakShare: 10.2, peakDate: "2026-08-23", halfLifeDays: 13, lastCited: "2026-09-14" },
+  { source: "waterpurifier.sg", type: "domain", sparkline: [0, 1, 5, 3, 7, 6, 9, 5, 4, 3, 2, 1], firstCited: "2026-08-25", riseDays: 4, peakShare: 6.1, peakDate: "2026-08-29", halfLifeDays: 10, lastCited: "2026-09-13" },
+  { source: "bewinch.com/.../installation-free-countertop-water-purifier", type: "page", sparkline: [0, 0, 2, 1, 5, 8, 6, 9, 7, 5, 6, 4], firstCited: "2026-08-28", riseDays: 10, peakShare: 5.3, peakDate: "2026-09-07", halfLifeDays: 22, lastCited: "2026-09-14" },
+  { source: "youtube.com/watch", type: "page", sparkline: [0, 2, 5, 4, 8, 10, 7, 5, 3, 4, 2, 1], firstCited: "2026-08-30", riseDays: 3, peakShare: 7.4, peakDate: "2026-09-02", halfLifeDays: 8, lastCited: "2026-09-11" },
 ];
 
-// ── 引用份额矩阵（主题/平台/地区 × 竞品） ──
-
-type MatrixDimension = "topic" | "platform" | "region";
-
-const matrixRowOptions: Record<MatrixDimension, string[]> = {
-  topic: ["台式净饮机", "小户型净饮机"],
-  platform: ["ChatGPT", "AIO", "AI Mode", "Gemini"],
-  region: ["马来西亚", "新加坡"],
+/** 域名的引用标签（演示）：运营自定义，用来给来源归类跟踪 */
+const citationDomainTags: Record<string, string[]> = {
+  "bewinch.com": ["官网"],
+  "forbes.com": ["选购指南"],
+  "waterpurifier.sg": ["对比评测"],
+  "youtube.com": ["视频评测"],
 };
-
-const matrixColOptions: Record<MatrixDimension, string[]> = {
-  topic: competitorBrands.slice(0, 5),
-  platform: competitorBrands.slice(0, 5),
-  region: competitorBrands.slice(0, 5),
-};
-
-const citationShareMatrixData: Record<MatrixDimension, number[][]> = {
-  topic: [
-    [6.8, 2.0, 1.6],
-    [5.9, 2.8, 2.3],
-  ],
-  platform: [
-    [8.1, 2.7, 2.1],
-    [5.7, 2.4, 2.0],
-    [14.4, 1.1, 0.8],
-    [0.6, 0.0, 0.0],
-  ],
-  region: [
-    [4.1, 1.0, 1.2],
-    [8.9, 3.8, 3.1],
-  ],
-};
-
-// ── 所有聊天：数据改由 /data/bewinch-chats.json 运行时加载（见 AllChatsContent） ──
 
 // ── 工具函数 ──
 
@@ -313,13 +283,126 @@ function toggleLabel(labels: string[], label: string) {
   return labels.includes(label) ? labels.filter((item) => item !== label) : [...labels, label];
 }
 
-function filterTrendByDate<T>(items: T[], dateRange: GlobalFilterState["dateRange"]) {
+/**
+ * 按主题 / 按平台对比时的趋势线（演示模拟）：每条线围绕右侧排名里该项的数值小幅波动，
+ * 不再共用一条基线，避免几条线被压成同一个值叠在一起。没有数据的项不画线。
+ */
+const TREND_BASES: Record<string, Record<string, number>> = {
+  mentionTopic: { 小户型净饮机: 20, 台式净饮机: 18 },
+  mentionPlatform: { ChatGPT: 17.6, AIO: 50, Gemini: 0, Perplexity: 0 },
+  shareTopic: { 小户型净饮机: 12.4, 台式净饮机: 9.8 },
+  sharePlatform: { ChatGPT: 8.1, AIO: 14.4, Gemini: 5.7, Perplexity: 0.6 },
+  positionTopic: { 台式净饮机: 1.1, 小户型净饮机: 1.3 },
+  positionPlatform: { ChatGPT: 1.2, AIO: 1.1 },
+  citationShareTopic: { 小户型净饮机: 7.4, 台式净饮机: 6.1 },
+  citationSharePlatform: { ChatGPT: 8.1, AIO: 14.4, Gemini: 5.7, Perplexity: 0.6 },
+  citationRateTopic: { 小户型净饮机: 42, 台式净饮机: 35 },
+  citationRatePlatform: { ChatGPT: 38, AIO: 50, Gemini: 26, Perplexity: 6 },
+  // 地区取自售前报告 MY / SG 切片的相对高低（提及率 8.5% / 16.4%、声量份额 1.8% / 3.4%…），按本页数值量级折算
+  mentionRegion: { 马来西亚: 10.8, 新加坡: 20.9 },
+  shareRegion: { 马来西亚: 7.7, 新加坡: 14.5 },
+  positionRegion: { 马来西亚: 1.4, 新加坡: 1.1 },
+  citationShareRegion: { 马来西亚: 5.6, 新加坡: 7.7 },
+  citationRateRegion: { 马来西亚: 34, 新加坡: 43 },
+  // 用户画像：现有采集没有给回答打画像标签，全部算「无画像」，其余画像没有数据不画线
+  mentionPersona: { [NO_PERSONA_LABEL]: 19 },
+  sharePersona: { [NO_PERSONA_LABEL]: 11.1 },
+  positionPersona: { [NO_PERSONA_LABEL]: 1.2 },
+  citationSharePersona: { [NO_PERSONA_LABEL]: 6.8 },
+  citationRatePersona: { [NO_PERSONA_LABEL]: 38 },
+};
+
+function isDimension(v: CompareDimension): v is DimensionKey {
+  return v !== "overall" && v !== "competitor";
+}
+
+function dimensionLabels(dim: DimensionKey): string[] {
+  return DIMENSIONS[dim].items;
+}
+
+function dimensionChart(dim: DimensionKey, prefix: string, base: { date: string }[]) {
+  const meta = DIMENSIONS[dim];
+  const basesKey = `${prefix}${meta.suffix}`;
+  return {
+    data: base.map((d, i) => {
+      const point: MultiTrendPoint = { date: d.date };
+      meta.items.forEach((item, k) => setTrendPoint(point, item, basesKey, i, k));
+      return point;
+    }),
+    series: meta.items.map((item) => ({ key: item, label: item, color: meta.colors[item] ?? "#3366FF", area: false })),
+    legendLabels: meta.items,
+  };
+}
+
+const RANK_FORMAT = {
+  pct1: (v: number) => `${v.toFixed(1)}%`,
+  pct0: (v: number) => `${v.toFixed(0)}%`,
+  num1: (v: number) => v.toFixed(1),
+};
+
+/** 右侧排名：数值与趋势线基线同源；没有数据的项显示「—」排在最后 */
+function dimensionRank(
+  dim: DimensionKey,
+  prefix: string,
+  format: keyof typeof RANK_FORMAT,
+  ascending = false,
+): { label: string; rows: GenericRankItem[] } {
+  const meta = DIMENSIONS[dim];
+  const bases = TREND_BASES[`${prefix}${meta.suffix}`];
+  const missing = ascending ? 99 : -1;
+  const rows: GenericRankItem[] = meta.items
+    .map((name) => {
+      const v = bases[name];
+      return {
+        name,
+        value: v === undefined ? "—" : RANK_FORMAT[format](v),
+        numericValue: v ?? missing,
+        color: meta.colors[name],
+      };
+    })
+    .sort((a, b) => (ascending ? a.numericValue - b.numericValue : b.numericValue - a.numericValue));
+  return { label: meta.label, rows };
+}
+
+function setTrendPoint(point: MultiTrendPoint, key: string, basesKey: string, i: number, k: number) {
+  const base = TREND_BASES[basesKey][key];
+  if (base === undefined) return;
+  point[key] = base === 0 ? 0 : Number((base + Math.sin(i * 0.9 + k * 1.7) * base * 0.08).toFixed(2));
+}
+
+/** 按竞品对比时的引用排名（演示）：Bewinch 取大数字，其余品牌按趋势里与 Bewinch 的比例折算 */
+const citationBrandShare: Record<string, number> = { Coway: 10.9, Bewinch: 7.7, Sterra: 6.0, Novita: 4.8 };
+const citationBrandRate: Record<string, number> = { Coway: 48, Bewinch: 35, Sterra: 27, Novita: 23 };
+
+function brandRankRows(values: Record<string, number>, decimals = 1): GenericRankItem[] {
+  return Object.entries(values)
+    .sort((a, b) => b[1] - a[1])
+    .map(([name, v]) => ({
+      name,
+      value: `${v.toFixed(decimals)}%`,
+      numericValue: v,
+      color: brandColors[name] ?? "hsl(var(--muted-foreground))",
+      isSelected: name === "Bewinch",
+    }));
+}
+
+/** 引用排名卡片的大数字：自有域名在热门引用域名里的实际名次 */
+function ownedDomainRank(pick: (row: (typeof citationDomainRows)[number]) => number) {
+  const sorted = [...citationDomainRows].sort((a, b) => pick(b) - pick(a));
+  const index = sorted.findIndex((row) => row.owned);
+  return index >= 0 ? `#${index + 1}` : "—";
+}
+
+function filterTrendByDate<T extends { date: string }>(items: T[], dateRange: GlobalFilterState["dateRange"]) {
   if (!dateRange.startDate || !dateRange.endDate) return items;
-  const start = new Date(`${dateRange.startDate}T00:00:00`);
-  const end = new Date(`${dateRange.endDate}T23:59:59`);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return items;
-  const days = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1);
-  return items.slice(-days);
+  // 趋势数据的日期是「MM/DD」，按结束日的年份补全（晚于结束日则算上一年）后逐条比对，单日只留一个点
+  const endYear = Number(dateRange.endDate.slice(0, 4));
+  return items.filter((item) => {
+    const monthDay = item.date.replace("/", "-");
+    let iso = `${endYear}-${monthDay}`;
+    if (iso > dateRange.endDate) iso = `${endYear - 1}-${monthDay}`;
+    return iso >= dateRange.startDate && iso <= dateRange.endDate;
+  });
 }
 
 function hexToRgba(hex: string, alpha: number) {
@@ -393,7 +476,9 @@ function CompareDimensionSelect({ value, onChange }: { value: CompareDimension; 
 function ChartPanel({
   title,
   value,
-  valueDelta,
+  delta,
+  deltaUnit = "%",
+  deltaLowerIsBetter = false,
   children,
   legend,
   onLegendToggle,
@@ -401,7 +486,10 @@ function ChartPanel({
 }: {
   title: string;
   value: string;
-  valueDelta?: string;
+  /** 较上一周期的变化 */
+  delta?: number;
+  deltaUnit?: string;
+  deltaLowerIsBetter?: boolean;
   children: React.ReactNode;
   legend: readonly ChartLegendItem[];
   onLegendToggle?: (label: string) => void;
@@ -418,7 +506,11 @@ function ChartPanel({
           </div>
           <p className="m-0 mt-1 text-2xl font-semibold tracking-tight text-foreground">
             {value}
-            {valueDelta ? <span className="ml-2 text-xs font-medium text-success">{valueDelta}</span> : null}
+            {delta !== undefined ? (
+              <span className="ml-2 text-sm">
+                <DeltaText delta={delta} lowerIsBetter={deltaLowerIsBetter} unit={deltaUnit} />
+              </span>
+            ) : null}
           </p>
         </div>
       </div>
@@ -466,6 +558,10 @@ type RankingTableProps = {
   title: string;
   value: string;
   valueLabel: string;
+  /** 环比：metric 用于生成演示值；已选品牌 / 自有域名那一行用 headlineDelta，和大数字保持一致 */
+  deltaMetric: string;
+  deltaUnit?: string;
+  headlineDelta?: number;
   dimensionLabel?: string;
   rows: GenericRankItem[];
   onExpand?: () => void;
@@ -478,6 +574,9 @@ function RankingTable({
   dimensionLabel = "品牌",
   rows,
   onExpand,
+  deltaMetric,
+  deltaUnit = "%",
+  headlineDelta,
 }: RankingTableProps) {
   return (
     <Card className="flex min-h-[320px] flex-col rounded-lg border border-border/70 bg-card p-0 shadow-none">
@@ -485,16 +584,17 @@ function RankingTable({
         <p className="m-0 text-xs font-medium text-muted-foreground">{title}</p>
         <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">{value}</p>
       </div>
-      <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_92px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
+      <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_80px_64px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
         <span>序号</span>
         <span>{dimensionLabel}</span>
         <span className="text-right">{valueLabel}</span>
+        <span className="text-right">环比</span>
       </div>
       <div className="flex-1 px-5">
         {rows.slice(0, 5).map((row, index) => {
           return (
             <div
-              className="grid grid-cols-[36px_minmax(0,1fr)_92px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0"
+              className="grid grid-cols-[36px_minmax(0,1fr)_80px_64px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0"
               key={row.name}
             >
               <span className="text-muted-foreground">{index + 1}.</span>
@@ -514,6 +614,17 @@ function RankingTable({
                 ) : null}
               </span>
               <span className="text-right font-semibold tabular-nums">{row.value}</span>
+              <span className="text-right">
+                <DeltaText
+                  delta={
+                    (row.isSelected || row.owned) && headlineDelta !== undefined
+                      ? headlineDelta
+                      : mockDelta(row.name, deltaMetric, row.numericValue, deltaUnit)
+                  }
+                  lowerIsBetter={deltaMetric === "position"}
+                  unit={deltaUnit}
+                />
+              </span>
             </div>
           );
         })}
@@ -755,7 +866,8 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   const [shareCompare, setShareCompare] = useState<CompareDimension>("overall");
   const [positionCompare, setPositionCompare] = useState<CompareDimension>("overall");
   const [mentionActiveLegend, setMentionActiveLegend] = useState<string[]>(["当前周期"]);
-  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(competitorBrands);
+  // 默认「按总体对比」，图例要和它匹配，否则一条线都不画
+  const [shareActiveLegend, setShareActiveLegend] = useState<string[]>(["当前周期"]);
   const [positionActiveLegend, setPositionActiveLegend] = useState<string[]>(["当前周期"]);
   const [expandModal, setExpandModal] = useState<null | "mention" | "share" | "position">(null);
 
@@ -782,36 +894,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         legendLabels: ["当前周期", "上一周期"],
       };
     }
-    if (mentionCompare === "topic") {
-      const topics = visibilityMatrixTopics;
-      const data = trendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        topics.forEach((t, ti) => {
-          point[t] = Math.max(20, Math.min(100, d.value - 5 - ti * 6 + Math.sin(i + ti) * 4));
-        });
-        return point;
-      });
-      return {
-        data,
-        series: topics.map((t) => ({ key: t, label: t, color: topicColors[t] ?? "#3366FF", area: false })),
-        legendLabels: topics,
-      };
-    }
-    if (mentionCompare === "platform") {
-      const platforms = visibilityMatrixPlatforms;
-      const data = trendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        platforms.forEach((p, pi) => {
-          point[p] = Math.max(20, Math.min(100, d.value - 4 - pi * 5 + Math.cos(i + pi) * 3));
-        });
-        return point;
-      });
-      return {
-        data,
-        series: platforms.map((p) => ({ key: p, label: p, color: platformColors[p] ?? "#3366FF", area: false })),
-        legendLabels: platforms,
-      };
-    }
+    if (isDimension(mentionCompare)) return dimensionChart(mentionCompare, "mention", trendData);
     // competitor
     return {
       data: mentionTrendMultiData,
@@ -836,36 +919,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         legendLabels: ["当前周期", "上一周期"],
       };
     }
-    if (shareCompare === "topic") {
-      const topics = visibilityMatrixTopics;
-      const data = shareTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        topics.forEach((t, ti) => {
-          point[t] = Math.max(0.5, d.value - 1.5 - ti * 1.2 + Math.sin(i * 0.7 + ti) * 0.6);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: topics.map((t) => ({ key: t, label: t, color: topicColors[t] ?? "#3366FF", area: false })),
-        legendLabels: topics,
-      };
-    }
-    if (shareCompare === "platform") {
-      const platforms = visibilityMatrixPlatforms;
-      const data = shareTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        platforms.forEach((p, pi) => {
-          point[p] = Math.max(0.5, d.value - 1.2 - pi * 0.8 + Math.cos(i * 0.6 + pi) * 0.5);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: platforms.map((p) => ({ key: p, label: p, color: platformColors[p] ?? "#3366FF", area: false })),
-        legendLabels: platforms,
-      };
-    }
+    if (isDimension(shareCompare)) return dimensionChart(shareCompare, "share", shareTrendData);
     // competitor
     return {
       data: shareTrendMultiData,
@@ -890,36 +944,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         legendLabels: ["当前周期", "上一周期"],
       };
     }
-    if (positionCompare === "topic") {
-      const topics = visibilityMatrixTopics;
-      const data = averageTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        topics.forEach((t, ti) => {
-          point[t] = Number((d.value + 0.3 + ti * 0.25 + Math.sin(i + ti) * 0.15).toFixed(2));
-        });
-        return point;
-      });
-      return {
-        data,
-        series: topics.map((t) => ({ key: t, label: t, color: topicColors[t] ?? "#3366FF", area: false })),
-        legendLabels: topics,
-      };
-    }
-    if (positionCompare === "platform") {
-      const platforms = visibilityMatrixPlatforms;
-      const data = averageTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        platforms.forEach((p, pi) => {
-          point[p] = Number((d.value + 0.2 + pi * 0.3 + Math.cos(i + pi) * 0.12).toFixed(2));
-        });
-        return point;
-      });
-      return {
-        data,
-        series: platforms.map((p) => ({ key: p, label: p, color: platformColors[p] ?? "#3366FF", area: false })),
-        legendLabels: platforms,
-      };
-    }
+    if (isDimension(positionCompare)) return dimensionChart(positionCompare, "position", averageTrendData);
     // competitor
     return {
       data: averageTrendMultiData,
@@ -932,22 +957,19 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   function handleMentionCompareChange(v: CompareDimension) {
     setMentionCompare(v);
     if (v === "overall") setMentionActiveLegend(["当前周期", "上一周期"]);
-    else if (v === "topic") setMentionActiveLegend(visibilityMatrixTopics);
-    else if (v === "platform") setMentionActiveLegend(visibilityMatrixPlatforms);
+    else if (isDimension(v)) setMentionActiveLegend(dimensionLabels(v));
     else setMentionActiveLegend(competitorBrands);
   }
   function handleShareCompareChange(v: CompareDimension) {
     setShareCompare(v);
     if (v === "overall") setShareActiveLegend(["当前周期", "上一周期"]);
-    else if (v === "topic") setShareActiveLegend(visibilityMatrixTopics);
-    else if (v === "platform") setShareActiveLegend(visibilityMatrixPlatforms);
+    else if (isDimension(v)) setShareActiveLegend(dimensionLabels(v));
     else setShareActiveLegend(competitorBrands);
   }
   function handlePositionCompareChange(v: CompareDimension) {
     setPositionCompare(v);
     if (v === "overall") setPositionActiveLegend(["当前周期", "上一周期"]);
-    else if (v === "topic") setPositionActiveLegend(visibilityMatrixTopics);
-    else if (v === "platform") setPositionActiveLegend(visibilityMatrixPlatforms);
+    else if (isDimension(v)) setPositionActiveLegend(dimensionLabels(v));
     else setPositionActiveLegend(competitorBrands);
   }
 
@@ -970,24 +992,16 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
   // 当前选中的品牌（用于排名"已选"标记）
   const selectedBrand = "Bewinch";
 
+  // 排名卡片的大数字：取选中品牌在各指标品牌排名中的实际名次，不写死
+  const brandRankLabel = (rows: BrandMetric[], pick: (r: BrandMetric) => number, ascending = false) => {
+    const sorted = [...rows].sort((a, b) => (ascending ? pick(a) - pick(b) : pick(b) - pick(a)));
+    const index = sorted.findIndex((r) => r.name === selectedBrand);
+    return index >= 0 ? `#${index + 1}` : "—";
+  };
+
   // 提及率排名数据根据 compare 维度动态生成
   const mentionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
-    if (mentionCompare === "topic") {
-      const rows: GenericRankItem[] = [
-        { name: "小户型净饮机", value: "20.0%", numericValue: 20, color: topicColors["小户型净饮机"] },
-        { name: "台式净饮机", value: "18.0%", numericValue: 18, color: topicColors["台式净饮机"] },
-      ];
-      return { label: "主题", rows };
-    }
-    if (mentionCompare === "platform") {
-      const rows: GenericRankItem[] = [
-        { name: "AIO", value: "50.0%", numericValue: 50, color: platformColors.AIO },
-        { name: "ChatGPT", value: "17.6%", numericValue: 17.6, color: platformColors.ChatGPT },
-        { name: "Gemini", value: "0.0%", numericValue: 0, color: platformColors.Gemini },
-        { name: "Perplexity", value: "0.0%", numericValue: 0, color: platformColors.Perplexity },
-      ];
-      return { label: "平台", rows };
-    }
+    if (isDimension(mentionCompare)) return dimensionRank(mentionCompare, "mention", "pct1");
     // overall 或 competitor：按竞品品牌
     const rows: GenericRankItem[] = visibilityRows.map((r) => ({
       name: r.name,
@@ -1001,22 +1015,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
   // 声量份额排名数据根据 compare 维度动态生成
   const shareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
-    if (shareCompare === "topic") {
-      const rows: GenericRankItem[] = [
-        { name: "小户型净饮机", value: "12.4%", numericValue: 12.4, color: topicColors["小户型净饮机"] },
-        { name: "台式净饮机", value: "9.8%", numericValue: 9.8, color: topicColors["台式净饮机"] },
-      ];
-      return { label: "主题", rows };
-    }
-    if (shareCompare === "platform") {
-      const rows: GenericRankItem[] = [
-        { name: "AIO", value: "14.4%", numericValue: 14.4, color: platformColors.AIO },
-        { name: "ChatGPT", value: "8.1%", numericValue: 8.1, color: platformColors.ChatGPT },
-        { name: "Gemini", value: "5.7%", numericValue: 5.7, color: platformColors.Gemini },
-        { name: "Perplexity", value: "0.6%", numericValue: 0.6, color: platformColors.Perplexity },
-      ];
-      return { label: "平台", rows };
-    }
+    if (isDimension(shareCompare)) return dimensionRank(shareCompare, "share", "pct1");
     const rows: GenericRankItem[] = shareRows.map((r) => ({
       name: r.name,
       value: `${r.sov}%`,
@@ -1029,22 +1028,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
   // 平均提及位置排名数据根据 compare 维度动态生成
   const positionRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
-    if (positionCompare === "topic") {
-      const rows: GenericRankItem[] = [
-        { name: "台式净饮机", value: "1.1", numericValue: 1.1, color: topicColors["台式净饮机"] },
-        { name: "小户型净饮机", value: "1.3", numericValue: 1.3, color: topicColors["小户型净饮机"] },
-      ];
-      return { label: "主题", rows };
-    }
-    if (positionCompare === "platform") {
-      const rows: GenericRankItem[] = [
-        { name: "AIO", value: "1.1", numericValue: 1.1, color: platformColors.AIO },
-        { name: "ChatGPT", value: "1.2", numericValue: 1.2, color: platformColors.ChatGPT },
-        { name: "Gemini", value: "—", numericValue: 99, color: platformColors.Gemini },
-        { name: "Perplexity", value: "—", numericValue: 99, color: platformColors.Perplexity },
-      ];
-      return { label: "平台", rows };
-    }
+    if (isDimension(positionCompare)) return dimensionRank(positionCompare, "position", "num1", true);
     const rows: GenericRankItem[] = rankingRows.map((r) => ({
       name: r.name,
       value: r.position.toFixed(1),
@@ -1064,6 +1048,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         tooltip="品牌在 AI 回答中被提及的频率。"
       >
         <ChartPanel
+          delta={2.1}
           legend={mentionLegend}
           onLegendToggle={(label) => setMentionActiveLegend((cur) => toggleLabel(cur, label))}
           title="提及率"
@@ -1079,11 +1064,13 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="mention"
+          headlineDelta={2.1}
           dimensionLabel={mentionRankData.label}
           onExpand={() => setExpandModal("mention")}
           rows={mentionRankData.rows}
           title="提及率排名"
-          value="#1"
+          value={brandRankLabel(visibilityRows, (r) => r.mentionRate)}
           valueLabel="提及率"
         />
       </AnalysisBlock>
@@ -1095,6 +1082,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         tooltip="品牌在 AI 回答中的提及量相对竞品的占比。"
       >
         <ChartPanel
+          delta={2.4}
           legend={shareLegend}
           onLegendToggle={(label) => setShareActiveLegend((cur) => toggleLabel(cur, label))}
           title="声量份额"
@@ -1110,11 +1098,13 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="share"
+          headlineDelta={2.4}
           dimensionLabel={shareRankData.label}
           onExpand={() => setExpandModal("share")}
           rows={shareRankData.rows}
           title="声量份额排名"
-          value="#1"
+          value={brandRankLabel(shareRows, (r) => r.sov)}
           valueLabel="声量份额"
         />
       </AnalysisBlock>
@@ -1126,6 +1116,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
         tooltip="品牌在 AI 回答中的平均出现位置，数值越小越好。"
       >
         <ChartPanel
+          delta={-0.2}
+          deltaLowerIsBetter
+          deltaUnit=""
           legend={positionLegend}
           onLegendToggle={(label) => setPositionActiveLegend((cur) => toggleLabel(cur, label))}
           title="平均提及位置"
@@ -1143,11 +1136,14 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="position"
+          headlineDelta={-0.2}
+          deltaUnit=""
           dimensionLabel={positionRankData.label}
           onExpand={() => setExpandModal("position")}
           rows={positionRankData.rows}
           title="平均提及位置排名"
-          value="#5"
+          value={brandRankLabel(rankingRows, (r) => r.position, true)}
           valueLabel="平均提及位置"
         />
       </AnalysisBlock>
@@ -1156,7 +1152,18 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
       <MentionRateTrends />
 
       {/* 提及率矩阵 */}
-      <MentionRateMatrix />
+      <DimensionMatrix
+        colDims={["brand", "platform", "topic", "tag", "region", "persona"]}
+        defaultCol="platform"
+        defaultRow="topic"
+        metric="mention"
+        rowDims={["brand", "platform", "topic", "tag", "region", "persona"]}
+        title="提及率矩阵"
+        valueOptions={[
+          { value: "value", label: "提及率" },
+          { value: "rank", label: "提及率排名" },
+        ]}
+      />
 
       {/* 主题优先级 */}
       <TopicPrioritization />
@@ -1164,6 +1171,8 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
       {/* 排名弹窗 */}
       {expandModal === "mention" ? (
         <GenericRankingModal
+          deltaMetric="mention"
+          headlineDelta={2.1}
           dimensionLabel={mentionRankData.label}
           onClose={() => setExpandModal(null)}
           rows={mentionRankData.rows}
@@ -1173,6 +1182,8 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
       ) : null}
       {expandModal === "share" ? (
         <GenericRankingModal
+          deltaMetric="share"
+          headlineDelta={2.4}
           dimensionLabel={shareRankData.label}
           onClose={() => setExpandModal(null)}
           rows={shareRankData.rows}
@@ -1182,6 +1193,9 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
       ) : null}
       {expandModal === "position" ? (
         <GenericRankingModal
+          deltaMetric="position"
+          headlineDelta={-0.2}
+          deltaUnit=""
           dimensionLabel={positionRankData.label}
           onClose={() => setExpandModal(null)}
           rows={positionRankData.rows}
@@ -1199,12 +1213,18 @@ function GenericRankingModal({
   dimensionLabel,
   valueLabel,
   onClose,
+  deltaMetric,
+  deltaUnit = "%",
+  headlineDelta,
 }: {
   rows: GenericRankItem[];
   title: string;
   dimensionLabel: string;
   valueLabel: string;
   onClose: () => void;
+  deltaMetric: string;
+  deltaUnit?: string;
+  headlineDelta?: number;
 }) {
   return (
     <PagedModal
@@ -1241,6 +1261,22 @@ function GenericRankingModal({
           label: valueLabel,
           align: "right",
           render: (row) => <span className="font-semibold tabular-nums">{row.value}</span>,
+        },
+        {
+          key: "delta",
+          label: "环比",
+          align: "right",
+          render: (row) => (
+            <DeltaText
+              delta={
+                (row.isSelected || row.owned) && headlineDelta !== undefined
+                  ? headlineDelta
+                  : mockDelta(row.name, deltaMetric, row.numericValue, deltaUnit)
+              }
+              lowerIsBetter={deltaMetric === "position"}
+              unit={deltaUnit}
+            />
+          ),
         },
       ]}
       onClose={onClose}
@@ -1304,7 +1340,7 @@ function MentionRateTrends() {
         <div className="grid divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           {/* Biggest Spikes */}
           <div className="p-5">
-            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大上升 (Biggest Spikes)</h3>
+            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大上升</h3>
             <div className="mt-4 divide-y divide-border/40">
               {spikeTopics.map((item) => (
                 <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
@@ -1323,7 +1359,7 @@ function MentionRateTrends() {
 
           {/* Biggest Drops */}
           <div className="p-5">
-            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大下降 (Biggest Drops)</h3>
+            <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大下降</h3>
             <div className="mt-4 divide-y divide-border/40">
               {dropTopics.map((item) => (
                 <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
@@ -1339,70 +1375,6 @@ function MentionRateTrends() {
               ))}
             </div>
           </div>
-        </div>
-      </Card>
-    </section>
-  );
-}
-
-// ── 提及率矩阵（主题 × 平台热力图） ──
-
-function MentionRateMatrix() {
-  const option = useMemo(() => {
-    const data: [number, number, number][] = [];
-    visibilityMatrixData.forEach((row, r) => {
-      row.forEach((value, c) => {
-        data.push([c, r, value]);
-      });
-    });
-    return {
-      grid: { left: 8, right: 24, top: 8, bottom: 40, containLabel: true },
-      tooltip: {
-        position: "top" as const,
-        formatter: (p: any) => `${visibilityMatrixTopics[p.value[1]]} · ${visibilityMatrixPlatforms[p.value[0]]}<br/>提及率：${p.value[2]}%`,
-      },
-      xAxis: {
-        type: "category" as const,
-        data: visibilityMatrixPlatforms,
-        splitArea: { show: true },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { fontSize: 11, color: "#6B7280" },
-      },
-      yAxis: {
-        type: "category" as const,
-        data: visibilityMatrixTopics,
-        splitArea: { show: true },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { fontSize: 11, color: "#6B7280" },
-      },
-      visualMap: {
-        show: false,
-        min: 0,
-        max: 100,
-        inRange: {
-          color: ["#F3F4F6", "#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8"],
-        },
-      },
-      series: [
-        {
-          type: "heatmap" as const,
-          data,
-          label: { show: true, fontSize: 10, color: "#111827", formatter: (p: any) => `${p.value[2]}%` },
-          itemStyle: { borderColor: "#fff", borderWidth: 2 },
-          emphasis: { itemStyle: { shadowBlur: 8, shadowColor: "rgba(0,0,0,0.2)" } },
-        },
-      ],
-    };
-  }, []);
-
-  return (
-    <section className="grid gap-3">
-      <SectionIntro description="按主题 × 平台展示品牌提及率，颜色越深表示可见度越高。" title="提及率矩阵" />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="px-5 py-4">
-          <BaseEChart height={260} option={option} />
         </div>
       </Card>
     </section>
@@ -1501,6 +1473,8 @@ function TopicPrioritization() {
         {
           type: "scatter" as const,
           symbolSize: 8,
+          labelLayout: { moveOverlap: "shiftY" as const, hideOverlap: true },
+          labelLine: { show: true, lineStyle: { color: "#CBD5E1" } },
           data: prioritizationTopics.map((t) => ({
             value: [t.visibility, t.citationShare],
             itemStyle: { color: quadrantConfig[t.quadrant].color },
@@ -1698,15 +1672,13 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
   function handleShareCompareChange(v: CompareDimension) {
     setShareCompare(v);
     if (v === "overall") setShareActiveLegend(["当前周期", "上一周期"]);
-    else if (v === "topic") setShareActiveLegend(visibilityMatrixTopics);
-    else if (v === "platform") setShareActiveLegend(visibilityMatrixPlatforms);
+    else if (isDimension(v)) setShareActiveLegend(dimensionLabels(v));
     else setShareActiveLegend(["Bewinch", "Coway", "Novita", "Sterra"]);
   }
   function handleRateCompareChange(v: CompareDimension) {
     setRateCompare(v);
     if (v === "overall") setRateActiveLegend(["当前周期", "上一周期"]);
-    else if (v === "topic") setRateActiveLegend(visibilityMatrixTopics);
-    else if (v === "platform") setRateActiveLegend(visibilityMatrixPlatforms);
+    else if (isDimension(v)) setRateActiveLegend(dimensionLabels(v));
     else setRateActiveLegend(["Bewinch", "Coway", "Novita", "Sterra"]);
   }
 
@@ -1722,32 +1694,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         ],
       };
     }
-    if (shareCompare === "topic") {
-      const data = shareTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        visibilityMatrixTopics.forEach((t, ti) => {
-          point[t] = Math.max(0.5, ((d as any).Bewinch as number) - 1.2 - ti * 0.6 + Math.sin(i + ti) * 0.4);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: visibilityMatrixTopics.map((t) => ({ key: t, label: t, color: topicColors[t] ?? "#3366FF", area: false })),
-      };
-    }
-    if (shareCompare === "platform") {
-      const data = shareTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        visibilityMatrixPlatforms.forEach((p, pi) => {
-          point[p] = Math.max(0.5, ((d as any).Bewinch as number) - 0.8 - pi * 0.5 + Math.cos(i + pi) * 0.3);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: visibilityMatrixPlatforms.map((p) => ({ key: p, label: p, color: platformColors[p] ?? "#3366FF", area: false })),
-      };
-    }
+    if (isDimension(shareCompare)) return dimensionChart(shareCompare, "citationShare", shareTrendData);
     return {
       data: shareTrendData,
       series: [
@@ -1771,32 +1718,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         ],
       };
     }
-    if (rateCompare === "topic") {
-      const data = rateTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        visibilityMatrixTopics.forEach((t, ti) => {
-          point[t] = Math.max(2, ((d as any).Bewinch as number) - 4 - ti * 3 + Math.sin(i + ti) * 1.2);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: visibilityMatrixTopics.map((t) => ({ key: t, label: t, color: topicColors[t] ?? "#3366FF", area: false })),
-      };
-    }
-    if (rateCompare === "platform") {
-      const data = rateTrendData.map((d, i) => {
-        const point: MultiTrendPoint = { date: d.date };
-        visibilityMatrixPlatforms.forEach((p, pi) => {
-          point[p] = Math.max(2, ((d as any).Bewinch as number) - 3 - pi * 2 + Math.cos(i + pi) * 1);
-        });
-        return point;
-      });
-      return {
-        data,
-        series: visibilityMatrixPlatforms.map((p) => ({ key: p, label: p, color: platformColors[p] ?? "#3366FF", area: false })),
-      };
-    }
+    if (isDimension(rateCompare)) return dimensionChart(rateCompare, "citationRate", rateTrendData);
     return {
       data: rateTrendData,
       series: [
@@ -1821,23 +1743,9 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
   // 引用份额排名根据 shareCompare 切换
   const citationShareRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
-    if (shareCompare === "topic") {
-      const rows: GenericRankItem[] = [
-        { name: "小户型净饮机", value: "7.4%", numericValue: 7.4, color: topicColors["小户型净饮机"] },
-        { name: "台式净饮机", value: "6.1%", numericValue: 6.1, color: topicColors["台式净饮机"] },
-      ];
-      return { label: "主题", rows };
-    }
-    if (shareCompare === "platform") {
-      const rows: GenericRankItem[] = [
-        { name: "AIO", value: "14.4%", numericValue: 14.4, color: platformColors.AIO },
-        { name: "ChatGPT", value: "8.1%", numericValue: 8.1, color: platformColors.ChatGPT },
-        { name: "Gemini", value: "5.7%", numericValue: 5.7, color: platformColors.Gemini },
-        { name: "Perplexity", value: "0.6%", numericValue: 0.6, color: platformColors.Perplexity },
-      ];
-      return { label: "平台", rows };
-    }
-    // 竞品/总体
+    if (isDimension(shareCompare)) return dimensionRank(shareCompare, "citationShare", "pct1");
+    if (shareCompare === "competitor") return { label: "品牌", rows: brandRankRows(citationBrandShare) };
+    // 总体：按域名
     const rows: GenericRankItem[] = citationDomainRows.map((d) => ({
       name: d.domain,
       value: `${d.share.toFixed(1)}%`,
@@ -1850,23 +1758,9 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
   // 引用率排名根据 rateCompare 切换
   const citationRateRankData = useMemo((): { label: string; rows: GenericRankItem[] } => {
-    if (rateCompare === "topic") {
-      const rows: GenericRankItem[] = [
-        { name: "小户型净饮机", value: "42%", numericValue: 42, color: topicColors["小户型净饮机"] },
-        { name: "台式净饮机", value: "35%", numericValue: 35, color: topicColors["台式净饮机"] },
-      ];
-      return { label: "主题", rows };
-    }
-    if (rateCompare === "platform") {
-      const rows: GenericRankItem[] = [
-        { name: "AIO", value: "50%", numericValue: 50, color: platformColors.AIO },
-        { name: "ChatGPT", value: "38%", numericValue: 38, color: platformColors.ChatGPT },
-        { name: "Gemini", value: "26%", numericValue: 26, color: platformColors.Gemini },
-        { name: "Perplexity", value: "6%", numericValue: 6, color: platformColors.Perplexity },
-      ];
-      return { label: "平台", rows };
-    }
-    // 竞品/总体
+    if (isDimension(rateCompare)) return dimensionRank(rateCompare, "citationRate", "pct0");
+    if (rateCompare === "competitor") return { label: "品牌", rows: brandRankRows(citationBrandRate, 0) };
+    // 总体：按域名
     const sorted = [...citationDomainRows].sort((a, b) => b.rate - a.rate);
     const rows: GenericRankItem[] = sorted.map((d) => ({
       name: d.domain,
@@ -1890,6 +1784,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         tooltip="域名/URL 在 AI 回答中实际被引用的次数占比（多次引用会重复计入）。"
       >
         <ChartPanel
+          delta={0.6}
           legend={shareLegend}
           onLegendToggle={(label) => setShareActiveLegend((cur) => toggleLabel(cur, label))}
           title="引用份额"
@@ -1905,11 +1800,17 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="citationShare"
+          headlineDelta={0.6}
           dimensionLabel={citationShareRankData.label}
           onExpand={() => setCitationShareModal(true)}
           rows={citationShareRankData.rows}
           title="引用份额排名"
-          value="#1"
+          value={
+            shareCompare === "competitor"
+              ? `#${brandRankRows(citationBrandShare).findIndex((r) => r.isSelected) + 1}`
+              : ownedDomainRank((d) => d.share)
+          }
           valueLabel="引用份额"
         />
       </AnalysisBlock>
@@ -1921,6 +1822,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
         tooltip="域名/URL 在去重回答中的覆盖比例（同一回答多次引用只算一次）。"
       >
         <ChartPanel
+          delta={-1.2}
           legend={rateLegend}
           onLegendToggle={(label) => setRateActiveLegend((cur) => toggleLabel(cur, label))}
           title="引用率"
@@ -1936,36 +1838,49 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="citationRate"
+          headlineDelta={-1.2}
           dimensionLabel={citationRateRankData.label}
           onExpand={() => setCitationRateModal(true)}
           rows={citationRateRankData.rows}
           title="引用率排名"
-          value="#1"
+          value={
+            rateCompare === "competitor"
+              ? `#${brandRankRows(citationBrandRate, 0).findIndex((r) => r.isSelected) + 1}`
+              : ownedDomainRank((d) => d.rate)
+          }
           valueLabel="引用率"
         />
       </AnalysisBlock>
 
-      {/* 热门引用域名 */}
-      <PopularCitationDomains />
-
       {/* 引用分类 */}
       <CitationCategoryBlock />
 
-      {/* 热门引用页面 */}
-      <PopularCitationPages />
-
-      {/* 关注页面 */}
-      <WatchedPages />
+      {/* 所有引用：域名 / 页面 / 关注列表 */}
+      <AllCitations />
 
       {/* 引用衰减 */}
       <CitationDecay />
 
       {/* 引用份额矩阵 */}
-      <CitationShareMatrix />
+      <DimensionMatrix
+        colDims={["website", "platform", "topic", "tag", "region", "persona"]}
+        defaultCol="website"
+        defaultRow="topic"
+        metric="citation"
+        rowDims={["platform", "topic", "tag", "region", "persona", "website"]}
+        title="引用份额矩阵"
+        valueOptions={[
+          { value: "value", label: "引用份额" },
+          { value: "rank", label: "引用份额排名" },
+        ]}
+      />
 
       {/* 弹窗 */}
       {citationShareModal ? (
         <GenericRankingModal
+          deltaMetric="citationShare"
+          headlineDelta={0.6}
           dimensionLabel={citationShareRankData.label}
           onClose={() => setCitationShareModal(false)}
           rows={citationShareRankData.rows}
@@ -1975,6 +1890,8 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       ) : null}
       {citationRateModal ? (
         <GenericRankingModal
+          deltaMetric="citationRate"
+          headlineDelta={-1.2}
           dimensionLabel={citationRateRankData.label}
           onClose={() => setCitationRateModal(false)}
           rows={citationRateRankData.rows}
@@ -1988,7 +1905,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
 // ── 热门引用域名（含子域名展开 + 搜索） ──
 
-function PopularCitationDomains() {
+function PopularCitationDomains({ tabs }: { tabs?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedModal, setExpandedModal] = useState(false);
@@ -2006,27 +1923,31 @@ function PopularCitationDomains() {
 
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        description="按可注册主域名聚合，含二级域名的可点击展开。"
-        right={<SearchInput onChange={setQuery} placeholder="搜索域名" value={query} />}
-        title="热门引用域名"
-      />
+      {tabs ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {tabs}
+          <SearchInput onChange={setQuery} placeholder="搜索域名" value={query} />
+        </div>
+      ) : (
+        <SectionIntro right={<SearchInput onChange={setQuery} placeholder="搜索域名" value={query} />} title="热门引用域名" />
+      )}
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="scrollbar-none overflow-x-auto">
           <div className="min-w-[920px]">
-            <div className="grid grid-cols-[56px_minmax(280px,1fr)_120px_96px_96px] border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+            <div className="grid grid-cols-[56px_minmax(280px,1fr)_120px_140px_140px_120px] border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
               <span>排名</span>
               <span>域名</span>
               <span>类别</span>
               <span className="text-right">引用份额</span>
               <span className="text-right">引用率</span>
+              <span className="pl-6">标签</span>
             </div>
             {filtered.map((row) => {
               const isExpanded = expandedRows.has(row.domain);
               return (
                 <div key={row.domain}>
-                  <div className="grid grid-cols-[56px_minmax(280px,1fr)_120px_96px_96px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0">
-                    <span className="text-muted-foreground">{row.rank}.</span>
+                  <div className="grid grid-cols-[56px_minmax(280px,1fr)_120px_140px_140px_120px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0">
+                    <span className="font-medium tabular-nums text-muted-foreground">#{row.rank}</span>
                     <span className="flex min-w-0 items-center gap-2">
                       {row.subdomains ? (
                         <button
@@ -2042,16 +1963,34 @@ function PopularCitationDomains() {
                       )}
                       <DomainIcon color={row.color} label={row.domain} />
                       <span className="truncate font-medium">{row.domain}</span>
+                      {row.subdomains ? (
+                        <span className="shrink-0 text-[11px] text-muted-foreground">{row.subdomains.length} 个子域名</span>
+                      ) : null}
                       {row.owned ? <OwnedBadge /> : null}
                     </span>
                     <span><KindBadge kind={row.kind} /></span>
-                    <span className="text-right font-medium tabular-nums">{row.share.toFixed(1)}%</span>
-                    <span className="text-right font-medium tabular-nums">{row.rate}%</span>
+                    <span className="flex items-center justify-end gap-2 tabular-nums">
+                      <span className="font-medium">{row.share.toFixed(1)}%</span>
+                      <DeltaText delta={mockDelta(row.domain, "domainShare", row.share, "%")} />
+                    </span>
+                    <span className="flex items-center justify-end gap-2 tabular-nums">
+                      <span className="font-medium">{row.rate}%</span>
+                      <DeltaText delta={mockDelta(row.domain, "domainRate", row.rate, "%")} />
+                    </span>
+                    <span className="flex flex-wrap gap-1 pl-6">
+                      {(citationDomainTags[row.domain] ?? []).length > 0
+                        ? citationDomainTags[row.domain].map((tag) => (
+                            <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-foreground" key={tag}>
+                              {tag}
+                            </span>
+                          ))
+                        : <span className="text-muted-foreground">—</span>}
+                    </span>
                   </div>
                   {isExpanded && row.subdomains
                     ? row.subdomains.map((sub) => (
                         <div
-                          className="grid grid-cols-[56px_minmax(280px,1fr)_120px_96px_96px] items-center border-b border-border/40 bg-muted/20 px-5 py-2.5 text-xs last:border-b-0"
+                          className="grid grid-cols-[56px_minmax(280px,1fr)_120px_140px_140px_120px] items-center border-b border-border/40 bg-muted/20 px-5 py-2.5 text-xs last:border-b-0"
                           key={sub.host}
                         >
                           <span />
@@ -2062,6 +2001,7 @@ function PopularCitationDomains() {
                           <span />
                           <span className="text-right tabular-nums text-muted-foreground">{sub.share.toFixed(1)}%</span>
                           <span className="text-right tabular-nums text-muted-foreground">{sub.rate}%</span>
+                          <span />
                         </div>
                       ))
                     : null}
@@ -2106,7 +2046,7 @@ function PopularCitationDomains() {
 
 // ── 热门引用页面 ──
 
-function PopularCitationPages() {
+function PopularCitationPages({ tabs }: { tabs?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [expandedModal, setExpandedModal] = useState(false);
 
@@ -2114,11 +2054,14 @@ function PopularCitationPages() {
 
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        description="按规范化 URL 统计，页面提及情况基于最近一次正文检查。"
-        right={<SearchInput onChange={setQuery} placeholder="搜索页面" value={query} />}
-        title="热门引用页面"
-      />
+      {tabs ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {tabs}
+          <SearchInput onChange={setQuery} placeholder="搜索页面" value={query} />
+        </div>
+      ) : (
+        <SectionIntro right={<SearchInput onChange={setQuery} placeholder="搜索页面" value={query} />} title="热门引用页面" />
+      )}
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="scrollbar-none overflow-x-auto">
           <div className="min-w-[1120px]">
@@ -2197,7 +2140,7 @@ function PopularCitationPages() {
 
 // ── 关注页面 ──
 
-function WatchedPages() {
+function WatchedPages({ tabs }: { tabs?: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [pages, setPages] = useState<WatchedPage[]>(watchedPagesSeed);
   const [newUrl, setNewUrl] = useState("");
@@ -2216,11 +2159,14 @@ function WatchedPages() {
 
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        description="持续跟踪已发布或计划发布的页面，关注它何时开始被 AI 回答引用。"
-        right={<SearchInput onChange={setQuery} placeholder="搜索 URL" value={query} />}
-        title="关注页面"
-      />
+      {tabs ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {tabs}
+          <SearchInput onChange={setQuery} placeholder="搜索 URL" value={query} />
+        </div>
+      ) : (
+        <SectionIntro right={<SearchInput onChange={setQuery} placeholder="搜索 URL" value={query} />} title="关注页面" />
+      )}
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="border-b border-border/60 px-5 py-3">
           <div className="flex items-center gap-2">
@@ -2276,70 +2222,109 @@ function WatchedPages() {
 
 function CitationDecay() {
   const [view, setView] = useState<"domain" | "page">("domain");
-  const rows = citationDecayRows.filter((r) => r.type === view);
-  const avgRise = rows.length > 0 ? (rows.reduce((s, r) => s + r.riseDays, 0) / rows.length).toFixed(1) : "0";
-  const avgHalfLife = rows.length > 0 ? (rows.reduce((s, r) => s + r.halfLifeDays, 0) / rows.length).toFixed(1) : "0";
+  const [query, setQuery] = useState("");
+  const rows = citationDecayRows.filter((r) => r.type === view && r.source.toLowerCase().includes(query.toLowerCase()));
+  const all = citationDecayRows.filter((r) => r.type === view);
+  const avgRise = all.length > 0 ? Math.round(all.reduce((s, r) => s + r.riseDays, 0) / all.length) : 0;
+  const avgHalfLife = all.length > 0 ? Math.round(all.reduce((s, r) => s + r.halfLifeDays, 0) / all.length) : 0;
+  const cols = "grid-cols-[minmax(240px,1fr)_150px_110px_90px_90px_110px_100px_110px]";
 
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        description="追踪引用源的生命周期：从首次被引用到达峰的上升周期，以及从峰值衰减到一半的半衰期。"
-        right={
-          <div className="inline-flex rounded-md border border-border bg-card p-0.5">
-            {(["domain", "page"] as const).map((v) => (
-              <button
-                className={cn(
-                  "h-7 rounded px-3 text-xs font-medium transition-colors",
-                  view === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-                key={v}
-                onClick={() => setView(v)}
-                type="button"
-              >
-                {v === "domain" ? "域名" : "页面"}
-              </button>
-            ))}
-          </div>
-        }
-        title="引用衰减"
-      />
+      <SectionIntro title="引用衰减" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SegmentPills onChange={setView} options={[{ value: "domain", label: "域名" }, { value: "page", label: "页面" }]} value={view} />
+        <SearchInput onChange={setQuery} placeholder={view === "domain" ? "搜索域名" : "搜索页面"} value={query} />
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
           <p className="m-0 text-xs font-medium text-muted-foreground">平均上升周期</p>
           <p className="m-0 mt-2 text-2xl font-semibold tracking-tight">{avgRise} 天</p>
-          <p className="m-0 mt-1 text-xs text-muted-foreground">从首次被引用到达到引用峰值</p>
         </Card>
         <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
           <p className="m-0 text-xs font-medium text-muted-foreground">平均半衰期</p>
           <p className="m-0 mt-2 text-2xl font-semibold tracking-tight">{avgHalfLife} 天</p>
-          <p className="m-0 mt-1 text-xs text-muted-foreground">从引用峰值衰减到一半</p>
         </Card>
       </div>
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="scrollbar-none overflow-x-auto">
-          <div className="min-w-[920px]">
-            <div className="grid grid-cols-[minmax(280px,1fr)_120px_120px_140px_120px] border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+          <div className="min-w-[1040px]">
+            <div className={cn("grid border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground", cols)}>
               <span>{view === "domain" ? "域名" : "页面"}</span>
-              <span className="text-right">上升周期</span>
-              <span className="text-right">半衰期</span>
-              <span>引用趋势</span>
-              <span className="text-right">最近活跃</span>
+              <span>份额趋势</span>
+              <span>首次被引用</span>
+              <span className="text-right">上升（天）</span>
+              <span className="text-right">峰值份额</span>
+              <span className="text-right">峰值日期</span>
+              <span className="text-right">半衰期（天）</span>
+              <span className="text-right">最后被引用</span>
             </div>
             {rows.map((row) => (
-              <div
-                className="grid grid-cols-[minmax(280px,1fr)_120px_120px_140px_120px] items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0"
-                key={row.source}
-              >
-                <span className="truncate font-medium">{row.source}</span>
-                <span className="text-right tabular-nums">{row.riseDays} 天</span>
-                <span className="text-right tabular-nums">{row.halfLifeDays} 天</span>
+              <div className={cn("grid items-center border-b border-border/50 px-5 py-3 text-xs last:border-b-0", cols)} key={row.source}>
+                <span className="truncate pr-4 font-medium">{row.source}</span>
                 <Sparkline data={row.sparkline} />
-                <span className="text-right text-muted-foreground">{row.lastActive}</span>
+                <span className="tabular-nums text-muted-foreground">{row.firstCited}</span>
+                <span className="text-right tabular-nums">{row.riseDays}</span>
+                <span className="text-right tabular-nums">{row.peakShare.toFixed(1)}%</span>
+                <span className="text-right tabular-nums text-muted-foreground">{row.peakDate}</span>
+                <span className="text-right tabular-nums">{row.halfLifeDays}</span>
+                <span className="text-right tabular-nums text-muted-foreground">{row.lastCited}</span>
               </div>
             ))}
           </div>
         </div>
       </Card>
+    </section>
+  );
+}
+
+/** 小号分段切换（域名 / 页面 / 关注列表） */
+function SegmentPills<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="inline-flex rounded-md border border-border bg-card p-0.5">
+      {options.map((opt) => (
+        <button
+          className={cn(
+            "h-7 rounded px-3 text-xs font-medium transition-colors",
+            value === opt.value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+          )}
+          key={opt.value}
+          onClick={() => onChange(opt.value)}
+          type="button"
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 所有引用：域名 / 页面 / 关注列表 三个视图共用一个区块 */
+function AllCitations() {
+  const [tab, setTab] = useState<"domain" | "page" | "watch">("domain");
+  const tabs = (
+    <SegmentPills
+      onChange={setTab}
+      options={[
+        { value: "domain", label: "域名" },
+        { value: "page", label: "页面" },
+        { value: "watch", label: "关注列表" },
+      ]}
+      value={tab}
+    />
+  );
+  return (
+    <section className="grid gap-3">
+      <SectionIntro title="所有引用" />
+      {tab === "domain" ? <PopularCitationDomains tabs={tabs} /> : tab === "page" ? <PopularCitationPages tabs={tabs} /> : <WatchedPages tabs={tabs} />}
     </section>
   );
 }
@@ -2380,99 +2365,10 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
   return <BaseEChart height={28} option={option} />;
 }
 
-// ── 引用份额矩阵 ──
-
-function CitationShareMatrix() {
-  const [rowDim, setRowDim] = useState<MatrixDimension>("topic");
-  const [colDim] = useState<"competitor">("competitor");
-
-  const rows = matrixRowOptions[rowDim];
-  const cols = matrixColOptions[rowDim];
-  const matrixData = citationShareMatrixData[rowDim];
-
-  const option = useMemo(() => {
-    const data: [number, number, number][] = [];
-    matrixData.forEach((row, r) => {
-      row.forEach((value, c) => {
-        data.push([c, r, value]);
-      });
-    });
-    const max = Math.max(...matrixData.flat());
-    return {
-      grid: { left: 8, right: 24, top: 8, bottom: 40, containLabel: true },
-      tooltip: {
-        position: "top" as const,
-        formatter: (p: any) => `${rows[p.value[1]]} · ${cols[p.value[0]]}<br/>引用份额：${p.value[2]}%`,
-      },
-      xAxis: {
-        type: "category" as const,
-        data: cols,
-        splitArea: { show: true },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { fontSize: 11, color: "#6B7280" },
-      },
-      yAxis: {
-        type: "category" as const,
-        data: rows,
-        splitArea: { show: true },
-        axisLine: { show: false },
-        axisTick: { show: false },
-        axisLabel: { fontSize: 11, color: "#6B7280" },
-      },
-      visualMap: {
-        show: false,
-        min: 0,
-        max,
-        inRange: {
-          color: ["#F3F4F6", "#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8"],
-        },
-      },
-      series: [
-        {
-          type: "heatmap" as const,
-          data,
-          label: { show: true, fontSize: 10, color: "#111827", formatter: (p: any) => `${p.value[2]}%` },
-          itemStyle: { borderColor: "#fff", borderWidth: 2 },
-        },
-      ],
-    };
-  }, [matrixData, rows, cols]);
-
-  return (
-    <section className="grid gap-3">
-      <SectionIntro
-        description="按行维度展示各竞品的引用份额分布，颜色越深表示该竞品在此维度上占据越多引用。"
-        right={
-          <div className="inline-flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground">行：</span>
-            <label className="relative inline-flex items-center">
-              <select
-                className="h-8 appearance-none rounded-md border border-border bg-card pl-3 pr-7 text-xs font-medium outline-none transition-colors hover:border-primary/50 focus:border-primary/60"
-                onChange={(e) => setRowDim(e.target.value as MatrixDimension)}
-                value={rowDim}
-              >
-                <option value="topic">主题</option>
-                <option value="platform">平台</option>
-                <option value="region">地区</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 text-muted-foreground" size={12} />
-            </label>
-            <span className="ml-3 text-muted-foreground">列：竞品</span>
-          </div>
-        }
-        title="引用份额矩阵"
-      />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="px-5 py-4">
-          <BaseEChart height={280} option={option} />
-        </div>
-      </Card>
-    </section>
-  );
-}
-
 // ── 情感 Tab ──
+
+/** 情感矩阵开关：暂时隐藏，恢复时改为 true */
+const SHOW_SENTIMENT_MATRIX = false;
 
 type SentimentExpr = { label: string; count: number };
 
@@ -2497,7 +2393,7 @@ function SentimentExprBlock() {
   return (
     <section className="grid gap-3">
       <SectionIntro
-        title="正负向表达 Top5"
+        title="正负向表达"
         tooltip="品牌被评价时最常出现的正向与负向观点标签及其出现次数，来自句子级情感判读的归纳。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
@@ -2550,7 +2446,7 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
         title="正向情感占比"
         tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
       >
-        <ChartPanel legend={legend} title="正向情感占比" value="64%">
+        <ChartPanel delta={4.1} legend={legend} title="正向情感占比" value="64%">
           <MultiLineTrendChart
             data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 3 - i * 0.2 }))}
             height={220}
@@ -2564,434 +2460,30 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
           />
         </ChartPanel>
         <RankingTable
+          deltaMetric="sentiment"
+          headlineDelta={4.1}
           dimensionLabel="品牌"
           rows={sentimentRankRows}
-          title="情感得分排名"
-          value="#1"
+          title="正向情感占比排名"
+          value={`#${[...sentimentRows].sort((a, b) => b.sentiment - a.sentiment).findIndex((r) => r.name === "Bewinch") + 1}`}
           valueLabel="正向情感占比"
         />
       </AnalysisBlock>
       <SentimentExprBlock />
+      {/* 情感矩阵暂时隐藏；恢复时把下方开关改为 true */}
+      {SHOW_SENTIMENT_MATRIX && (
+        <DimensionMatrix
+          colDims={["brand", "platform", "topic", "tag", "region", "persona"]}
+          defaultCol="brand"
+          defaultRow="theme"
+          metric="sentiment"
+          rowDims={["platform", "theme", "topic", "tag", "region", "persona"]}
+          title="情感矩阵"
+        />
+      )}
     </>
   );
 }
-
-// ── 所有聊天 ──
-
-function SourcePills({ sources }: { sources: string[] }) {
-  return (
-    <div className="flex flex-wrap items-center gap-1">
-      {sources.map((s) => (
-        <span className="inline-flex rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground" key={s}>
-          {s}
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function ChatRecordDetailDrawer({ chat, onClose }: { chat: ChatRecord; onClose: () => void }) {
-  const sortedBrands = useMemo(() => [...chat.brands].sort((a, b) => a.rank - b.rank), [chat.brands]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={onClose}>
-      <aside
-        className="h-full w-full max-w-3xl overflow-y-auto border-l border-border bg-card shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* 回答正文的 HTML 来自售前报告，含 .product-card / .answer-table / .cite-pill 等类。
-            本项目没有这些类的全局样式，这里给抽屉作用域内补一份最小样式。 */}
-        <style>{`
-          .chat-answer-html p { margin: 0 0 10px; line-height: 1.7; }
-          .chat-answer-html p:last-child { margin-bottom: 0; }
-          .chat-answer-html strong { font-weight: 600; }
-          .chat-answer-html ul, .chat-answer-html ol { margin: 0 0 10px; padding-left: 20px; }
-          .chat-answer-html li { margin-bottom: 4px; line-height: 1.7; }
-          .chat-answer-html .product-cards {
-            display: grid;
-            gap: 10px;
-            margin: 12px 0;
-          }
-          .chat-answer-html .product-card {
-            border: 1px solid hsl(var(--border) / 0.7);
-            border-radius: 10px;
-            background: hsl(var(--card));
-            padding: 10px 12px;
-          }
-          .chat-answer-html .product-card-title {
-            font-size: 12px;
-            font-weight: 600;
-            line-height: 1.5;
-            color: hsl(var(--foreground));
-          }
-          .chat-answer-html .product-card-meta {
-            margin-top: 6px;
-            font-size: 11px;
-            color: hsl(var(--muted-foreground));
-          }
-          .chat-answer-html .product-card-price {
-            color: #b45309;
-            font-weight: 600;
-          }
-          .chat-answer-html .product-card-merchant {
-            margin-top: 4px;
-            font-size: 11px;
-            color: hsl(var(--muted-foreground) / 0.85);
-          }
-          .chat-answer-html .answer-table-wrap {
-            margin: 12px 0;
-            overflow-x: auto;
-            border: 1px solid hsl(var(--border) / 0.7);
-            border-radius: 10px;
-          }
-          .chat-answer-html .answer-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 12px;
-          }
-          .chat-answer-html .answer-table th,
-          .chat-answer-html .answer-table td {
-            padding: 8px 10px;
-            text-align: left;
-            vertical-align: top;
-            border-bottom: 1px solid hsl(var(--border) / 0.5);
-            line-height: 1.6;
-          }
-          .chat-answer-html .answer-table thead th {
-            background: hsl(var(--muted) / 0.4);
-            font-weight: 600;
-            font-size: 11px;
-            color: hsl(var(--muted-foreground));
-          }
-          .chat-answer-html .answer-table tbody tr:last-child td { border-bottom: 0; }
-          .chat-answer-html .cite-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            margin-left: 4px;
-            padding: 1px 6px;
-            border-radius: 999px;
-            background: hsl(var(--muted) / 0.6);
-            color: hsl(var(--muted-foreground));
-            font-size: 10px;
-            line-height: 1.5;
-            white-space: nowrap;
-          }
-          .chat-answer-html .cite-pill-num {
-            display: inline-grid;
-            place-items: center;
-            min-width: 14px;
-            height: 14px;
-            border-radius: 999px;
-            background: hsl(var(--primary) / 0.12);
-            color: hsl(var(--primary));
-            font-size: 9px;
-            font-weight: 600;
-          }
-        `}</style>
-
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-5 py-4">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: chat.accent }} />
-            <h3 className="m-0 truncate text-sm font-semibold">聊天详情</h3>
-            <span className="shrink-0 text-[11px] text-muted-foreground">#{chat.idx}</span>
-          </div>
-          <button
-            aria-label="关闭"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            onClick={onClose}
-            type="button"
-          >
-            <X size={14} />
-          </button>
-        </div>
-
-        <div className="grid gap-6 px-5 py-5 lg:grid-cols-[minmax(0,1fr)_240px]">
-          {/* 左主栏：提问 + 回答 + 引用 */}
-          <div className="min-w-0">
-            <div className="mb-6">
-              <div className="mb-3 flex items-center gap-2">
-                <MessageSquare size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">用户提问</h3>
-              </div>
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">{chat.prompt}</div>
-            </div>
-
-            <div className="mb-6">
-              <div className="mb-3 flex items-center gap-2">
-                <Quote size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">回答正文</h3>
-              </div>
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-4 text-sm leading-7">
-                <div
-                  className="chat-answer-html"
-                  // 数据源是已抓取的售前 HTML（图片已剥离，仅文本 + 商品卡 + 表格 + 引用 pill）
-                  dangerouslySetInnerHTML={{ __html: chat.answerHtml }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <ExternalLink size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">引用来源</h3>
-                <span className="text-[11px] text-muted-foreground/70">{chat.citations.length} 条</span>
-              </div>
-              {chat.citations.length > 0 ? (
-                <div className="grid gap-2">
-                  {chat.citations.map((cite, i) => (
-                    <div
-                      className="rounded-lg border border-border/60 bg-card px-3 py-2"
-                      key={`${cite.url}-${i}`}
-                    >
-                      <p className="m-0 truncate text-xs font-medium text-foreground">{cite.title || cite.url}</p>
-                      <a
-                        className="mt-0.5 block truncate text-[11px] text-primary hover:underline"
-                        href={cite.url}
-                        rel="noreferrer"
-                        target="_blank"
-                      >
-                        {cite.url}
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-lg border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
-                  本条回答无引用来源
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 右侧栏：信息 + 品牌 + 情感 */}
-          <div className="grid content-start gap-5">
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <Sparkles size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">基本信息</h3>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  ["平台", chat.platform],
-                  ["地区", chat.region],
-                  ["是否提及", chat.mentioned ? "已提及" : "未提及"],
-                  ["Bewinch 排名", chat.rank != null ? `#${chat.rank}` : "—"],
-                ].map(([label, value]) => (
-                  <div className="rounded-xl border border-border/60 bg-card p-3" key={label}>
-                    <p className="m-0 text-[11px] text-muted-foreground">{label}</p>
-                    <p className="m-0 mt-1 truncate text-sm font-semibold">{value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <MessageSquare size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">品牌命中</h3>
-              </div>
-              {sortedBrands.length > 0 ? (
-                <div className="grid gap-1.5">
-                  {sortedBrands.map((b) => (
-                    <div
-                      className={cn(
-                        "flex items-center gap-2 rounded-lg border px-3 py-2 text-xs",
-                        b.target
-                          ? "border-emerald-300 bg-emerald-50/60"
-                          : "border-border/60 bg-card"
-                      )}
-                      key={`${b.name}-${b.rank}`}
-                    >
-                      <span
-                        className={cn(
-                          "w-7 shrink-0 font-semibold tabular-nums",
-                          b.target ? "text-emerald-700" : "text-muted-foreground"
-                        )}
-                      >
-                        #{b.rank}
-                      </span>
-                      <span
-                        className={cn(
-                          "min-w-0 flex-1 truncate",
-                          b.target ? "font-semibold text-emerald-700" : "font-medium text-foreground"
-                        )}
-                      >
-                        {b.name}
-                      </span>
-                      {b.target ? (
-                        <span className="shrink-0 rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700">
-                          监测品牌
-                        </span>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-lg border border-dashed border-border/60 px-3 py-4 text-center text-xs text-muted-foreground">
-                  本条未命中品牌
-                </div>
-              )}
-            </div>
-
-            <div>
-              <div className="mb-3 flex items-center gap-2">
-                <Sparkles size={14} className="text-muted-foreground" />
-                <h3 className="m-0 text-xs font-semibold text-muted-foreground">情感</h3>
-              </div>
-              {chat.sentiment ? (
-                <span
-                  className={cn(
-                    "inline-flex rounded-full px-2.5 py-1 text-xs font-medium",
-                    chat.sentiment === "正向" && "bg-emerald-100 text-emerald-700",
-                    chat.sentiment === "负向" && "bg-rose-100 text-rose-700",
-                    chat.sentiment === "中性" && "bg-muted text-muted-foreground"
-                  )}
-                >
-                  {chat.sentiment}
-                </span>
-              ) : (
-                <span className="text-xs text-muted-foreground">未判读</span>
-              )}
-            </div>
-          </div>
-        </div>
-      </aside>
-    </div>
-  );
-}
-
-function AllChatsContent({ filters }: { filters: GlobalFilterState }) {
-  const [records, setRecords] = useState<ChatRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [selectedChat, setSelectedChat] = useState<ChatRecord | null>(null);
-  const [page, setPage] = useState(1);
-  const pageSize = 10;
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetch("/data/bewinch-chats.json")
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data: ChatRecord[]) => {
-        if (cancelled) return;
-        setRecords(data);
-        setLoadError(null);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        setLoadError(err instanceof Error ? err.message : "加载失败");
-      })
-      .finally(() => {
-        if (cancelled) return;
-        setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const filteredChats =
-    filters.platforms.length === 0 ? records : records.filter((row) => filters.platforms.includes(row.platform));
-  const totalPages = Math.max(1, Math.ceil(filteredChats.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * pageSize;
-  const pageRows = filteredChats.slice(start, start + pageSize);
-
-  return (
-    <>
-      <section className="grid gap-3">
-        <SectionIntro description="所有 AI 平台返回的原始问答记录。" title="所有聊天" />
-        <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-          <div className="scrollbar-none overflow-x-auto">
-            <div className="min-w-[920px]">
-              <div className="grid grid-cols-[minmax(360px,1fr)_120px_100px_110px_90px] border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
-                <span>聊天</span>
-                <span>平台</span>
-                <span>位置</span>
-                <span>是否提及</span>
-                <span className="text-right">Bewinch 排名</span>
-              </div>
-              {loading ? (
-                <div className="px-4 py-12 text-center text-xs text-muted-foreground">加载聊天记录…</div>
-              ) : loadError ? (
-                <div className="px-4 py-12 text-center text-xs text-destructive">加载失败：{loadError}</div>
-              ) : pageRows.length === 0 ? (
-                <div className="px-4 py-12 text-center text-xs text-muted-foreground">没有匹配的聊天记录</div>
-              ) : (
-                pageRows.map((row) => (
-                  <button
-                    className="grid w-full grid-cols-[minmax(360px,1fr)_120px_100px_110px_90px] items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20"
-                    key={`${row.platform}-${row.region}-${row.idx}`}
-                    onClick={() => setSelectedChat(row)}
-                    type="button"
-                  >
-                    <div className="flex min-w-0 items-start gap-3 pr-4">
-                      <span className="mt-1 h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]" style={{ background: row.accent }} />
-                      <div className="min-w-0">
-                        <p className="m-0 truncate text-sm font-semibold text-foreground">{row.prompt}</p>
-                      </div>
-                    </div>
-                    <span className="font-medium">{row.platform}</span>
-                    <span className="text-muted-foreground">{row.region}</span>
-                    <span>
-                      {row.mentioned ? (
-                        <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                          已提及
-                        </span>
-                      ) : (
-                        <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                          未提及
-                        </span>
-                      )}
-                    </span>
-                    <span className="text-right font-medium tabular-nums text-muted-foreground">
-                      {row.rank != null ? `#${row.rank}` : "—"}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-          <div className="flex items-center justify-between border-t border-border/50 px-4 py-3 text-xs text-muted-foreground">
-            <span>
-              第 {safePage} / {totalPages} 页 · 共 {filteredChats.length} 条
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                className="h-7 px-2 text-[11px]"
-                disabled={safePage <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                上一页
-              </Button>
-              <Button
-                className="h-7 px-2 text-[11px]"
-                disabled={safePage >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                下一页
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </section>
-      {selectedChat ? <ChatRecordDetailDrawer chat={selectedChat} onClose={() => setSelectedChat(null)} /> : null}
-    </>
-  );
-}
-
-// ── Tab Navigation + 导出按钮 ──
 
 function TabNavigation({
   activeTab,
@@ -3058,7 +2550,6 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
     visibility: <VisibilityContent filters={filters} />,
     citation: <CitationContent filters={filters} />,
     sentiment: <SentimentContent filters={filters} />,
-    chats: <AllChatsContent filters={filters} />,
   }[activeTab];
 
   return (

@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react";
 import type { NavGroupId, NavId, NavItem } from "@/types";
 import { navItems } from "@/features/shared/data/nav.data";
 import { cn } from "@/lib/utils";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 
 type AppShellProps = {
   children: React.ReactNode;
@@ -98,16 +99,19 @@ export function AppShell({ children }: AppShellProps) {
         className="sticky top-0 flex h-screen flex-col gap-6 border-r border-border/50 bg-background p-6"
         aria-label="主导航"
       >
-        <div className="flex min-h-[48px] items-center gap-3">
-          <div
-            className="grid h-8 w-8 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground"
-            aria-hidden="true"
-          >
-            BW
+        <div className="grid gap-3">
+          <div className="flex min-h-[32px] items-center gap-3">
+            <div
+              className="grid h-8 w-8 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground"
+              aria-hidden="true"
+            >
+              G
+            </div>
+            <div>
+              <strong className="block text-sm font-semibold tracking-tight">海外GEO</strong>
+            </div>
           </div>
-          <div>
-            <strong className="block text-sm font-semibold tracking-tight">Bewinch</strong>
-          </div>
+          <ProjectSwitcher />
         </div>
 
         <div className="grid gap-6">

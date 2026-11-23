@@ -24,9 +24,9 @@ export const navItems: NavItem[] = [
   },
   {
     id: "prompts",
-    label: "监测问题",
+    label: "提示词",
     icon: "🧠",
-    description: "监测主题分组、回答记录与监测问题管理",
+    description: "监测主题分组、回答记录与提示词管理",
     href: "/prompts",
     priority: "P0",
     group: "general"
@@ -41,28 +41,19 @@ export const navItems: NavItem[] = [
     group: "general"
   },
   {
-    id: "brands",
-    label: "品牌",
-    icon: "🏷️",
-    description: "品牌名称、域名与追踪范围管理",
-    href: "/brands",
-    priority: "P0",
-    group: "setting"
-  },
-  {
     id: "personas",
     label: "用户画像",
     icon: "👥",
-    description: "目标买家画像，加入监测问题后按画像口吻提问",
+    description: "目标买家画像，加入提示词后按画像口吻提问",
     href: "/personas",
     priority: "P1",
     group: "setting"
   },
   {
     id: "settings",
-    label: "公司信息",
+    label: "品牌与项目",
     icon: "⚙️",
-    description: "品牌简介、目标市场、受众分布",
+    description: "品牌信息与项目设置（产品线、竞品、国家、语言、AI 平台）",
     href: "/settings",
     priority: "P1",
     group: "setting"

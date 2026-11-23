@@ -159,12 +159,12 @@ export function PersonasPage({ notify }: PageProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="m-0 text-xl font-semibold text-foreground">用户画像</h1>
-          <p className="mb-0 mt-1 text-sm text-muted-foreground">创建目标买家画像并加入监测问题，跟踪画像维度的表现</p>
+          <p className="mb-0 mt-1 text-sm text-muted-foreground">创建目标买家画像并加入提示词，跟踪画像维度的表现</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button onClick={() => notify?.("请先选择画像，再添加到监测问题")} variant="outline">
+          <Button onClick={() => notify?.("请先选择画像，再添加到提示词")} variant="outline">
             <UserPlus size={14} />
-            添加到监测问题
+            添加到提示词
           </Button>
           <Button onClick={() => setDialog({ mode: "create" })}>
             <Plus size={14} />
@@ -182,7 +182,7 @@ export function PersonasPage({ notify }: PageProps) {
                 <th className="px-4 py-3 text-left font-medium">人群特征</th>
                 <th className="px-4 py-3 text-left font-medium">职业</th>
                 <th className="px-4 py-3 text-left font-medium">行为</th>
-                <th className="px-4 py-3 text-right font-medium">监测问题数</th>
+                <th className="px-4 py-3 text-right font-medium">提示词数</th>
                 <th className="px-4 py-3 text-left font-medium">最近编辑</th>
                 <th className="w-12 px-4 py-3" />
               </tr>

@@ -1,0 +1,149 @@
+/* 聊天详情抽屉里的回答正文样式。
+   正文 HTML 来自售前报告（含 .product-card / .answer-table / .cite-pill / .brand-hl 等类），
+   这里按看板自身的蓝白 token 提供一份作用域样式。 */
+
+.chat-answer-html p {
+  margin: 0 0 10px;
+  line-height: 1.75;
+}
+.chat-answer-html p:last-child {
+  margin-bottom: 0;
+}
+.chat-answer-html strong {
+  font-weight: 600;
+}
+.chat-answer-html .brand-hl {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.chat-answer-html ul,
+.chat-answer-html ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+.chat-answer-html li {
+  margin-bottom: 4px;
+  line-height: 1.75;
+}
+.chat-answer-html h3,
+.chat-answer-html h4,
+.chat-answer-html h5,
+.chat-answer-html h6 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+.chat-answer-html .product-cards {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+}
+.chat-answer-html .product-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 10px;
+  background: hsl(var(--card));
+}
+.chat-answer-html .product-card-img {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: hsl(var(--muted));
+}
+.chat-answer-html .product-card-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.chat-answer-html .product-card-body {
+  flex: 1;
+  min-width: 0;
+}
+.chat-answer-html .product-card-title {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: hsl(var(--foreground));
+}
+.chat-answer-html .product-card-meta {
+  margin-top: 6px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground));
+}
+.chat-answer-html .product-card-price {
+  font-weight: 600;
+  color: #b45309;
+}
+.chat-answer-html .product-card-rating {
+  color: #b45309;
+}
+.chat-answer-html .product-card-merchant {
+  margin-top: 4px;
+  font-size: 11px;
+  color: hsl(var(--muted-foreground) / 0.85);
+}
+
+.chat-answer-html .answer-table-wrap {
+  margin: 12px 0;
+  overflow-x: auto;
+  border: 1px solid hsl(var(--border) / 0.7);
+  border-radius: 10px;
+}
+.chat-answer-html .answer-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.chat-answer-html .answer-table th,
+.chat-answer-html .answer-table td {
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid hsl(var(--border) / 0.5);
+  line-height: 1.6;
+}
+.chat-answer-html .answer-table thead th {
+  background: hsl(var(--muted) / 0.4);
+  font-size: 11px;
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+.chat-answer-html .answer-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.chat-answer-html .cite-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  margin-left: 4px;
+  padding: 1px 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: hsl(var(--muted) / 0.6);
+  color: hsl(var(--muted-foreground));
+  font-size: 10px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+.chat-answer-html .cite-pill-num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: hsl(var(--primary) / 0.12);
+  color: hsl(var(--primary));
+  font-size: 9px;
+  font-weight: 600;
+}

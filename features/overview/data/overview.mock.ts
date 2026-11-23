@@ -107,15 +107,16 @@ export const shareTrendMulti = [
 ];
 
 /** 可见度平台×主题热力矩阵（数值为提及率 0-100） */
-export const visibilityMatrixPlatforms = ["ChatGPT", "Gemini", "AIO", "Perplexity"];
+/** 有采集数据的平台才进图表；AI Mode 目前只是筛选项 */
+export const visibilityMatrixPlatforms = ["ChatGPT", "AIO", "Gemini", "Perplexity"];
 export const visibilityMatrixTopics = [
   "台式净饮机",
   "小户型净饮机",
 ];
 /** 行=主题，列=平台，值=提及率（真实分平台/主题口径） */
 export const visibilityMatrixData: number[][] = [
-  [17.6, 0, 50, 0],
-  [18.2, 0, 50, 0],
+  [17.6, 50, 0, 0],
+  [18.2, 50, 0, 0],
 ];
 
 // 正向情感占比趋势（0-100，数值越高代表正面句占比越高）

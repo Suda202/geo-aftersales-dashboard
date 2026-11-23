@@ -4,7 +4,8 @@ import { PromptsPage } from "@/features/prompts/components";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 
 export default function PromptsRoute() {
-  const { notify } = useDashboard();
+  const { globalFilters, setGlobalFilters, notify } = useDashboard();
 
-  return <PromptsPage notify={notify} />;
+  // 全局筛选条由 PromptsPage 渲染：设计器整页视图下要隐藏它
+  return <PromptsPage filters={globalFilters} notify={notify} onFiltersChange={setGlobalFilters} />;
 }

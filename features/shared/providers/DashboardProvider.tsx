@@ -1,22 +1,78 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState } from "react";
+import { brandRows, type BrandRow } from "@/features/brands/data/brands.mock";
 import { defaultGlobalFilters } from "@/features/shared/data/filter-options";
+import { initialBrandProfile, initialProjects, type BrandProfile, type Project } from "@/features/shared/data/projects";
 import type { GlobalFilterState } from "@/types/analytics";
 
 type DashboardContextValue = {
   /** 全局筛选状态 */
   globalFilters: GlobalFilterState;
   setGlobalFilters: (filters: GlobalFilterState) => void;
+  /** 项目（= 产品线）与当前项目 */
+  projects: Project[];
+  currentProject: Project;
+  setCurrentProjectId: (id: string) => void;
+  addProject: (project: Omit<Project, "id" | "dataReady">, competitors?: CompetitorInput[]) => string;
+  updateProject: (id: string, patch: Partial<Omit<Project, "id">>, competitors?: CompetitorInput[]) => void;
+  /** 企业品牌信息（所有项目共用）；保存时同步到各项目里的监测对象本身 */
+  brandProfile: BrandProfile;
+  saveBrandProfile: (profile: BrandProfile) => void;
+  /** 全部项目的品牌；「品牌与项目」页编辑、提示词详情的品牌对比都读这一份 */
+  brands: BrandRow[];
+  setBrands: React.Dispatch<React.SetStateAction<BrandRow[]>>;
   /** Toast 通知 */
   toast: string;
   notify: (message: string) => void;
 };
 
+/** 项目设置里编辑的竞品：名称 + 别名 + 域名；id 有值表示已有竞品 */
+export type CompetitorInput = { id?: string; name: string; aliases: string[]; domain: string };
+
+const competitorColors = ["#0f8f8f", "#2769d8", "#884fe6", "#e07a1f", "#d23f6b", "#5b6b7f"];
+
+/** 用项目设置里的竞品列表替换该项目的竞品；已有竞品保留别名等其他配置 */
+function applyCompetitors(current: BrandRow[], project: Project, competitors: CompetitorInput[]): BrandRow[] {
+  const others = current.filter((brand) => brand.projectId !== project.id || brand.isCurrent);
+  const existing = new Map(current.filter((brand) => brand.projectId === project.id).map((brand) => [brand.id, brand]));
+  const next = competitors
+    .filter((item) => item.name.trim())
+    .map((item, index): BrandRow => {
+      const name = item.name.trim();
+      const domains = item.domain.trim() ? [item.domain.trim()] : [];
+      const old = item.id ? existing.get(item.id) : undefined;
+      const aliases = [...new Set(item.aliases.map((alias) => alias.trim()).filter((alias) => alias && alias.toLowerCase() !== name.toLowerCase()))];
+      if (old) {
+        return {
+          ...old,
+          name,
+          trackedName: name,
+          aliases,
+          domains: [...domains, ...old.domains.slice(1).filter((domain) => !domains.includes(domain))],
+        };
+      }
+      return {
+        id: `${project.id}-${name.toLowerCase().replace(/\s+/g, "-")}-${Date.now()}-${index}`,
+        projectId: project.id,
+        color: competitorColors[index % competitorColors.length],
+        name,
+        trackedName: name,
+        aliases,
+        domains,
+      };
+    });
+  return [...others, ...next];
+}
+
 const DashboardContext = createContext<DashboardContextValue | null>(null);
 
 export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterState>(defaultGlobalFilters);
+  const [projects, setProjects] = useState<Project[]>(initialProjects);
+  const [currentProjectId, setCurrentProjectId] = useState(initialProjects[0].id);
+  const [brands, setBrands] = useState<BrandRow[]>(brandRows);
+  const [brandProfile, setBrandProfile] = useState<BrandProfile>(initialBrandProfile);
   const [toast, setToast] = useState("");
 
   const notify = useCallback((message: string) => {
@@ -24,9 +80,76 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => setToast(""), 2200);
   }, []);
 
+  const addProject = useCallback((project: Omit<Project, "id" | "dataReady">, competitors: CompetitorInput[] = []) => {
+    const id = `project-${Date.now()}`;
+    const created: Project = { ...project, id, dataReady: false };
+    setProjects((current) => [...current, created]);
+    // 新项目沿用监测对象本身，竞品按项目设置填写
+    setBrands((current) => {
+      const own = current.find((brand) => brand.isCurrent);
+      const withOwn = own ? [...current, { ...own, id: `${own.id}-${id}`, projectId: id, markets: project.markets }] : current;
+      return applyCompetitors(withOwn, created, competitors);
+    });
+    setCurrentProjectId(id);
+    return id;
+  }, []);
+
+  const updateProject = useCallback(
+    (id: string, patch: Partial<Omit<Project, "id">>, competitors?: CompetitorInput[]) => {
+      const target = projects.find((project) => project.id === id);
+      if (!target) return;
+      const updated = { ...target, ...patch };
+      setProjects((current) => current.map((project) => (project.id === id ? updated : project)));
+      setBrands((current) =>
+        applyCompetitors(
+          current,
+          updated,
+          competitors ??
+            current
+              .filter((brand) => brand.projectId === id && !brand.isCurrent)
+              .map((brand) => ({ id: brand.id, name: brand.name, aliases: brand.aliases, domain: brand.domains[0] ?? "" }))
+        )
+      );
+    },
+    [projects]
+  );
+
+  const saveBrandProfile = useCallback((profile: BrandProfile) => {
+    setBrandProfile(profile);
+    setBrands((current) =>
+      current.map((brand) =>
+        brand.isCurrent
+          ? {
+              ...brand,
+              name: profile.brandName,
+              trackedName: profile.brandName,
+              aliases: profile.aliases,
+              domains: [profile.domain, ...brand.domains.slice(1)].filter((domain, index, list) => domain && list.indexOf(domain) === index),
+            }
+          : brand
+      )
+    );
+  }, []);
+
+  const currentProject = projects.find((project) => project.id === currentProjectId) ?? projects[0];
+
   return (
     <DashboardContext.Provider
-      value={{ globalFilters, setGlobalFilters, toast, notify }}
+      value={{
+        globalFilters,
+        setGlobalFilters,
+        projects,
+        currentProject,
+        setCurrentProjectId,
+        addProject,
+        updateProject,
+        brandProfile,
+        saveBrandProfile,
+        brands,
+        setBrands,
+        toast,
+        notify,
+      }}
     >
       {children}
     </DashboardContext.Provider>

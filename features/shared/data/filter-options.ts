@@ -159,7 +159,7 @@ export const tagFilterOptions: GlobalFilterOption[] = [
   { label: "售后", value: "aftersale" },
 ];
 
-/** 用户画像筛选选项：第一项为「无画像」（没有挂画像的监测问题） */
+/** 用户画像筛选选项：第一项为「无画像」（没有挂画像的提示词） */
 export const personaFilterOptions: GlobalFilterOption[] = [
   { label: "无画像", value: NO_PERSONA_VALUE },
   ...personas.map((p) => ({ label: p.name, value: p.id })),
