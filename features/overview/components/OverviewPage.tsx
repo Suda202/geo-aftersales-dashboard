@@ -27,8 +27,9 @@ import {
 import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
 import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix";
 import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
-import { ObjectionsBlock, SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
+import { ObjectionsBlock } from "@/features/overview/components/SentimentDrilldown";
 import { AccuracyContent } from "@/features/overview/components/AccuracyContent";
+import { NegativeSentimentDrivers, SentimentHighlights, SentimentThemeExplorer } from "@/features/overview/components/ProfoundInsights";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
 import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
@@ -2336,7 +2337,9 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
           valueLabel="正向情感占比"
         />
       </AnalysisBlock>
-      <SentimentThemeBreakdown />
+      <SentimentHighlights />
+      <SentimentThemeExplorer />
+      <NegativeSentimentDrivers />
       <ObjectionsBlock />
       <DimensionMatrix colDims={["brand"]} defaultCol="brand" defaultRow="theme" metric="sentiment" rowDims={["theme"]} title="情感矩阵" />
     </>

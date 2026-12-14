@@ -17,6 +17,7 @@ import {
 } from "@/features/overview/data/perception.mock";
 import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 import { EvidenceMeta, SourceLink, uniqueSources } from "@/features/overview/components/SentimentDrilldown";
+import { ClaimAnalysisDrawer, InaccuracyDrivers, TopInaccurateClaims } from "@/features/overview/components/ProfoundInsights";
 
 // 准确性：品牌事实库 × AI 说法逐条核对（参考 Profound FactCheck、Peec Fact-checking）
 // 说法原文、提示词、平台与引用页取自 Bewinch 2026-09-15 真实采集；事实库与判定为演示示例。
@@ -330,13 +331,17 @@ export function FactLibraryEntry() {
 }
 
 export function AccuracyContent({ notify }: { notify?: (message: string) => void }) {
+  const [analysis, setAnalysis] = useState<FactClaim | null>(null);
   return (
     <>
       <AccuracyMetrics />
       <AccuracyTrend />
+      <TopInaccurateClaims onOpen={setAnalysis} />
+      <InaccuracyDrivers />
       <ClaimsTable notify={notify} />
       <FactBreakdown />
       <FactLibraryEntry />
+      <ClaimAnalysisDrawer claim={analysis} onClose={() => setAnalysis(null)} />
     </>
   );
 }
