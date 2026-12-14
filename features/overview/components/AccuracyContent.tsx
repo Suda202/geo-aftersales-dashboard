@@ -57,45 +57,24 @@ function useFactRows() {
   );
 }
 
+/** 声明数按出现次数计：同一说法在几条回答里出现就算几条（对齐 Profound representation accuracy） */
 export function AccuracyMetrics() {
   const counts = useMemo(() => {
-    const checked = factClaims.filter((c) => c.verdict !== "未覆盖");
-    const contradicted = factClaims.filter((c) => c.verdict === "矛盾");
-    const uncovered = factClaims.filter((c) => c.verdict === "未覆盖");
-    return {
-      accuracyRate: checked.length ? Math.round(((checked.length - contradicted.length) / checked.length) * 1000) / 10 : 0,
-      contradictionChats: contradicted.reduce((n, c) => n + c.repeatChats, 0),
-      uncovered: uncovered.length,
-      checked: checked.length,
-    };
+    const sum = (v: FactVerdict) => factClaims.filter((c) => c.verdict === v).reduce((n, c) => n + c.repeatChats, 0);
+    const correct = sum("支持");
+    const wrong = sum("矛盾");
+    return { correct, wrong, uncovered: sum("未覆盖"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : 0 };
   }, []);
 
   const tiles = [
-    {
-      label: "准确率",
-      value: `${counts.accuracyRate}%`,
-      note: `${counts.checked - factClaims.filter((c) => c.verdict === "矛盾").length} 条支持 / ${factClaims.filter((c) => c.verdict === "矛盾").length} 条矛盾`,
-      delta: 1.4,
-      lowerBetter: false,
-    },
-    {
-      label: "被矛盾说法波及的回答",
-      value: `${counts.contradictionChats}`,
-      note: "",
-      delta: 3,
-      lowerBetter: true,
-    },
-    {
-      label: "没有对应事实的说法",
-      value: `${counts.uncovered}`,
-      note: "",
-      delta: 0,
-      lowerBetter: true,
-    },
+    { label: "事实准确率", value: `${counts.rate}%`, note: "", delta: 0.4, digits: 1, unit: "%", lowerBetter: false },
+    { label: "正确声明数", value: `${counts.correct}`, note: "", delta: 12, digits: 0, unit: "", lowerBetter: false },
+    { label: "错误声明数", value: `${counts.wrong}`, note: "", delta: -1, digits: 0, unit: "", lowerBetter: true },
+    { label: "未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
   ];
 
   return (
-    <section className="grid gap-3 sm:grid-cols-3">
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {tiles.map((t) => (
         <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none" key={t.label}>
           <p className="m-0 flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -103,7 +82,7 @@ export function AccuracyMetrics() {
           </p>
           <p className="m-0 mt-2 flex items-baseline gap-2 text-2xl font-semibold tracking-tight">
             {t.value}
-            {t.delta !== 0 ? <span className="text-sm"><DeltaText delta={t.delta} digits={t.label === "准确率" ? 1 : 0} lowerIsBetter={t.lowerBetter} unit={t.label === "准确率" ? "%" : ""} /></span> : null}
+            {t.delta !== 0 ? <span className="text-sm"><DeltaText delta={t.delta} digits={t.digits} lowerIsBetter={t.lowerBetter} unit={t.unit} /></span> : null}
           </p>
           {t.note ? <p className="m-0 mt-1 text-[11px] leading-5 text-muted-foreground">{t.note}</p> : null}
         </Card>
@@ -115,14 +94,14 @@ export function AccuracyMetrics() {
 export function AccuracyTrend() {
   return (
     <section className="grid gap-3">
-      <SectionIntro title="准确率趋势" tooltip="准确率 = 支持 ÷（支持 + 矛盾），未覆盖不进分母" />
+      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，未覆盖不进分母" />
       <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
         <MultiLineTrendChart
           data={accuracyTrend.map((d) => ({ date: d.date, accuracy: d.value }))}
           height={260}
           max={100}
-          min={50}
-          series={[{ key: "accuracy", label: "准确率", color: "#10B981", area: true }]}
+          min={90}
+          series={[{ key: "accuracy", label: "事实准确率", color: "#10B981", area: true }]}
           showLegend={false}
         />
       </Card>
