@@ -23,6 +23,15 @@ export const navItems: NavItem[] = [
     group: "general"
   },
   {
+    id: "global",
+    label: "全球汇总",
+    icon: "🌐",
+    description: "总部/区域视角：按区域 → 国家看各国 GEO 指标",
+    href: "/global",
+    priority: "P0",
+    group: "general"
+  },
+  {
     id: "prompts",
     label: "提示词",
     icon: "🧠",

@@ -11,7 +11,7 @@ import { useDashboard, type CompetitorInput } from "@/features/shared/providers/
 
 const MAX_COMPETITORS = 10;
 
-/** 新建 / 编辑项目：项目名称（产品线）、竞品、AI 平台。主题与提示词不在这里配。 */
+/** 新建 / 编辑项目：项目名称（产品线或子品牌）、竞品、AI 平台。主题与提示词不在这里配。 */
 export function ProjectEditorDialog({
   project,
   onClose,
@@ -22,8 +22,9 @@ export function ProjectEditorDialog({
   onClose: () => void;
   onSaved?: (projectId: string) => void;
 }) {
-  const { brands, addProject, updateProject, notify } = useDashboard();
+  const { brands, addProject, updateProject, notify, visibleCountries } = useDashboard();
   const [name, setName] = useState(project?.name ?? "");
+  const [markets, setMarkets] = useState<string[]>(project?.markets ?? []);
   const [platforms, setPlatforms] = useState<string[]>(project?.platforms ?? aiPlatformOptions);
   const [competitors, setCompetitors] = useState<(Omit<CompetitorInput, "domains"> & { domainText: string })[]>(() =>
     project
@@ -39,6 +40,7 @@ export function ProjectEditorDialog({
   );
   const missing = [
     !name.trim() && "项目名称",
+    markets.length === 0 && "国家",
     platforms.length === 0 && "AI 平台",
   ].filter(Boolean) as string[];
   const domainError = namedCompetitors.some((item) => parseDomains(item.domainText).invalid.length > 0);
@@ -47,13 +49,13 @@ export function ProjectEditorDialog({
   function save() {
     if (!canSave) return;
     const inputs = namedCompetitors.map(({ domainText, ...item }) => ({ ...item, domains: parseDomains(domainText).domains }));
-    const fields = { name: name.trim(), platforms };
+    const fields = { name: name.trim(), platforms, markets };
     if (project) {
       updateProject(project.id, fields, inputs);
       notify(`已保存项目「${fields.name}」。`);
       onSaved?.(project.id);
     } else {
-      const id = addProject({ ...fields, markets: initialProjects[0].markets, languages: initialProjects[0].languages }, inputs);
+      const id = addProject({ ...fields, languages: initialProjects[0].languages }, inputs);
       notify(`已新建项目「${fields.name}」，接下来在「提示词」页添加主题和提示词。`);
       onSaved?.(id);
     }
@@ -84,6 +86,10 @@ export function ProjectEditorDialog({
             />
           </label>
 
+          <div className="grid gap-2">
+            <span className="text-xs font-medium text-muted-foreground">覆盖市场（可多选）</span>
+            <MarketChips onChange={setMarkets} options={visibleCountries} values={markets} />
+          </div>
           <div className="grid gap-2">
             <span className="text-xs font-medium text-muted-foreground">AI 平台</span>
             <MarketChips onChange={setPlatforms} options={aiPlatformOptions} values={platforms} />

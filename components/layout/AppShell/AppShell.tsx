@@ -8,6 +8,7 @@ import {
   Brain,
   ChartColumn,
   ClipboardCheck,
+  Globe2,
   ListChecks,
   MousePointerClick,
   Settings,
@@ -18,6 +19,8 @@ import type { LucideIcon } from "lucide-react";
 import type { NavGroupId, NavId, NavItem } from "@/types";
 import { navItems } from "@/features/shared/data/nav.data";
 import { cn } from "@/lib/utils";
+import { useDashboard } from "@/features/shared/providers/DashboardProvider";
+import { IdentitySwitcher } from "./IdentitySwitcher";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 
 type AppShellProps = {
@@ -27,6 +30,7 @@ type AppShellProps = {
 const navIcons: Record<NavId, LucideIcon> = {
   assistant: Bot,
   overview: ChartColumn,
+  global: Globe2,
   prompts: Brain,
   attribution: MousePointerClick,
   knowledge: BookOpen,
@@ -93,10 +97,12 @@ function NavigationSection({
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
 
+  const { permissions } = useDashboard();
+  const shown = navItems.filter((item) => item.id !== "global" || permissions.viewGlobal);
   const groupedItems = {
-    assistant: navItems.filter((item) => item.group === "assistant"),
-    general: navItems.filter((item) => item.group === "general"),
-    setting: navItems.filter((item) => item.group === "setting"),
+    assistant: shown.filter((item) => item.group === "assistant"),
+    general: shown.filter((item) => item.group === "general"),
+    setting: shown.filter((item) => item.group === "setting"),
   };
 
   return (
@@ -137,6 +143,9 @@ export function AppShell({ children }: AppShellProps) {
             items={groupedItems.setting}
             label={navGroupLabels.setting}
           />
+        </div>
+        <div className="mt-auto">
+          <IdentitySwitcher />
         </div>
       </aside>
 

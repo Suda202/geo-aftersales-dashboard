@@ -2,6 +2,7 @@
 export type NavId =
   | "assistant"
   | "overview"
+  | "global"
   | "prompts"
   | "attribution"
   | "knowledge"

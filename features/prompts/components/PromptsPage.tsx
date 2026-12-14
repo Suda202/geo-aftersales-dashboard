@@ -1346,7 +1346,7 @@ function buildPerf(data: QuestionsJson): Record<number, PromptPerf> {
 }
 
 export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalFiltersChange, notify }: PageProps) {
-  const { currentProject, projects } = useDashboard();
+  const { currentProject, visibleProjects: projects, visibleCountries, identity } = useDashboard();
   const [prompts, setPrompts] = useState<PromptItem[]>([]);
   const [perf, setPerf] = useState<Record<number, PromptPerf>>({});
   const [activePromptId, setActivePromptId] = useState("");
@@ -1375,9 +1375,10 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       .catch(() => notify?.("提示词加载失败"));
   }, [notify]);
 
-  const projectPrompts = prompts.filter((item) => item.projectId === currentProject.id);
+  const projectPrompts = prompts.filter((item) => item.projectId === currentProject.id && item.regions.some((region) => visibleCountries.includes(region)));
   const activePrompt = projectPrompts.find((item) => item.id === activePromptId) ?? projectPrompts[0];
-  const detailPrompt = prompts.find((item) => item.id === detailId);
+  const detailCandidate = projectPrompts.find((item) => item.id === detailId);
+  const detailPrompt = detailCandidate?.regions.every((market) => visibleCountries.includes(market)) ? detailCandidate : undefined;
 
   function matchesSearch(item: PromptItem) {
     const query = search.trim().toLowerCase();
@@ -1438,7 +1439,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       promptType: "发现",
       types: analysisByPromptType["发现"],
       tags: [],
-      regions: currentProject.markets,
+      regions: currentProject.markets.filter((market) => visibleCountries.includes(market)),
       language: "en",
       platforms: currentProject.platforms,
       personas: [],
@@ -1462,7 +1463,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
 
   function bulkDelete() {
     if (selectedIds.size === 0) return;
-    setPrompts((current) => current.filter((item) => !selectedIds.has(item.id)));
+    setPrompts((current) => current.filter((item) => !selectedIds.has(item.id) || !item.regions.every((market) => visibleCountries.includes(market))));
     notify?.(`已删除 ${selectedIds.size} 条提示词。`);
     setSelectedIds(new Set());
   }
@@ -1471,7 +1472,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
     if (selectedIds.size === 0) return;
     setPrompts((current) =>
       current.map((item) =>
-        selectedIds.has(item.id) ? { ...item, status, updated: todayLabel } : item
+        selectedIds.has(item.id) && item.regions.every((market) => visibleCountries.includes(market)) ? { ...item, status, updated: todayLabel } : item
       )
     );
     notify?.(`已将 ${selectedIds.size} 条提示词${status === "启用" ? "启用" : "停用"}。`);
@@ -1482,7 +1483,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
     setPrompts((current) => {
       const merged = [...current];
       nextItems.forEach((item) => {
-        const index = merged.findIndex((currentItem) => currentItem.id === item.id || (item.text && currentItem.text === item.text));
+        const index = merged.findIndex((currentItem) => currentItem.id === item.id || (currentItem.projectId === item.projectId && item.text && currentItem.text === item.text && currentItem.regions.join() === item.regions.join()));
         if (index >= 0) {
           merged[index] = { ...merged[index], ...item, id: merged[index].id, created: merged[index].created };
         } else {
@@ -1504,7 +1505,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
   function handleCsvUpload(file: File) {
     const reader = new FileReader();
     reader.onload = () => {
-      const rows = parsePromptCsv(String(reader.result ?? ""), currentProject.id, currentProject.markets, currentProject.platforms).filter((row) => row.text.trim().length > 0);
+      const rows = parsePromptCsv(String(reader.result ?? ""), currentProject.id, currentProject.markets.filter((market) => visibleCountries.includes(market)), currentProject.platforms).filter((row) => row.text.trim().length > 0);
       mergePrompts(rows);
       if (rows[0]) {
         setActivePromptId(rows[0].id);
@@ -1517,7 +1518,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
   return (
     <>
       {/* 全局筛选只作用于列表页；设计器有自己的筛选，打开时隐藏 */}
-      {!designerOpen && globalFilters && onGlobalFiltersChange ? (
+      {!designerOpen && identity.level === "总部" && globalFilters && onGlobalFiltersChange ? (
         <GlobalFilters className="mb-6" onChange={onGlobalFiltersChange} value={globalFilters} />
       ) : null}
       {/* 设计器是整页视图：打开时隐藏列表页，返回后回到列表 */}
@@ -1537,7 +1538,8 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
           onFiltersChange={setFilters}
           onOpenDetail={(prompt) => {
             setActivePromptId(prompt.id);
-            setDetailId(prompt.id);
+            if (prompt.regions.every((market) => visibleCountries.includes(market))) setDetailId(prompt.id);
+            else notify?.("此提示词涉及其他市场，当前身份仅可查看列表。");
           }}
           onSearchChange={setSearch}
           onSelect={(prompt) => setActivePromptId(prompt.id)}
@@ -1580,8 +1582,8 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       {detailPrompt ? (
         <PromptDetailDrawer
           key={detailPrompt.id}
-          markets={currentProject.markets}
-          projects={projects}
+          markets={currentProject.markets.filter((market) => visibleCountries.includes(market))}
+          projects={projects.map((project) => ({ ...project, markets: project.markets.filter((market) => visibleCountries.includes(market)) }))}
           onClose={() => {
             // 新建后没填正文就关掉，不留空行
             if (!detailPrompt.text.trim() && !detailPrompt.qid && !detailPrompt.translation) deletePrompt(detailPrompt.id);
@@ -1615,7 +1617,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       {generateOpen ? (
         <GeneratePromptModal
           platforms={currentProject.platforms}
-          markets={currentProject.markets}
+          markets={currentProject.markets.filter((market) => visibleCountries.includes(market))}
           onClose={() => setGenerateOpen(false)}
           onGenerate={handleGenerated}
           projectId={currentProject.id}

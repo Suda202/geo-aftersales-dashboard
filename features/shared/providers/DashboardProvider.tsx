@@ -1,17 +1,18 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { brandRows, type BrandRow } from "@/features/brands/data/brands.mock";
 import { defaultGlobalFilters } from "@/features/shared/data/filter-options";
 import { initialBrandProfile, initialProjects, type BrandProfile, type Project } from "@/features/shared/data/projects";
 import type { GlobalFilterState } from "@/types/analytics";
 import { brandFacts, type BrandFact } from "@/features/overview/data/perception.mock";
+import { countriesOf, identities, permissionsOf, type Identity } from "@/features/shared/data/org";
 
 type DashboardContextValue = {
   /** 全局筛选状态 */
   globalFilters: GlobalFilterState;
   setGlobalFilters: (filters: GlobalFilterState) => void;
-  /** 项目（= 产品线）与当前项目 */
+  /** 项目（产品线或子品牌）与当前项目 */
   projects: Project[];
   currentProject: Project;
   setCurrentProjectId: (id: string) => void;
@@ -26,6 +27,13 @@ type DashboardContextValue = {
   /** 品牌事实库（按项目）：「品牌事实」设置页编辑，概览「准确性」读同一份 */
   facts: BrandFact[];
   setFacts: (updater: (current: BrandFact[]) => BrandFact[]) => void;
+  /** 当前身份（总部/区域/国家）与其可见范围；原型无登录，侧栏切换 */
+  identity: Identity;
+  setIdentityId: (id: string) => void;
+  visibleCountries: string[];
+  permissions: ReturnType<typeof permissionsOf>;
+  /** 当前身份可见的项目：项目国家与身份国家有交集 */
+  visibleProjects: Project[];
   /** Toast 通知 */
   toast: string;
   notify: (message: string) => void;
@@ -79,6 +87,18 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [brandProfile, setBrandProfile] = useState<BrandProfile>(initialBrandProfile);
   const [factsByProject, setFactsByProject] = useState<Record<string, BrandFact[]>>({ [initialProjects[0].id]: brandFacts });
   const [toast, setToast] = useState("");
+  const [identityId, changeIdentityId] = useState(identities[0].id);
+  const identity = identities.find((item) => item.id === identityId) ?? identities[0];
+  const visibleCountries = useMemo(() => countriesOf(identity), [identity]);
+  const setIdentityId = useCallback((id: string) => {
+    changeIdentityId(id);
+    setGlobalFilters(defaultGlobalFilters);
+  }, []);
+  const permissions = useMemo(() => permissionsOf(identity), [identity]);
+  const visibleProjects = useMemo(
+    () => projects.filter((project) => project.markets.some((market) => visibleCountries.includes(market))),
+    [projects, visibleCountries]
+  );
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -136,7 +156,17 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  const currentProject = projects.find((project) => project.id === currentProjectId) ?? projects[0];
+  // 切身份后当前项目不在可见范围，回落到第一个可见项目
+  useEffect(() => {
+    if (visibleProjects.length && !visibleProjects.some((project) => project.id === currentProjectId)) {
+      setCurrentProjectId(visibleProjects[0].id);
+    }
+  }, [visibleProjects, currentProjectId]);
+
+  const currentProject =
+    visibleProjects.find((project) => project.id === currentProjectId) ?? visibleProjects[0] ?? {
+      id: "no-visible-project", name: "无可见项目", markets: [], languages: [], platforms: [], dataReady: false,
+    };
   const facts = factsByProject[currentProject.id] ?? [];
   const setFacts = useCallback(
     (updater: (current: BrandFact[]) => BrandFact[]) =>
@@ -160,6 +190,11 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         setBrands,
         facts,
         setFacts,
+        identity,
+        setIdentityId,
+        visibleCountries,
+        permissions,
+        visibleProjects,
         toast,
         notify,
       }}

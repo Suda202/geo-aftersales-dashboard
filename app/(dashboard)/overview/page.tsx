@@ -1,21 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { OverviewPage, type OverviewTab } from "@/features/overview/components";
+import { CountryOverview } from "@/features/global/components/CountryOverview";
 import { GlobalFilters } from "@/features/shared/components";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
-import { navItems } from "@/features/shared/data/nav.data";
-import type { NavId } from "@/types";
 
 export default function OverviewRoute() {
-  const { globalFilters, setGlobalFilters, notify } = useDashboard();
+  const { globalFilters, setGlobalFilters, notify, identity, visibleCountries, currentProject } = useDashboard();
   const [activeTab, setActiveTab] = useState<OverviewTab>("visibility");
-  const router = useRouter();
-
-  function navigate(page: NavId) {
-    const item = navItems.find((n) => n.id === page);
-    router.push(item?.href ?? "/overview");
+  const country = identity.level === "国家" ? identity.scope : undefined;
+  if (country && visibleCountries.includes(country)) return <CountryOverview key={country} country={country} />;
+  if (identity.level !== "总部" || !currentProject.dataReady) {
+    return (
+      <div className="rounded-lg border border-border bg-card p-6">
+        <h1 className="m-0 text-xl font-bold">概览分析</h1>
+        <p className="mb-0 text-sm text-muted-foreground">
+          {identity.level === "区域" ? <Link className="text-primary" href="/global">前往全球汇总查看本区域指标</Link> : "当前项目暂无采集数据。"}
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -28,7 +33,6 @@ export default function OverviewRoute() {
       <OverviewPage
         activeTab={activeTab}
         filters={globalFilters}
-        navigate={navigate}
         notify={notify}
         onTabChange={setActiveTab}
       />

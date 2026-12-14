@@ -6,6 +6,7 @@ import { ArrowRight, Building2, FolderKanban, Pencil, Plus, Save, X } from "luci
 import { Button } from "@/ui";
 import { ProjectEditorDialog } from "@/components/layout/AppShell/ProjectEditorDialog";
 import type { BrandProfile, Project } from "@/features/shared/data/projects";
+import { orgRegions } from "@/features/shared/data/org";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 import { ALIAS_SEPARATOR, splitAliases } from "@/lib/aliases";
 import { parseDomains } from "@/lib/domains";
@@ -57,7 +58,7 @@ function Tag({ children, tone = "default" }: { children: React.ReactNode; tone?:
 
 /** 品牌信息：企业名称、品牌名、品牌域名、品牌别名。所有项目共用，单独保存。 */
 function BrandInfoCard({ notify }: PageProps) {
-  const { brandProfile, saveBrandProfile } = useDashboard();
+  const { brandProfile, saveBrandProfile, permissions } = useDashboard();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<BrandProfile>(brandProfile);
   const [aliasInput, setAliasInput] = useState("");
@@ -138,12 +139,12 @@ function BrandInfoCard({ notify }: PageProps) {
               保存
             </Button>
           </div>
-        ) : (
+        ) : permissions.editBrand ? (
           <Button className="h-8 shrink-0 gap-1.5 px-3 text-xs" onClick={begin} size="sm" type="button" variant="secondary">
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
             编辑
           </Button>
-        )}
+        ) : null}
       </header>
 
       <div className="grid gap-5 px-6 py-5 md:grid-cols-3">
@@ -238,7 +239,7 @@ function BrandInfoCard({ notify }: PageProps) {
 /** 项目设置：一个品牌可以有多个项目，项目 = 产品线 */
 function ProjectsCard() {
   const router = useRouter();
-  const { projects, currentProject, setCurrentProjectId, brands } = useDashboard();
+  const { visibleProjects: projects, currentProject, setCurrentProjectId, brands, permissions, visibleCountries } = useDashboard();
   const [editing, setEditing] = useState<Project | "new" | null>(null);
 
   return (
@@ -250,10 +251,10 @@ function ProjectsCard() {
             <h2 className="m-0 text-base font-semibold text-foreground">项目设置</h2>
           </div>
         </div>
-        <Button className="h-8 shrink-0 gap-1.5 px-3 text-xs" onClick={() => setEditing("new")} size="sm" type="button">
+        {permissions.editProjects ? <Button className="h-8 shrink-0 gap-1.5 px-3 text-xs" onClick={() => setEditing("new")} size="sm" type="button">
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           新建项目
-        </Button>
+        </Button> : null}
       </header>
 
       <div className="dashboard-scroll">
@@ -274,6 +275,7 @@ function ProjectsCard() {
                 <tr className="border-b border-border/50 align-top last:border-b-0" key={project.id}>
                   <td className="px-6 py-4">
                     <div className="font-semibold text-foreground">{project.name}</div>
+                    <p className="m-0 mt-1 text-xs text-muted-foreground">{project.markets.filter((market) => visibleCountries.includes(market)).join("、")}</p>
                     {isCurrent ? (
                       <div className="mt-1.5 flex flex-wrap gap-1.5">
                         <Tag tone="primary">当前项目</Tag>
@@ -299,9 +301,9 @@ function ProjectsCard() {
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex justify-end gap-1.5">
-                      <Button className="h-7 px-2.5 text-xs" onClick={() => setEditing(project)} size="sm" type="button" variant="secondary">
+                      {permissions.editProjects && project.markets.every((market) => visibleCountries.includes(market)) ? <Button className="h-7 px-2.5 text-xs" onClick={() => setEditing(project)} size="sm" type="button" variant="secondary">
                         编辑
-                      </Button>
+                      </Button> : null}
                       <Button
                         className="h-7 gap-1 px-2.5 text-xs"
                         onClick={() => {
@@ -336,6 +338,7 @@ function ProjectsCard() {
 }
 
 export function SettingsPage({ notify }: PageProps) {
+  const { identity, visibleCountries } = useDashboard();
   // 从左上角「项目设置」跳过来时滚到项目区
   useEffect(() => {
     if (window.location.hash === "#projects") {
@@ -348,8 +351,17 @@ export function SettingsPage({ notify }: PageProps) {
       <div className="dashboard-toolbar">
         <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">品牌与项目</h1>
       </div>
-      <BrandInfoCard notify={notify} />
-      <ProjectsCard />
+      <section className="rounded-lg border border-border bg-card px-6 py-4">
+        <h2 className="m-0 text-base font-semibold">组织与可见范围</h2>
+        <p className="mb-3 mt-1 text-xs text-muted-foreground">总部 → 区域 → 国家 · 当前演示身份：{identity.title}</p>
+        <ul className="m-0 grid list-none gap-2 p-0 text-sm sm:grid-cols-2">
+          {orgRegions.filter((region) => region.countries.some((country) => visibleCountries.includes(country))).map((region) => (
+            <li key={region.id} className="rounded-md bg-muted/40 px-3 py-2"><strong>{region.name}</strong><span className="ml-2 text-muted-foreground">{region.countries.filter((country) => visibleCountries.includes(country)).join("、")}</span></li>
+          ))}
+        </ul>
+      </section>
+      <BrandInfoCard key={identity.id} notify={notify} />
+      <ProjectsCard key={identity.id} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { ProjectEditorDialog } from "./ProjectEditorDialog";
 
 /** 左上角项目切换：项目 = 产品线，切换后「品牌与项目」页、提示词页按该项目取数 */
 export function ProjectSwitcher() {
-  const { projects, currentProject, setCurrentProjectId } = useDashboard();
+  const { visibleProjects: projects, currentProject, setCurrentProjectId, permissions, visibleCountries } = useDashboard();
   const [creating, setCreating] = useState(false);
 
   return (
@@ -44,7 +44,7 @@ export function ProjectSwitcher() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-foreground">{project.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">
-                    {project.platforms.length} 个平台
+                    {project.markets.filter((market) => visibleCountries.includes(market)).join("、")}
                     {project.dataReady ? "" : " · 未采集"}
                   </span>
                 </span>
@@ -52,6 +52,7 @@ export function ProjectSwitcher() {
               </DropdownMenu.Item>
             ))}
             <div className="my-1 h-px bg-border/70" />
+            {permissions.editProjects ? (
             <DropdownMenu.Item
               className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 font-medium text-foreground outline-none hover:bg-muted focus:bg-muted"
               onSelect={() => setCreating(true)}
@@ -59,6 +60,7 @@ export function ProjectSwitcher() {
               <Plus size={13} />
               新建项目
             </DropdownMenu.Item>
+            ) : null}
             <DropdownMenu.Item asChild>
               <Link
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 text-muted-foreground no-underline outline-none hover:bg-muted hover:text-foreground focus:bg-muted"
