@@ -12,6 +12,8 @@ import { SectionIntro, SegmentPills } from "@/features/overview/components/primi
 
 type Polarity = "全部" | "正向" | "负向";
 
+const claimColumns = "grid grid-cols-[16px_minmax(0,1fr)_64px_224px_48px] gap-3 px-5 text-left";
+
 function pct(pos: number, neg: number) {
   return pos + neg > 0 ? Math.round((pos / (pos + neg)) * 1000) / 10 : 0;
 }
@@ -72,7 +74,7 @@ function ClaimRow({ claim, open, onToggle }: { claim: SentimentClaim; open: bool
   return (
     <div className="border-b border-border/50 last:border-b-0">
       <button
-        className="grid w-full grid-cols-[16px_minmax(0,1fr)_64px_minmax(120px,auto)_48px] items-center gap-3 px-5 py-2.5 text-left text-xs hover:bg-muted/30"
+        className={cn(claimColumns, "w-full items-center py-2.5 text-xs hover:bg-muted/30")}
         onClick={onToggle}
         type="button"
       >
@@ -101,7 +103,7 @@ function ClaimRow({ claim, open, onToggle }: { claim: SentimentClaim; open: bool
   );
 }
 
-export function SentimentThemeBreakdown() {
+export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.ReactNode }) {
   const [polarity, setPolarity] = useState<Polarity>("全部");
   const [openTheme, setOpenTheme] = useState<string | null>(sentimentThemes[0]?.theme ?? null);
   const [openClaim, setOpenClaim] = useState<string | null>(null);
@@ -126,15 +128,18 @@ export function SentimentThemeBreakdown() {
     <section className="grid gap-3">
       <SectionIntro
         right={
-          <SegmentPills
+          <div className="flex flex-wrap items-center gap-2">
+            {viewSwitcher}
+            <SegmentPills
               onChange={setPolarity}
               options={[
                 { value: "全部", label: "全部" },
                 { value: "正向", label: "正向" },
                 { value: "负向", label: "负向" },
               ]}
-            value={polarity}
-          />
+              value={polarity}
+            />
+          </div>
         }
         title="评价主题"
         tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
@@ -171,7 +176,7 @@ export function SentimentThemeBreakdown() {
                 </button>
                 {open ? (
                   <div className="border-t border-border/40 bg-muted/10">
-                    <div className="grid grid-cols-[16px_minmax(0,1fr)_64px_minmax(120px,auto)_48px] gap-3 px-5 py-2 text-[11px] text-muted-foreground">
+                    <div className={cn(claimColumns, "py-2 text-[11px] text-muted-foreground")}>
                       <span />
                       <span>说法</span>
                       <span>倾向</span>

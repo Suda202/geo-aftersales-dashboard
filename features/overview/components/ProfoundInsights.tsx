@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 import { factClaims, sentimentThemes, type EvidenceSource, type FactClaim, type SentimentClaim } from "@/features/overview/data/perception.mock";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
+import { SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
 
 type ChatRecord = { qid: string; platform: string; region: string; answerHtml: string };
 type SourceKind = "自有官网" | "竞品官网" | "社交媒体" | "第三方";
@@ -144,6 +145,12 @@ export function SentimentHighlights() {
 }
 
 export function SentimentThemeExplorer() {
+  const [view, setView] = useState<"列表" | "下钻">("列表");
+  const viewSwitcher = <SegmentPills onChange={setView} options={[{ value: "列表", label: "列表" }, { value: "下钻", label: "下钻" }]} value={view} />;
+  return view === "列表" ? <SentimentThemeBreakdown viewSwitcher={viewSwitcher} /> : <SentimentThemeDetail viewSwitcher={viewSwitcher} />;
+}
+
+function SentimentThemeDetail({ viewSwitcher }: { viewSwitcher: React.ReactNode }) {
   const { chats, error } = useChats();
   const [theme, setTheme] = useState(sentimentThemes[0]?.theme ?? "");
   const [attribute, setAttribute] = useState<SentimentClaim | null>(sentimentThemes[0]?.claims[0] ?? null);
@@ -152,7 +159,7 @@ export function SentimentThemeExplorer() {
   const answer = example ? findAnswer(chats, example.qid, example.platform, example.region, example.sentence) : "";
   return (
     <section className="grid gap-3">
-      <SectionIntro title="评价主题" />
+      <SectionIntro right={viewSwitcher} title="评价主题" />
       <Card className="grid min-h-[360px] overflow-hidden rounded-lg border border-border/70 bg-card p-0 shadow-none lg:grid-cols-[220px_260px_minmax(0,1fr)]">
         <div className="border-b border-border/60 p-3 lg:border-b-0 lg:border-r">
           {sentimentThemes.map((item) => <button className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs", item.theme === theme ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted/50")} key={item.theme} onClick={() => { setTheme(item.theme); setAttribute(item.claims[0] ?? null); }} type="button">{item.theme}<ChevronRight size={13} /></button>)}
