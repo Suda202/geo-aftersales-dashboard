@@ -43,6 +43,8 @@ export type BrandFact = {
   text: string;
   origin: "官网" | "手动添加";
   active: boolean;
+  /** 手动改过文字的事实标「已编辑」 */
+  edited?: boolean;
 };
 
 export type FactClaim = {

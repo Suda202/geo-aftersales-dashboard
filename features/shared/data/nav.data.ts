@@ -50,6 +50,15 @@ export const navItems: NavItem[] = [
     group: "setting"
   },
   {
+    id: "facts",
+    label: "品牌事实",
+    icon: "✅",
+    description: "品牌自己声明的可核查事实，概览「准确性」拿 AI 说法逐条比对",
+    href: "/facts",
+    priority: "P1",
+    group: "setting"
+  },
+  {
     id: "settings",
     label: "品牌与项目",
     icon: "⚙️",

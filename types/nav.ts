@@ -6,6 +6,7 @@ export type NavId =
   | "knowledge"
   | "brands"
   | "personas"
+  | "facts"
   | "settings";
 
 export type NavGroupId = "assistant" | "general" | "setting";

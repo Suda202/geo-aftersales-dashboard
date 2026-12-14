@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, CircleCheck, CircleHelp, CircleX, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, CircleHelp, CircleX, RotateCcw } from "lucide-react";
 import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
 import { DeltaText } from "@/features/shared/components/DeltaText";
+import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 import {
-  brandFacts,
   factCheckTrend,
   factClaims,
   type BrandFact,
@@ -40,9 +41,10 @@ function VerdictChip({ verdict }: { verdict: FactVerdict }) {
 type FactRow = BrandFact & { supported: number; contradicted: number; claims: FactClaim[] };
 
 function useFactRows() {
+  const { facts } = useDashboard();
   return useMemo<FactRow[]>(
     () =>
-      brandFacts.map((f) => {
+      facts.map((f) => {
         const claims = factClaims.filter((c) => c.factId === f.id);
         return {
           ...f,
@@ -51,11 +53,12 @@ function useFactRows() {
           claims,
         };
       }),
-    []
+    [facts]
   );
 }
 
 export function AccuracyMetrics() {
+  const { facts } = useDashboard();
   const counts = useMemo(() => {
     const checked = factClaims.filter((c) => c.verdict !== "未覆盖");
     const contradicted = factClaims.filter((c) => c.verdict === "矛盾");
@@ -92,7 +95,7 @@ export function AccuracyMetrics() {
     },
     {
       label: "已启用事实",
-      value: `${brandFacts.filter((f) => f.active).length} / ${brandFacts.length}`,
+      value: `${facts.filter((f) => f.active).length} / ${facts.length}`,
       note: "停用的事实不参与核对",
       delta: 0,
       lowerBetter: false,
@@ -196,7 +199,8 @@ export function FactCheckSummary() {
 }
 
 function ClaimDetail({ claim }: { claim: FactClaim }) {
-  const fact = brandFacts.find((f) => f.id === claim.factId);
+  const { facts } = useDashboard();
+  const fact = facts.find((f) => f.id === claim.factId);
   return (
     <div className="grid gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5">
       <EvidenceMeta platform={claim.platform} prompt={claim.prompt} qid={claim.qid} region={claim.region} />
@@ -207,6 +211,8 @@ function ClaimDetail({ claim }: { claim: FactClaim }) {
           <span className="text-muted-foreground">
             依事实 <span className="font-medium text-foreground/80">{fact.id}</span>：{fact.text}
           </span>
+        ) : claim.factId ? (
+          <span className="text-muted-foreground">依据的事实 {claim.factId} 已从事实库删除，下一轮核对不再比对</span>
         ) : (
           <span className="text-muted-foreground">事实库没有对应条目，先补事实</span>
         )}
@@ -439,61 +445,38 @@ export function ContradictionSources() {
   );
 }
 
-export function FactLibrary({ notify }: { notify?: (message: string) => void }) {
-  const [facts, setFacts] = useState(brandFacts);
+/** 事实库在「系统设置 · 品牌事实」维护；这里只给入口和覆盖概况 */
+export function FactLibraryEntry() {
   const rows = useFactRows();
+  const active = rows.filter((f) => f.active);
+  const withContradiction = rows.filter((f) => f.contradicted > 0);
   return (
     <section className="grid gap-3">
       <SectionIntro
-        description="品牌自己声明的可核查事实。AI 说法只和启用中的事实比对，停用的事实保留记录但不参与核对。"
-        right={
-          <Button className="h-8 gap-1.5 rounded-md px-3 text-xs" onClick={() => notify?.("演示环境：新增事实将进入品牌与项目设置 · 事实库")} size="sm" type="button" variant="secondary">
-            管理事实
-          </Button>
-        }
+        description="AI 说法只和启用中的事实比对。事实库在「系统设置 · 品牌事实」维护，可以手动添加、CSV 批量上传、从官网起草，也可以停用过时的事实。"
         title="品牌事实库"
         tooltip="价格、规格、售后条款、认证这类买家会拿来决策、又最容易说错的，优先补进事实库。事实库没覆盖的说法不会出现矛盾，只会停在「未覆盖」。"
       />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid grid-cols-[56px_88px_minmax(0,1.6fr)_84px_76px_84px_88px] items-center gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
-          <span>编号</span>
-          <span>分类</span>
-          <span>事实</span>
-          <span>来源</span>
-          <span className="text-right">支持</span>
-          <span className="text-right">矛盾</span>
-          <span className="text-right">状态</span>
+      <Card className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border/70 bg-card px-5 py-4 shadow-none">
+        <div className="flex flex-wrap gap-x-8 gap-y-2 text-xs">
+          <span>
+            <span className="text-muted-foreground">启用中 </span>
+            <span className="font-semibold tabular-nums">{active.length}</span>
+            <span className="text-muted-foreground"> / {rows.length} 条</span>
+          </span>
+          <span>
+            <span className="text-muted-foreground">有说法与之矛盾 </span>
+            <span className={cn("font-semibold tabular-nums", withContradiction.length > 0 && "text-rose-600")}>{withContradiction.length}</span>
+            <span className="text-muted-foreground"> 条{withContradiction.length ? `（${withContradiction.map((f) => f.id).join("、")}）` : ""}</span>
+          </span>
         </div>
-        {facts.map((f) => {
-          const row = rows.find((r) => r.id === f.id);
-          return (
-            <div className="grid grid-cols-[56px_88px_minmax(0,1.6fr)_84px_76px_84px_88px] items-center gap-3 border-b border-border/50 px-5 py-2.5 text-xs last:border-b-0" key={f.id}>
-              <span className="tabular-nums text-muted-foreground">{f.id}</span>
-              <span className="truncate">{f.category}</span>
-              <span className={cn("truncate", !f.active && "text-muted-foreground line-through")} title={f.text}>{f.text}</span>
-              <span className="truncate text-[11px] text-muted-foreground">{f.origin}</span>
-              <span className="text-right tabular-nums">{row?.supported || <span className="text-muted-foreground/50">–</span>}</span>
-              <span className={cn("text-right tabular-nums", row && row.contradicted > 0 && "font-semibold text-rose-600")}>
-                {row?.contradicted || <span className="text-muted-foreground/50">–</span>}
-              </span>
-              <span className="flex justify-end">
-                <button
-                  className={cn(
-                    "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                    f.active ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-muted text-muted-foreground"
-                  )}
-                  onClick={() => {
-                    setFacts((cur) => cur.map((x) => (x.id === f.id ? { ...x, active: !x.active } : x)));
-                    notify?.(`事实 ${f.id} 已${f.active ? "停用" : "启用"}，下一轮核对生效`);
-                  }}
-                  type="button"
-                >
-                  {f.active ? "启用中" : "已停用"}
-                </button>
-              </span>
-            </div>
-          );
-        })}
+        <Link
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-secondary px-3 text-xs font-medium text-foreground hover:bg-muted"
+          href="/facts"
+        >
+          管理品牌事实
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
       </Card>
     </section>
   );
@@ -506,7 +489,7 @@ export function AccuracyContent({ notify }: { notify?: (message: string) => void
       <ContradictionsBlock notify={notify} />
       <ClaimsTable />
       <ContradictionSources />
-      <FactLibrary notify={notify} />
+      <FactLibraryEntry />
     </>
   );
 }

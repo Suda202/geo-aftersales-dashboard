@@ -8,6 +8,7 @@ import {
   Brain,
   ChartColumn,
   ClipboardCheck,
+  ListChecks,
   Settings,
   Tags,
   Users,
@@ -29,6 +30,7 @@ const navIcons: Record<NavId, LucideIcon> = {
   knowledge: BookOpen,
   brands: Tags,
   personas: Users,
+  facts: ListChecks,
   settings: Settings,
 };
 

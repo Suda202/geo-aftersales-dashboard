@@ -5,6 +5,7 @@ import { brandRows, type BrandRow } from "@/features/brands/data/brands.mock";
 import { defaultGlobalFilters } from "@/features/shared/data/filter-options";
 import { initialBrandProfile, initialProjects, type BrandProfile, type Project } from "@/features/shared/data/projects";
 import type { GlobalFilterState } from "@/types/analytics";
+import { brandFacts, type BrandFact } from "@/features/overview/data/perception.mock";
 
 type DashboardContextValue = {
   /** 全局筛选状态 */
@@ -22,6 +23,9 @@ type DashboardContextValue = {
   /** 全部项目的品牌；「品牌与项目」页编辑、提示词详情的品牌对比都读这一份 */
   brands: BrandRow[];
   setBrands: React.Dispatch<React.SetStateAction<BrandRow[]>>;
+  /** 品牌事实库（按项目）：「品牌事实」设置页编辑，概览「准确性」读同一份 */
+  facts: BrandFact[];
+  setFacts: (updater: (current: BrandFact[]) => BrandFact[]) => void;
   /** Toast 通知 */
   toast: string;
   notify: (message: string) => void;
@@ -73,6 +77,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   const [currentProjectId, setCurrentProjectId] = useState(initialProjects[0].id);
   const [brands, setBrands] = useState<BrandRow[]>(brandRows);
   const [brandProfile, setBrandProfile] = useState<BrandProfile>(initialBrandProfile);
+  const [factsByProject, setFactsByProject] = useState<Record<string, BrandFact[]>>({ [initialProjects[0].id]: brandFacts });
   const [toast, setToast] = useState("");
 
   const notify = useCallback((message: string) => {
@@ -132,6 +137,12 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const currentProject = projects.find((project) => project.id === currentProjectId) ?? projects[0];
+  const facts = factsByProject[currentProject.id] ?? [];
+  const setFacts = useCallback(
+    (updater: (current: BrandFact[]) => BrandFact[]) =>
+      setFactsByProject((all) => ({ ...all, [currentProject.id]: updater(all[currentProject.id] ?? []) })),
+    [currentProject.id]
+  );
 
   return (
     <DashboardContext.Provider
@@ -147,6 +158,8 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
         saveBrandProfile,
         brands,
         setBrands,
+        facts,
+        setFacts,
         toast,
         notify,
       }}
