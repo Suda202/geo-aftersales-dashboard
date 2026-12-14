@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/ui";
 import { AliasInput } from "@/components/AliasInput";
+import { parseDomains } from "@/lib/domains";
 import { cn } from "@/lib/utils";
 import { aiPlatformOptions, languageOptions, marketOptions, type Project } from "@/features/shared/data/projects";
 import { useDashboard, type CompetitorInput } from "@/features/shared/providers/DashboardProvider";
@@ -26,11 +27,11 @@ export function ProjectEditorDialog({
   const [markets, setMarkets] = useState<string[]>(project?.markets ?? ["新加坡", "马来西亚"]);
   const [languages, setLanguages] = useState<string[]>((project?.languages ?? ["英语"]).slice(0, 1));
   const [platforms, setPlatforms] = useState<string[]>(project?.platforms ?? aiPlatformOptions);
-  const [competitors, setCompetitors] = useState<CompetitorInput[]>(() =>
+  const [competitors, setCompetitors] = useState<(Omit<CompetitorInput, "domains"> & { domainText: string })[]>(() =>
     project
       ? brands
           .filter((brand) => brand.projectId === project.id && !brand.isCurrent)
-          .map((brand) => ({ id: brand.id, name: brand.name, aliases: brand.aliases, domain: brand.domains[0] ?? "" }))
+          .map((brand) => ({ id: brand.id, name: brand.name, aliases: brand.aliases, domainText: brand.domains.join("\n") }))
       : []
   );
 
@@ -44,17 +45,19 @@ export function ProjectEditorDialog({
     languages.length === 0 && "语言",
     platforms.length === 0 && "AI 平台",
   ].filter(Boolean) as string[];
-  const canSave = missing.length === 0 && !duplicate;
+  const domainError = namedCompetitors.some((item) => parseDomains(item.domainText).invalid.length > 0);
+  const canSave = missing.length === 0 && !duplicate && !domainError;
 
   function save() {
     if (!canSave) return;
+    const inputs = namedCompetitors.map(({ domainText, ...item }) => ({ ...item, domains: parseDomains(domainText).domains }));
     const fields = { name: name.trim(), markets, languages, platforms };
     if (project) {
-      updateProject(project.id, fields, competitors);
+      updateProject(project.id, fields, inputs);
       notify(`已保存项目「${fields.name}」。`);
       onSaved?.(project.id);
     } else {
-      const id = addProject(fields, competitors);
+      const id = addProject(fields, inputs);
       notify(`已新建项目「${fields.name}」，接下来在「提示词」页添加主题和提示词。`);
       onSaved?.(id);
     }
@@ -124,14 +127,16 @@ export function ProjectEditorDialog({
                   placeholder="竞品名称"
                   value={item.name}
                 />
-                <input
+                <textarea
                   aria-label={`竞品${index + 1}域名`}
-                  className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-primary/60"
+                  aria-invalid={parseDomains(item.domainText).invalid.length > 0}
+                  rows={2}
+                  className="min-w-0 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground outline-none focus:border-primary/60"
                   onChange={(event) =>
-                    setCompetitors((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, domain: event.target.value } : row)))
+                    setCompetitors((current) => current.map((row, rowIndex) => (rowIndex === index ? { ...row, domainText: event.target.value } : row)))
                   }
-                  placeholder="竞品域名，如 example.com"
-                  value={item.domain}
+                  placeholder="域名用换行或逗号分隔"
+                  value={item.domainText}
                 />
                 <button
                   aria-label={`删除竞品${item.name || index + 1}`}
@@ -154,7 +159,7 @@ export function ProjectEditorDialog({
               <Button
                 className="h-8 w-fit gap-1.5 px-3 text-xs"
                 disabled={competitors.length >= MAX_COMPETITORS}
-                onClick={() => setCompetitors((current) => [...current, { name: "", aliases: [], domain: "" }])}
+                onClick={() => setCompetitors((current) => [...current, { name: "", aliases: [], domainText: "" }])}
                 size="sm"
                 type="button"
                 variant="secondary"
@@ -164,6 +169,7 @@ export function ProjectEditorDialog({
               </Button>
               <span className="text-[11px] text-muted-foreground">项目内所有国家共用这组竞品。</span>
             </div>
+            {domainError ? <p className="m-0 text-xs text-destructive">请检查竞品域名格式。</p> : null}
             {duplicate ? <p className="m-0 text-xs text-destructive">竞品名称重复。</p> : null}
           </div>
         </div>

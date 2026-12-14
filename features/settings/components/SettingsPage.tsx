@@ -8,6 +8,7 @@ import { ProjectEditorDialog } from "@/components/layout/AppShell/ProjectEditorD
 import type { BrandProfile, Project } from "@/features/shared/data/projects";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 import { ALIAS_SEPARATOR, splitAliases } from "@/lib/aliases";
+import { parseDomains } from "@/lib/domains";
 import { cn } from "@/lib/utils";
 
 type PageProps = {
@@ -61,10 +62,13 @@ function BrandInfoCard({ notify }: PageProps) {
   const [draft, setDraft] = useState<BrandProfile>(brandProfile);
   const [aliasInput, setAliasInput] = useState("");
 
-  const canSave = draft.companyName.trim() && draft.brandName.trim() && draft.domain.trim();
+  const [domainText, setDomainText] = useState("");
+  const { domains, invalid } = parseDomains(domainText);
+  const canSave = draft.companyName.trim() && draft.brandName.trim() && domains.length > 0 && invalid.length === 0;
 
   function begin() {
     setDraft(brandProfile);
+    setDomainText(brandProfile.domains.join("\n"));
     setAliasInput("");
     setEditing(true);
   }
@@ -106,7 +110,7 @@ function BrandInfoCard({ notify }: PageProps) {
     saveBrandProfile({
       companyName: draft.companyName.trim(),
       brandName: draft.brandName.trim(),
-      domain: draft.domain.trim().replace(/^https?:\/\//, "").replace(/\/$/, ""),
+      domains,
       aliases: draft.aliases.map((alias) => alias.trim()).filter(Boolean),
     });
     setEditing(false);
@@ -161,11 +165,14 @@ function BrandInfoCard({ notify }: PageProps) {
           )}
         </label>
         <label className="grid gap-2">
-          <FieldLabel required>品牌域名</FieldLabel>
+          <FieldLabel required>官网域名</FieldLabel>
           {editing ? (
-            <input className={inputClass} onChange={(event) => setDraft({ ...draft, domain: event.target.value })} placeholder="example.com" value={draft.domain} />
+            <>
+              <textarea aria-label="官网域名" aria-invalid={invalid.length > 0} className={cn(inputClass, "h-auto min-h-16 py-2")} onChange={(event) => setDomainText(event.target.value)} placeholder="多个域名用换行或逗号分隔" rows={2} value={domainText} />
+              {invalid.length > 0 ? <span className="break-all text-xs text-destructive">域名格式不正确：{invalid.join("、")}</span> : null}
+            </>
           ) : (
-            <ReadValue empty={!view.domain}>{view.domain}</ReadValue>
+            <ReadValue empty={view.domains.length === 0}><span className="break-all">{view.domains.join("、")}</span></ReadValue>
           )}
         </label>
 
@@ -287,7 +294,7 @@ function ProjectsCard() {
                         {competitors.map((brand) => (
                           <li className="text-xs" key={brand.id}>
                             <span className="font-medium text-foreground">{brand.name}</span>
-                            {brand.domains[0] ? <span className="ml-1.5 text-muted-foreground">{brand.domains[0]}</span> : null}
+                            {brand.domains.length > 0 ? <span className="ml-1.5 break-all text-muted-foreground">{brand.domains.join("、")}</span> : null}
                           </li>
                         ))}
                       </ul>

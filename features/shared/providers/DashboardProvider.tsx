@@ -32,7 +32,7 @@ type DashboardContextValue = {
 };
 
 /** 项目设置里编辑的竞品：名称 + 别名 + 域名；id 有值表示已有竞品 */
-export type CompetitorInput = { id?: string; name: string; aliases: string[]; domain: string };
+export type CompetitorInput = { id?: string; name: string; aliases: string[]; domains: string[] };
 
 const competitorColors = ["#0f8f8f", "#2769d8", "#884fe6", "#e07a1f", "#d23f6b", "#5b6b7f"];
 
@@ -44,7 +44,7 @@ function applyCompetitors(current: BrandRow[], project: Project, competitors: Co
     .filter((item) => item.name.trim())
     .map((item, index): BrandRow => {
       const name = item.name.trim();
-      const domains = item.domain.trim() ? [item.domain.trim()] : [];
+      const domains = item.domains;
       const old = item.id ? existing.get(item.id) : undefined;
       const aliases = [...new Set(item.aliases.map((alias) => alias.trim()).filter((alias) => alias && alias.toLowerCase() !== name.toLowerCase()))];
       if (old) {
@@ -53,7 +53,7 @@ function applyCompetitors(current: BrandRow[], project: Project, competitors: Co
           name,
           trackedName: name,
           aliases,
-          domains: [...domains, ...old.domains.slice(1).filter((domain) => !domains.includes(domain))],
+          domains,
         };
       }
       return {
@@ -112,7 +112,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
           competitors ??
             current
               .filter((brand) => brand.projectId === id && !brand.isCurrent)
-              .map((brand) => ({ id: brand.id, name: brand.name, aliases: brand.aliases, domain: brand.domains[0] ?? "" }))
+              .map((brand) => ({ id: brand.id, name: brand.name, aliases: brand.aliases, domains: brand.domains }))
         )
       );
     },
@@ -129,7 +129,7 @@ export function DashboardProvider({ children }: { children: React.ReactNode }) {
               name: profile.brandName,
               trackedName: profile.brandName,
               aliases: profile.aliases,
-              domains: [profile.domain, ...brand.domains.slice(1)].filter((domain, index, list) => domain && list.indexOf(domain) === index),
+              domains: profile.domains,
             }
           : brand
       )

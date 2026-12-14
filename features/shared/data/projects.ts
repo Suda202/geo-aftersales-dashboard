@@ -49,13 +49,13 @@ export const initialProjects: Project[] = [
 export type BrandProfile = {
   companyName: string;
   brandName: string;
-  domain: string;
+  domains: string[];
   aliases: string[];
 };
 
 export const initialBrandProfile: BrandProfile = {
   companyName: "Lexy Electrical",
   brandName: "Bewinch",
-  domain: "bewinch.com",
+  domains: ["bewinch.com"],
   aliases: ["碧云泉"],
 };
