@@ -27,8 +27,8 @@ import {
 import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
 import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix";
 import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
-import { NegativeDrivers, ObjectionsBlock, SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
-import { AccuracyContent, AccuracyTabsHint } from "@/features/overview/components/AccuracyContent";
+import { ObjectionsBlock, SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
+import { AccuracyContent } from "@/features/overview/components/AccuracyContent";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
 import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
@@ -2291,8 +2291,6 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
 // ── 情感 Tab ──
 
 /** 情感矩阵开关 */
-const SHOW_SENTIMENT_MATRIX = true;
-
 function SentimentContent({ filters }: { filters: GlobalFilterState }) {
   const trendData = filterTrendByDate(sentimentTrend, filters.dateRange);
   const legend = [
@@ -2337,18 +2335,8 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
         />
       </AnalysisBlock>
       <SentimentThemeBreakdown />
-      <NegativeDrivers />
       <ObjectionsBlock />
-      {SHOW_SENTIMENT_MATRIX && (
-        <DimensionMatrix
-          colDims={["brand", "platform", "topic", "tag", "region", "persona"]}
-          defaultCol="brand"
-          defaultRow="theme"
-          metric="sentiment"
-          rowDims={["platform", "theme", "topic", "tag", "region", "persona"]}
-          title="情感矩阵"
-        />
-      )}
+      <DimensionMatrix colDims={["brand"]} defaultCol="brand" defaultRow="theme" metric="sentiment" rowDims={["theme"]} title="情感矩阵" />
     </>
   );
 }
@@ -2420,7 +2408,6 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
     sentiment: <SentimentContent filters={filters} />,
     accuracy: (
       <div className="grid gap-6">
-        <AccuracyTabsHint />
         <AccuracyContent notify={notify} />
       </div>
     ),

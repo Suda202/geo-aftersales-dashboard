@@ -5,10 +5,10 @@ import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { objections, sentimentThemes, type ClaimExample, type EvidenceSource, type SentimentClaim } from "@/features/overview/data/perception.mock";
-import { SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
+import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 
-// 情感下钻：主题 → 说法 → 回答原文与引用页（对齐 Profound Theme / Attribute / Claim 与 Negative Sentiment Drivers）
-// 反对理由：AI 劝买家别选本品牌的理由（对齐 Peec Brand Perception · Objections）
+// 情感下钻：主题 → 说法 → 回答原文与引用页（参考 Profound Theme / Attribute / Claim）
+// 反对理由：AI 劝买家别选本品牌的理由（参考 Peec Brand Perception · Objections）
 
 type Polarity = "全部" | "正向" | "负向";
 
@@ -103,7 +103,6 @@ function ClaimRow({ claim, open, onToggle }: { claim: SentimentClaim; open: bool
 
 export function SentimentThemeBreakdown() {
   const [polarity, setPolarity] = useState<Polarity>("全部");
-  const [query, setQuery] = useState("");
   const [openTheme, setOpenTheme] = useState<string | null>(sentimentThemes[0]?.theme ?? null);
   const [openClaim, setOpenClaim] = useState<string | null>(null);
 
@@ -115,35 +114,30 @@ export function SentimentThemeBreakdown() {
           const neg = t.claims.filter((c) => c.polarity === "负向").reduce((n, c) => n + c.count, 0);
           const claims = t.claims
             .filter((c) => polarity === "全部" || c.polarity === polarity)
-            .filter((c) => !query.trim() || c.label.includes(query.trim()) || c.examples.some((e) => e.sentence.toLowerCase().includes(query.trim().toLowerCase())))
             .sort((a, b) => b.count - a.count);
           return { theme: t.theme, pos, neg, claims };
         })
         .filter((t) => t.claims.length > 0)
         .sort((a, b) => b.pos + b.neg - (a.pos + a.neg)),
-    [polarity, query]
+    [polarity]
   );
 
   return (
     <section className="grid gap-3">
       <SectionIntro
-        description="主题 → 说法 → 回答原文与引用页。说法与次数来自 Bewinch 售前诊断的句级判读，主题归类为演示划分。"
         right={
-          <div className="flex flex-wrap items-center gap-2">
-            <SegmentPills
+          <SegmentPills
               onChange={setPolarity}
               options={[
                 { value: "全部", label: "全部" },
                 { value: "正向", label: "正向" },
                 { value: "负向", label: "负向" },
               ]}
-              value={polarity}
-            />
-            <SearchInput onChange={setQuery} placeholder="搜索说法或原文" value={query} />
-          </div>
+            value={polarity}
+          />
         }
         title="评价主题"
-        tooltip="把 AI 对品牌的评价拆成单条说法，按语义归到主题下。每个主题的正向占比 = 正向次数 ÷（正向 + 负向）。点开说法可以看到 AI 回答里的原句和这条回答引用的网页。"
+        tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="grid grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
@@ -198,101 +192,13 @@ export function SentimentThemeBreakdown() {
   );
 }
 
-/** 负向驱动来源：把负向说法所在回答的引用页按域名汇总，回答「该先去改哪些页面」 */
-export function NegativeDrivers() {
-  const rows = useMemo(() => {
-    const byHost = new Map<string, { host: string; claims: Set<string>; chats: Set<string>; urls: Map<string, EvidenceSource> }>();
-    let uncited = 0;
-    const uncitedClaims = new Set<string>();
-    for (const t of sentimentThemes) {
-      for (const c of t.claims) {
-        if (c.polarity !== "负向") continue;
-        for (const e of c.examples) {
-          const chat = `${e.platform}|${e.region}|${e.qid}`;
-          if (e.sources.length === 0) {
-            uncited += 1;
-            uncitedClaims.add(c.label);
-          }
-          for (const s of e.sources) {
-            const row = byHost.get(s.host) ?? { host: s.host, claims: new Set(), chats: new Set(), urls: new Map() };
-            row.claims.add(c.label);
-            row.chats.add(chat);
-            if (!row.urls.has(s.host)) row.urls.set(s.host, s);
-            byHost.set(s.host, row);
-          }
-        }
-      }
-    }
-    return {
-      hosts: [...byHost.values()].sort((a, b) => b.claims.size - a.claims.size || b.chats.size - a.chats.size),
-      uncited,
-      uncitedClaims: [...uncitedClaims],
-    };
-  }, []);
-
-  return (
-    <section className="grid gap-3">
-      <SectionIntro
-        description="负向说法出现的回答里，AI 引用了哪些网页。先改自有页面，再联系第三方页面补充事实。"
-        title="负向驱动来源"
-        tooltip="对齐 Profound 的 Negative Sentiment Drivers：按负向说法所在回答的引用页汇总到域名。没有引用来源的负向说法单独列出，这类说法来自模型自身判断，只能靠补充第三方内容去影响。"
-      />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(0,1.6fr)_80px_80px] gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
-          <span>引用域名</span>
-          <span>关联的负向说法</span>
-          <span className="text-right">负向说法</span>
-          <span className="text-right">回答数</span>
-        </div>
-        {rows.hosts.map((r) => (
-          <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(0,1.6fr)_80px_80px] items-start gap-3 border-b border-border/50 px-5 py-3 text-xs" key={r.host}>
-            <span className="grid gap-1">
-              <span className="font-medium">{r.host}</span>
-              <span className="flex flex-wrap gap-1">
-                {[...r.urls.values()].map((s) => (
-                  <a className="truncate text-[11px] text-primary hover:underline" href={s.url} key={s.url} rel="noreferrer" target="_blank" title={s.url}>
-                    {s.title || s.url}
-                  </a>
-                ))}
-              </span>
-            </span>
-            <span className="flex flex-wrap gap-1">
-              {[...r.claims].map((c) => (
-                <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[11px] text-rose-700" key={c}>
-                  {c}
-                </span>
-              ))}
-            </span>
-            <span className="text-right font-semibold tabular-nums">{r.claims.size}</span>
-            <span className="text-right tabular-nums text-muted-foreground">{r.chats.size}</span>
-          </div>
-        ))}
-        <div className="grid grid-cols-[minmax(180px,0.8fr)_minmax(0,1.6fr)_80px_80px] items-start gap-3 bg-muted/20 px-5 py-3 text-xs">
-          <span className="font-medium text-muted-foreground">无引用来源</span>
-          <span className="flex flex-wrap gap-1">
-            {rows.uncitedClaims.map((c) => (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground" key={c}>
-                {c}
-              </span>
-            ))}
-          </span>
-          <span className="text-right font-semibold tabular-nums">{rows.uncitedClaims.length}</span>
-          <span className="text-right tabular-nums text-muted-foreground">{rows.uncited}</span>
-        </div>
-      </Card>
-    </section>
-  );
-}
-
 export function ObjectionsBlock() {
   const [open, setOpen] = useState<string | null>(null);
   const max = Math.max(...objections.map((o) => o.chats), 1);
   return (
     <section className="grid gap-3">
       <SectionIntro
-        description="AI 在回答里提醒买家慎选 Bewinch 的理由，按意思归组，每组附原话、所在提示词和引用页。"
         title="反对理由"
-        tooltip="对齐 Peec Brand Perception 的 Objections。区分两类：事实上成立的（如加水频率）是产品反馈；事实上不成立或缺少证据的（如缺少第三方测评）是内容和 PR 能解决的问题。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         {objections.map((o) => {

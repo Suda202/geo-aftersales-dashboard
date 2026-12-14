@@ -77,14 +77,15 @@ export const brandFacts: BrandFact[] = [
   { id: "F10", category: "温控", text: "G3c 带制冰与冷水功能，仅 220–230V 版本", origin: "手动添加", active: false },
 ];
 
-export const factCheckTrend = [
-  { date: "09/08", 支持: 22, 矛盾: 5 },
-  { date: "09/09", 支持: 25, 矛盾: 4 },
-  { date: "09/10", 支持: 24, 矛盾: 5 },
-  { date: "09/11", 支持: 27, 矛盾: 3 },
-  { date: "09/12", 支持: 28, 矛盾: 4 },
-  { date: "09/13", 支持: 30, 矛盾: 3 },
-  { date: "09/14", 支持: 31, 矛盾: 3 },
+/** 准确率 = 支持 ÷（支持 + 矛盾）逐日走势（演示）；最后一天 = 本期 19 条说法的真实判定 12 ÷ 15 */
+export const accuracyTrend = [
+  { date: "09/08", value: 71.4 },
+  { date: "09/09", value: 73.3 },
+  { date: "09/10", value: 72.2 },
+  { date: "09/11", value: 76.5 },
+  { date: "09/12", value: 75.0 },
+  { date: "09/13", value: 78.6 },
+  { date: "09/14", value: 80.0 },
 ];
 
 export const sentimentThemes: SentimentTheme[] = [

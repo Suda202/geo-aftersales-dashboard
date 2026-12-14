@@ -30,7 +30,6 @@ const dimMeta: Record<MatrixDim, { label: string; icon: LucideIcon; members: str
 const brandColors: Record<string, string> = { Bewinch: "#4bb62f", Coway: "#2769d8", Novita: "#d9822b", Sterra: "#884fe6" };
 const platformColors: Record<string, string> = { ChatGPT: "#10A37F", AIO: "#4285F4", Gemini: "#8E75FF", Perplexity: "#10B981" };
 const OWNED = new Set(["Bewinch", "bewinch.com"]);
-const metricsFallback = 72;
 
 // ── 数值（演示模拟，Bewinch 主题×平台提及率为真实采集值） ──
 
@@ -45,24 +44,16 @@ const factors: Partial<Record<MatrixDim, Record<string, number>>> = {
   persona: { 小户型公寓住户: 1.12, 租房家庭: 0.96, "婴幼儿/老人家庭": 0.86 },
 };
 
-/** 评价主题的正向占比取自分主题判读，不再乘系数 */
-const sentimentThemeShare: Record<string, number> = {
-  安装便利: 95.3,
-  机身尺寸: 98.1,
-  滤芯成本: 33.3,
-  水温控制: 100,
-  净化效果: 80,
-  综合评价: 100,
-};
-const sentimentBrandShare: Record<string, number> = { Bewinch: 95.2, Coway: 81.7, Novita: 69.7, Sterra: 58.7 };
-
-const sentimentFactors: Partial<Record<MatrixDim, Record<string, number>>> = {
-  theme: {},
-  platform: { ChatGPT: 1.02, AIO: 1.06, Gemini: 0.95, Perplexity: 0.98 },
-  topic: { 台式净饮机: 0.97, 小户型净饮机: 1.04 },
-  tag: { 发现型: 1.03, 竞品型: 0.96, 评价型: 0.92, 品类认知: 1 },
-  region: { 马来西亚: 1.02, 新加坡: 0.98 },
-  persona: { 小户型公寓住户: 1.05, 租房家庭: 1, "婴幼儿/老人家庭": 0.94 },
+/**
+ * 情感矩阵（评价主题 × 品牌）：各品牌真实 Claim 次数 [正向, 负向]，
+ * 来源 Bewinch 2026-09-15 采集 sentiment-claims/<品牌>-claims.json，说法按语义归到主题。
+ * 各品牌合计与情感排名一致：Bewinch 157/8、Coway 107/24、Novita 46/20、Sterra 54/38。
+ */
+const sentimentThemeBrand: Record<string, Record<string, [number, number]>> = {
+  Bewinch: { 安装便利: [41, 2], 机身尺寸: [51, 1], 滤芯成本: [1, 2], 水温控制: [15, 0], 净化效果: [12, 3], 综合评价: [37, 0] },
+  Coway: { 安装便利: [0, 10], 机身尺寸: [23, 10], 滤芯成本: [10, 3], 水温控制: [9, 0], 净化效果: [12, 1], 综合评价: [53, 0] },
+  Novita: { 安装便利: [6, 5], 机身尺寸: [6, 5], 滤芯成本: [3, 1], 水温控制: [9, 0], 净化效果: [15, 2], 综合评价: [7, 7] },
+  Sterra: { 安装便利: [3, 16], 机身尺寸: [19, 4], 滤芯成本: [10, 2], 水温控制: [16, 2], 净化效果: [3, 4], 综合评价: [3, 10] },
 };
 
 const metricBase: Record<MetricKey, { anchor: Partial<Record<MatrixDim, Record<string, number>>>; fallback: number }> = {
@@ -81,7 +72,7 @@ const metricBase: Record<MetricKey, { anchor: Partial<Record<MatrixDim, Record<s
     },
     fallback: 7.7,
   },
-  sentiment: { anchor: { brand: { Bewinch: 95.2, Coway: 81.7, Novita: 69.7, Sterra: 58.7 } }, fallback: 95.2 },
+  sentiment: { anchor: {}, fallback: 0 },
 };
 
 /** Bewinch 主题 × 平台提及率（真实采集，来自概览 mock 的矩阵数据） */
@@ -113,32 +104,21 @@ function cellValue(metric: MetricKey, rowDim: MatrixDim, row: string, colDim: Ma
   ] as const) {
     if (anchor[dim]?.[member] !== undefined) base = anchor[dim]![member];
   }
-  const table = metric === "sentiment" ? sentimentFactors : factors;
   if (metric === "sentiment") {
-    // 主题 × 竞品：主题真实占比 × 该品牌占比 ÷ Bewinch 占比，Bewinch 一列保持真实值
-    const theme = rowDim === "theme" ? row : colDim === "theme" ? col : null;
-    const brand = rowDim === "brand" ? row : colDim === "brand" ? col : null;
-    if (theme && brand) {
-      const share = sentimentThemeShare[theme] ?? metricsFallback;
-      return Math.min(100, Math.round(share * ((sentimentBrandShare[brand] ?? 72) / 95.2) * 10) / 10);
-    }
-    if (theme) {
-      let v = sentimentThemeShare[theme] ?? metricsFallback;
-      for (const [dim, member] of [[rowDim, row], [colDim, col]] as const) {
-        if (dim !== "theme") v *= sentimentFactors[dim]?.[member] ?? 1;
-      }
-      return Math.min(100, Math.max(0, Number((v * (0.97 + (jitter(row, col) - 0.88) / 4)).toFixed(1))));
-    }
+    const theme = rowDim === "theme" ? row : colDim === "theme" ? col : "";
+    const brand = rowDim === "brand" ? row : colDim === "brand" ? col : "";
+    const [pos, neg] = sentimentThemeBrand[brand]?.[theme] ?? [0, 0];
+    return pos + neg ? Math.round((pos / (pos + neg)) * 1000) / 10 : 0;
   }
   let value = base;
   for (const [dim, member] of [
     [rowDim, row],
     [colDim, col],
   ] as const) {
-    value *= table[dim]?.[member] ?? 1;
+    value *= factors[dim]?.[member] ?? 1;
   }
   const wide = [rowDim, colDim].some((d) => d === "brand" || d === "website");
-  value *= metric === "sentiment" ? 0.97 + (jitter(row, col) - 0.88) / 4 : jitter(row, col, wide);
+  value *= jitter(row, col, wide);
   return Math.min(100, Math.max(0, Number(value.toFixed(1))));
 }
 
