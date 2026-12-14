@@ -32,6 +32,15 @@ export const navItems: NavItem[] = [
     group: "general"
   },
   {
+    id: "attribution",
+    label: "AI 来源转化",
+    icon: "🎯",
+    description: "汇总 GA4、电商、GSC 与 Bing 数据，按平台和落地页看 AI 带来的访问、咨询与下单",
+    href: "/attribution",
+    priority: "P1",
+    group: "general"
+  },
+  {
     id: "knowledge",
     label: "知识库",
     icon: "📚",
