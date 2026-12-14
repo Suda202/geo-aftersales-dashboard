@@ -35,6 +35,9 @@ import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
 import type { NavId } from "@/types";
 import { cn } from "@/lib/utils";
 import { personas } from "@/features/shared/data/personas";
+import { mockTopics } from "@/features/shared/data/filter-options";
+import { initialProjects } from "@/features/shared/data/projects";
+import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 
 type PageProps = {
   filters: GlobalFilterState;
@@ -1116,7 +1119,7 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
       />
 
       {/* 主题优先级 */}
-      <TopicPrioritization />
+      <TopicPrioritization selectedTopics={filters.topics} />
 
       {/* 排名弹窗 */}
       {expandModal === "mention" ? (
@@ -1340,26 +1343,14 @@ type PrioritizationTopic = {
   quadrant: "needsAttention" | "citedNotVisible" | "visibleNotCited" | "strongholds";
 };
 
-const prioritizationTopics: PrioritizationTopic[] = [
-  // 优势主题 (高可见 + 高引用)
-  { name: "免安装台式净饮机", visibility: 50, citationShare: 14.4, quadrant: "strongholds" },
-  { name: "RO 反渗透矿化", visibility: 42, citationShare: 9.6, quadrant: "strongholds" },
-
-  // 有曝光但缺乏引用 (高可见 + 低引用)
-  { name: "多档即热冲泡", visibility: 45, citationShare: 5.2, quadrant: "visibleNotCited" },
-  { name: "小户型浅机身", visibility: 40, citationShare: 4.5, quadrant: "visibleNotCited" },
-  { name: "租房免改水路", visibility: 38, citationShare: 3.8, quadrant: "visibleNotCited" },
-
-  // 有引用但缺乏曝光 (低可见 + 高引用)
-  { name: "滤芯成本与售后", visibility: 18, citationShare: 8.2, quadrant: "citedNotVisible" },
-  { name: "水质与滤芯状态显示", visibility: 22, citationShare: 6.6, quadrant: "citedNotVisible" },
-
-  // 需关注优化 (低可见 + 低引用)
-  { name: "儿童锁家庭安全", visibility: 12, citationShare: 3.1, quadrant: "needsAttention" },
-  { name: "UV 抑菌净水壶", visibility: 15, citationShare: 2.8, quadrant: "needsAttention" },
-  { name: "5 升侧置水箱", visibility: 10, citationShare: 2.1, quadrant: "needsAttention" },
-  { name: "老人取水便利", visibility: 8, citationShare: 1.5, quadrant: "needsAttention" },
-];
+// 采用概览已有的分主题演示数值，避免为象限图单独编造主题或指标。
+const monitoredTopicMetrics = mockTopics.flatMap(({ id, name }) => {
+  const visibility = TREND_BASES.mentionTopic[name];
+  const citationShare = TREND_BASES.citationShareTopic[name];
+  return visibility === undefined || citationShare === undefined ? [] : [{ id, name, visibility, citationShare }];
+});
+const visibilityBaseline = monitoredTopicMetrics.reduce((sum, row) => sum + row.visibility, 0) / (monitoredTopicMetrics.length || 1);
+const citationBaseline = monitoredTopicMetrics.reduce((sum, row) => sum + row.citationShare, 0) / (monitoredTopicMetrics.length || 1);
 
 const quadrantConfig = {
   needsAttention: { label: "需关注优化", color: "#EF4444" },
@@ -1368,8 +1359,17 @@ const quadrantConfig = {
   strongholds: { label: "优势主题", color: "#22C55E" },
 };
 
-function TopicPrioritization() {
+function TopicPrioritization({ selectedTopics }: { selectedTopics: string[] }) {
+  const { currentProject } = useDashboard();
   const [viewMode, setViewMode] = useState<"matrix" | "table">("matrix");
+  const prioritizationTopics = useMemo<PrioritizationTopic[]>(() => {
+    if (currentProject.id !== initialProjects[0].id) return [];
+    return monitoredTopicMetrics.filter(({ id }) => !selectedTopics.length || selectedTopics.includes(id)).map((row) => {
+      const highVisibility = row.visibility >= visibilityBaseline;
+      const highCitation = row.citationShare >= citationBaseline;
+      return { ...row, quadrant: highVisibility ? (highCitation ? "strongholds" : "visibleNotCited") : (highCitation ? "citedNotVisible" : "needsAttention") };
+    });
+  }, [currentProject.id, selectedTopics]);
 
   const counts = useMemo(() => {
     return {
@@ -1378,7 +1378,7 @@ function TopicPrioritization() {
       visibleNotCited: prioritizationTopics.filter((t) => t.quadrant === "visibleNotCited").length,
       strongholds: prioritizationTopics.filter((t) => t.quadrant === "strongholds").length,
     };
-  }, []);
+  }, [prioritizationTopics]);
 
   const option: any = useMemo(() => {
     return {
@@ -1386,6 +1386,7 @@ function TopicPrioritization() {
       tooltip: {
         formatter: (p: any) => {
           const t = prioritizationTopics[p.dataIndex];
+          if (!t) return "";
           const q = quadrantConfig[t.quadrant];
           return `<div style="font-size:12px;"><strong>${t.name}</strong><br/>
 <span style="display:inline-block;margin-right:4px;width:8px;height:8px;border-radius:50%;background:${q.color};"></span>${q.label}<br/>
@@ -1445,7 +1446,7 @@ function TopicPrioritization() {
             silent: true,
             symbol: "none",
             lineStyle: { color: "#D1D5DB", type: "dashed" as const },
-            data: [{ xAxis: 63 }, { yAxis: 7 }],
+            data: [{ xAxis: visibilityBaseline }, { yAxis: citationBaseline }],
             label: { show: false },
           },
           markArea: {
@@ -1464,11 +1465,11 @@ function TopicPrioritization() {
                     formatter: "有引用缺曝光",
                   },
                 },
-                { coord: [63, 7] },
+                { coord: [visibilityBaseline, citationBaseline] },
               ],
               [
                 {
-                  coord: [63, 30],
+                  coord: [visibilityBaseline, 30],
                   label: {
                     show: true,
                     position: "insideTopRight",
@@ -1478,11 +1479,11 @@ function TopicPrioritization() {
                     formatter: "优势主题",
                   },
                 },
-                { coord: [100, 7] },
+                { coord: [100, citationBaseline] },
               ],
               [
                 {
-                  coord: [0, 7],
+                  coord: [0, citationBaseline],
                   label: {
                     show: true,
                     position: "insideBottomLeft",
@@ -1492,11 +1493,11 @@ function TopicPrioritization() {
                     formatter: "需关注优化",
                   },
                 },
-                { coord: [63, 0] },
+                { coord: [visibilityBaseline, 0] },
               ],
               [
                 {
-                  coord: [63, 7],
+                  coord: [visibilityBaseline, citationBaseline],
                   label: {
                     show: true,
                     position: "insideBottomRight",
@@ -1513,7 +1514,7 @@ function TopicPrioritization() {
         },
       ],
     };
-  }, []);
+  }, [prioritizationTopics]);
 
   return (
     <section className="grid gap-3">
@@ -1543,7 +1544,7 @@ function TopicPrioritization() {
           </div>
         }
         title="主题优先级"
-        tooltip="横轴 = 可见度 (提及率)，纵轴 = 引用份额。右上角为高可见高引用的优势主题。"
+        tooltip="横轴为提及率，纵轴为引用份额。虚线为全部监测主题的平均值；读数沿用概览的演示数据。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         {/* 顶部 4 象限统计标签 */}
@@ -1570,7 +1571,9 @@ function TopicPrioritization() {
           </div>
         </div>
 
-        {viewMode === "matrix" ? (
+        {prioritizationTopics.length === 0 ? (
+          <p className="m-0 px-5 py-10 text-center text-xs text-muted-foreground">暂无主题数据</p>
+        ) : viewMode === "matrix" ? (
           <div className="px-5 py-4">
             <BaseEChart height={420} option={option} />
           </div>
