@@ -78,10 +78,9 @@ type PromptFilters = {
   types: string[];
   topics: string[];
   tags: string[];
-  platforms: string[];
 };
 
-type EditableField = "status" | "text" | "promptType" | "types" | "topics" | "tags" | "regions" | "platforms" | "personas";
+type EditableField = "status" | "text" | "promptType" | "types" | "topics" | "tags" | "regions";
 
 type EditingCell = {
   rowId: string;
@@ -122,7 +121,6 @@ const languageOptions = [
   { label: "泰语 th", value: "th" },
 ];
 
-const platformOptions = asOptions(["ChatGPT", "AIO", "AI Mode", "Gemini", "Perplexity"]);
 
 
 const todayLabel = new Intl.DateTimeFormat("zh-CN", {
@@ -474,7 +472,7 @@ function DesignerTopicList({
 }
 
 const DESIGNER_COLS =
-  "grid-cols-[32px_64px_minmax(260px,1fr)_84px_118px_104px_84px_112px_150px_80px_92px]";
+  "grid-cols-[32px_64px_minmax(260px,1fr)_84px_118px_104px_84px_112px_80px_92px]";
 
 function EditablePromptTable({
   items,
@@ -524,7 +522,7 @@ function EditablePromptTable({
   }
 
   /** 多选格：双击进入编辑 */
-  function multiCell(item: PromptItem, field: "types" | "topics" | "tags" | "regions" | "platforms" | "personas", label: string, options: MultiSelectOption[], placeholder: string) {
+  function multiCell(item: PromptItem, field: "types" | "topics" | "tags" | "regions", label: string, options: MultiSelectOption[], placeholder: string) {
     const values = item[field] as string[];
     if (isEditing(item.id, field)) {
       return (
@@ -550,7 +548,7 @@ function EditablePromptTable({
 
   return (
     <div className="scrollbar-none overflow-x-auto">
-      <div className="min-w-[1164px]">
+      <div className="min-w-[1014px]">
         <div className={cn("grid items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground", DESIGNER_COLS)}>
           <span className="flex items-center">
             <SelectionCheckbox
@@ -567,7 +565,6 @@ function EditablePromptTable({
           <span>主题</span>
           <span>标签</span>
           <span>地区</span>
-          <span>平台</span>
           <span>已更新</span>
           <span className="sticky right-0 -mr-4 bg-muted/20 pr-4" />
         </div>
@@ -662,7 +659,6 @@ function EditablePromptTable({
               {multiCell(item, "topics", "主题", topicOptions, "选择主题")}
               {multiCell(item, "tags", "标签", tagOptions, "选择标签")}
               {multiCell(item, "regions", "地区", regionOptions, "选择地区")}
-              {multiCell(item, "platforms", "平台", platformOptions, "选择平台")}
               <span className="truncate text-muted-foreground">{item.updated}</span>
               <span className="sticky right-0 -mr-4 flex items-center justify-end gap-1 bg-card py-1 pr-4 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.08)]">
                 <button
@@ -692,11 +688,13 @@ function EditablePromptTable({
 function GeneratePromptModal({
   projectId,
   markets,
+  platforms,
   onClose,
   onGenerate,
 }: {
   projectId: string;
   markets: string[];
+  platforms: string[];
   onClose: () => void;
   onGenerate: (items: PromptItem[]) => void;
 }) {
@@ -705,7 +703,6 @@ function GeneratePromptModal({
   const [types, setTypes] = useState<AnalysisType[]>(["可见度", "情感"]);
   const [sentimentTarget, setSentimentTarget] = useState("");
   const [regions, setRegions] = useState<string[]>(markets);
-  const [platforms, setPlatforms] = useState<string[]>(["ChatGPT", "AIO", "Gemini", "Perplexity"]);
   const [instructions, setInstructions] = useState("");
 
   // 原型里不调用模型，生成的是待填写的占位行，字段按所选配置预填
@@ -726,7 +723,7 @@ function GeneratePromptModal({
         tags: [],
         regions: regions.length > 0 ? regions : markets,
         language: "en",
-        platforms: platforms.length > 0 ? platforms : ["ChatGPT"],
+        platforms,
         personas: [],
         updated: todayLabel,
         created: todayLabel,
@@ -743,7 +740,6 @@ function GeneratePromptModal({
           <header className="flex items-center justify-between border-b border-border px-5 py-4">
             <div>
               <h3 className="m-0 text-base font-semibold">生成提示词</h3>
-              <p className="m-0 mt-1 text-xs text-muted-foreground">选择主题、分析类型、地区和平台，生成后追加到表格，提示词正文在表格或详情里补全。</p>
             </div>
             <button aria-label="关闭生成弹窗" className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground" onClick={onClose} type="button">
               <X size={17} />
@@ -777,7 +773,6 @@ function GeneratePromptModal({
             ) : null}
             <div className="grid gap-3 md:grid-cols-2">
               <MultiSelect label="地区" options={asOptions(markets)} values={regions} onChange={setRegions} variant="field" />
-              <MultiSelect label="平台" options={platformOptions} values={platforms} onChange={setPlatforms} variant="field" />
             </div>
             <label className="grid gap-2 text-xs font-medium">
               附加说明
@@ -841,7 +836,7 @@ function csvList(value: string | undefined) {
 }
 
 /** 表头兼容 Profound 上传模板（Topic / Prompt / Tags / Regions / Language）与中文表头 */
-function parsePromptCsv(csv: string, projectId: string, markets: string[]): PromptItem[] {
+function parsePromptCsv(csv: string, projectId: string, markets: string[], platforms: string[]): PromptItem[] {
   const lines = csv.split(/\r?\n/).filter((line) => line.trim().length > 0);
   const headers = splitCsvLine(lines[0] ?? "").map((header) => header.trim().toLowerCase());
 
@@ -869,7 +864,7 @@ function parsePromptCsv(csv: string, projectId: string, markets: string[]): Prom
         ? csvList(row.get("regions") || row.get("region") || row.get("地区"))
         : markets,
       language: row.get("language") || row.get("语言") || "en",
-      platforms: csvList(row.get("platforms") || row.get("platform") || row.get("平台")),
+      platforms,
       personas: csvList(row.get("personas") || row.get("persona") || row.get("用户画像")),
       updated: todayLabel,
       created: todayLabel,
@@ -939,9 +934,6 @@ function PromptDesignerView({
               <span className="text-foreground">提示词设计器</span>
             </nav>
             <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">提示词设计器</h2>
-            <p className="m-0 text-sm text-muted-foreground">
-              管理提示词的状态、主题、类型、地区和平台；双击单元格直接改，点「设置」看完整配置和表现，CSV 可批量新增或更新。
-            </p>
           </div>
           <Button className="h-8 gap-1.5 rounded-md px-3 text-xs" onClick={onClose} size="sm" type="button" variant="secondary">
             <ArrowLeft size={13} />
@@ -970,7 +962,6 @@ function PromptDesignerView({
             <MultiSelect label="分析类型" options={analysisTypeOptions} values={filters.types} onChange={(types) => onFiltersChange({ ...filters, types })} />
             <MultiSelect label="主题" options={topicOptions} values={filters.topics} onChange={(topics) => onFiltersChange({ ...filters, topics })} />
             <MultiSelect label="标签" options={tagOptions} values={filters.tags} onChange={(tags) => onFiltersChange({ ...filters, tags })} />
-            <MultiSelect label="平台" options={platformOptions} values={filters.platforms} onChange={(platforms) => onFiltersChange({ ...filters, platforms })} />
           </div>
 
           <div className="grid min-h-[420px] grid-cols-[minmax(0,1fr)] md:grid-cols-[168px_minmax(0,1fr)]">
@@ -1100,12 +1091,11 @@ function ChipSelect({
   );
 }
 
-function DetailField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function DetailField({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid gap-1.5">
       <span className="text-xs font-semibold text-foreground">{label}</span>
       {children}
-      {hint ? <span className="text-[11px] leading-4 text-muted-foreground">{hint}</span> : null}
     </div>
   );
 }
@@ -1173,7 +1163,7 @@ function PromptDetailDrawer({
         </header>
 
         <div className="grid min-h-0 flex-1 content-start gap-5 overflow-y-auto px-6 py-5">
-          <DetailField label="提示词" hint="发给 AI 平台的原文，用监测市场的语言写。">
+          <DetailField label="提示词">
             <textarea
               className="min-h-[72px] w-full resize-y rounded-md border border-border bg-card px-2.5 py-2 text-sm leading-6 outline-none focus:border-primary/60"
               onChange={(event) => set({ text: event.target.value })}
@@ -1186,7 +1176,7 @@ function PromptDetailDrawer({
           </DetailField>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <DetailField label="所属项目" hint="项目 = 产品线，在「品牌与项目」页配置。">
+            <DetailField label="所属项目">
               <select
                 className={inputClass}
                 onChange={(event) => {
@@ -1195,7 +1185,7 @@ function PromptDetailDrawer({
                     projectId: event.target.value,
                     // 地区只保留新项目也有的国家
                     regions: next ? draft.regions.filter((region) => next.markets.includes(region)) : draft.regions,
-                    platforms: next ? draft.platforms.filter((platform) => next.platforms.includes(platform)) : draft.platforms,
+                    platforms: next?.platforms ?? draft.platforms,
                   });
                 }}
                 value={draft.projectId}
@@ -1229,7 +1219,7 @@ function PromptDetailDrawer({
                 ))}
               </select>
             </DetailField>
-            <DetailField label="语言" hint="语言代码 + 国家，如 en-SG。">
+            <DetailField label="语言">
               <select className={inputClass} onChange={(event) => set({ language: event.target.value })} value={draft.language}>
                 {languageOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -1243,21 +1233,14 @@ function PromptDetailDrawer({
             </DetailField>
           </div>
 
-          <DetailField label="分析类型" hint="按提示词类型自动带出，可调整。不选则不进任何分析。">
+          <DetailField label="分析类型">
             <ChipSelect emptyLabel="不进分析" onChange={(types) => set({ types: types as AnalysisType[] })} options={analysisTypeOptions} values={draft.types} />
           </DetailField>
-          <DetailField label="地区" hint="在哪些市场运行，选项来自所属项目的国家。">
+          <DetailField label="地区">
             <ChipSelect
               onChange={(regions) => set({ regions })}
               options={asOptions(projects.find((project) => project.id === draft.projectId)?.markets ?? markets)}
               values={draft.regions}
-            />
-          </DetailField>
-          <DetailField label="平台" hint="选项来自所属项目的 AI 平台。">
-            <ChipSelect
-              onChange={(platforms) => set({ platforms })}
-              options={asOptions(projects.find((project) => project.id === draft.projectId)?.platforms ?? platformOptions.map((option) => option.value))}
-              values={draft.platforms}
             />
           </DetailField>
           {textChanged ? (
@@ -1374,7 +1357,6 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
     types: [],
     topics: [],
     tags: [],
-    platforms: [],
   });
   const [designerOpen, setDesignerOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
@@ -1413,8 +1395,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       (filters.promptTypes.length === 0 || filters.promptTypes.includes(item.promptType)) &&
       (filters.types.length === 0 || filters.types.some((filter) => item.types.includes(filter as AnalysisType))) &&
       (ignoreTopics || filters.topics.length === 0 || filters.topics.some((filter) => item.topics.includes(filter))) &&
-      (filters.tags.length === 0 || filters.tags.some((filter) => item.tags.includes(filter))) &&
-      (filters.platforms.length === 0 || filters.platforms.some((filter) => item.platforms.includes(filter)))
+      (filters.tags.length === 0 || filters.tags.some((filter) => item.tags.includes(filter)))
     );
   }
 
@@ -1459,7 +1440,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
       tags: [],
       regions: currentProject.markets,
       language: "en",
-      platforms: ["ChatGPT", "AIO", "Gemini", "Perplexity"],
+      platforms: currentProject.platforms,
       personas: [],
       updated: todayLabel,
       created: todayLabel,
@@ -1523,7 +1504,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
   function handleCsvUpload(file: File) {
     const reader = new FileReader();
     reader.onload = () => {
-      const rows = parsePromptCsv(String(reader.result ?? ""), currentProject.id, currentProject.markets).filter((row) => row.text.trim().length > 0);
+      const rows = parsePromptCsv(String(reader.result ?? ""), currentProject.id, currentProject.markets, currentProject.platforms).filter((row) => row.text.trim().length > 0);
       mergePrompts(rows);
       if (rows[0]) {
         setActivePromptId(rows[0].id);
@@ -1633,6 +1614,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
 
       {generateOpen ? (
         <GeneratePromptModal
+          platforms={currentProject.platforms}
           markets={currentProject.markets}
           onClose={() => setGenerateOpen(false)}
           onGenerate={handleGenerated}

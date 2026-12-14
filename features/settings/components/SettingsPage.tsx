@@ -126,7 +126,6 @@ function BrandInfoCard({ notify }: PageProps) {
           <Building2 className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
             <h2 className="m-0 text-base font-semibold text-foreground">品牌信息</h2>
-            <p className="m-0 mt-1 text-xs text-muted-foreground">所有项目共用。品牌名和别名用于在 AI 回答里识别本品牌（含品牌名的写法如型号名不用加别名），域名用于识别官网引用。</p>
           </div>
         </div>
         {editing ? (
@@ -249,9 +248,6 @@ function ProjectsCard() {
           <FolderKanban className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
             <h2 className="m-0 text-base font-semibold text-foreground">项目设置</h2>
-            <p className="m-0 mt-1 text-xs text-muted-foreground">
-              一个品牌可以设置多个项目，一个项目对应一条产品线。主题和提示词在「提示词」页管理，每条提示词关联一个项目。
-            </p>
           </div>
         </div>
         <Button className="h-8 shrink-0 gap-1.5 px-3 text-xs" onClick={() => setEditing("new")} size="sm" type="button">
@@ -261,13 +257,11 @@ function ProjectsCard() {
       </header>
 
       <div className="dashboard-scroll">
-        <table className="w-full min-w-[880px] border-collapse text-left text-sm">
+        <table className="w-full min-w-[680px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border/60 text-xs text-muted-foreground">
-              <th className="px-6 py-2.5 font-medium">项目名称（产品线/服务）</th>
+              <th className="px-6 py-2.5 font-medium">项目名称</th>
               <th className="px-3 py-2.5 font-medium">竞品</th>
-              <th className="px-3 py-2.5 font-medium">国家</th>
-              <th className="px-3 py-2.5 font-medium">语言</th>
               <th className="px-3 py-2.5 font-medium">AI 平台</th>
               <th className="px-6 py-2.5 text-right font-medium">操作</th>
             </tr>
@@ -299,12 +293,6 @@ function ProjectsCard() {
                         ))}
                       </ul>
                     )}
-                  </td>
-                  <td className="px-3 py-4">
-                    <div className="flex flex-wrap gap-1.5">{project.markets.map((item) => <Tag key={item}>{item}</Tag>)}</div>
-                  </td>
-                  <td className="px-3 py-4">
-                    <div className="flex flex-wrap gap-1.5">{project.languages.map((item) => <Tag key={item}>{item}</Tag>)}</div>
                   </td>
                   <td className="max-w-[220px] px-3 py-4">
                     <div className="flex flex-wrap gap-1.5">{project.platforms.map((item) => <Tag key={item}>{item}</Tag>)}</div>
@@ -359,9 +347,6 @@ export function SettingsPage({ notify }: PageProps) {
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
       <div className="dashboard-toolbar">
         <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">品牌与项目</h1>
-        <p className="m-0 mt-2 text-sm leading-6 text-muted-foreground">
-          品牌信息所有项目共用；项目按产品线配置竞品、国家、语言和 AI 平台。左上角可切换项目。
-        </p>
       </div>
       <BrandInfoCard notify={notify} />
       <ProjectsCard />

@@ -35,7 +35,6 @@ export function ProjectSwitcher() {
             className="z-50 w-[220px] rounded-lg border border-border bg-popover p-1.5 text-xs text-popover-foreground shadow-lg"
             sideOffset={6}
           >
-            <p className="m-0 px-2 py-1.5 text-[10px] text-muted-foreground">一个项目对应一条产品线</p>
             {projects.map((project) => (
               <DropdownMenu.Item
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-2 outline-none hover:bg-muted focus:bg-muted"
@@ -45,7 +44,7 @@ export function ProjectSwitcher() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-foreground">{project.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">
-                    {project.markets.join("、")} · {project.platforms.length} 个平台
+                    {project.platforms.length} 个平台
                     {project.dataReady ? "" : " · 未采集"}
                   </span>
                 </span>

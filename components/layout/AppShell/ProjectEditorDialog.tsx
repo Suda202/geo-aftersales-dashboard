@@ -6,12 +6,12 @@ import { Button } from "@/ui";
 import { AliasInput } from "@/components/AliasInput";
 import { parseDomains } from "@/lib/domains";
 import { cn } from "@/lib/utils";
-import { aiPlatformOptions, languageOptions, marketOptions, type Project } from "@/features/shared/data/projects";
+import { aiPlatformOptions, initialProjects, type Project } from "@/features/shared/data/projects";
 import { useDashboard, type CompetitorInput } from "@/features/shared/providers/DashboardProvider";
 
 const MAX_COMPETITORS = 10;
 
-/** 新建 / 编辑项目：项目名称（产品线）、竞品、国家、语言、AI 平台。主题与提示词不在这里配。 */
+/** 新建 / 编辑项目：项目名称（产品线）、竞品、AI 平台。主题与提示词不在这里配。 */
 export function ProjectEditorDialog({
   project,
   onClose,
@@ -24,8 +24,6 @@ export function ProjectEditorDialog({
 }) {
   const { brands, addProject, updateProject, notify } = useDashboard();
   const [name, setName] = useState(project?.name ?? "");
-  const [markets, setMarkets] = useState<string[]>(project?.markets ?? ["新加坡", "马来西亚"]);
-  const [languages, setLanguages] = useState<string[]>((project?.languages ?? ["英语"]).slice(0, 1));
   const [platforms, setPlatforms] = useState<string[]>(project?.platforms ?? aiPlatformOptions);
   const [competitors, setCompetitors] = useState<(Omit<CompetitorInput, "domains"> & { domainText: string })[]>(() =>
     project
@@ -41,8 +39,6 @@ export function ProjectEditorDialog({
   );
   const missing = [
     !name.trim() && "项目名称",
-    markets.length === 0 && "国家",
-    languages.length === 0 && "语言",
     platforms.length === 0 && "AI 平台",
   ].filter(Boolean) as string[];
   const domainError = namedCompetitors.some((item) => parseDomains(item.domainText).invalid.length > 0);
@@ -51,13 +47,13 @@ export function ProjectEditorDialog({
   function save() {
     if (!canSave) return;
     const inputs = namedCompetitors.map(({ domainText, ...item }) => ({ ...item, domains: parseDomains(domainText).domains }));
-    const fields = { name: name.trim(), markets, languages, platforms };
+    const fields = { name: name.trim(), platforms };
     if (project) {
       updateProject(project.id, fields, inputs);
       notify(`已保存项目「${fields.name}」。`);
       onSaved?.(project.id);
     } else {
-      const id = addProject(fields, inputs);
+      const id = addProject({ ...fields, markets: initialProjects[0].markets, languages: initialProjects[0].languages }, inputs);
       notify(`已新建项目「${fields.name}」，接下来在「提示词」页添加主题和提示词。`);
       onSaved?.(id);
     }
@@ -70,9 +66,6 @@ export function ProjectEditorDialog({
         <header className="flex items-start justify-between gap-4 border-b border-border/60 px-5 py-4">
           <div>
             <h2 className="m-0 text-base font-semibold text-foreground">{project ? "编辑项目" : "新建项目"}</h2>
-            <p className="m-0 mt-1 text-xs leading-5 text-muted-foreground">
-              一个项目对应一条产品线或一项服务。主题和提示词不在这里配置，在「提示词」页添加并关联到项目。
-            </p>
           </div>
           <button aria-label="关闭" className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted" onClick={onClose} type="button">
             <X size={16} />
@@ -81,7 +74,7 @@ export function ProjectEditorDialog({
 
         <div className="grid min-h-0 gap-5 overflow-y-auto px-5 py-5">
           <label className="grid gap-2 text-xs font-medium text-muted-foreground">
-            项目名称（填写产品线/服务名称）
+            项目名称
             <input
               autoFocus={!project}
               className="h-9 rounded-md border border-border bg-card px-3 text-sm text-foreground outline-none focus:border-primary/60"
@@ -91,19 +84,6 @@ export function ProjectEditorDialog({
             />
           </label>
 
-          <div className="grid gap-2">
-            <span className="text-xs font-medium text-muted-foreground">国家</span>
-            <MarketChips onChange={setMarkets} options={marketOptions} values={markets} />
-          </div>
-          <div className="grid gap-2">
-            <span className="text-xs font-medium text-muted-foreground">语言（单选）</span>
-            <MarketChips
-              onChange={(values) => setLanguages(values.filter((value) => !languages.includes(value)).slice(-1))}
-              options={languageOptions}
-              values={languages}
-            />
-            <span className="text-[11px] text-muted-foreground">不同语言的提示词不一样，要测另一种语言请新建项目。</span>
-          </div>
           <div className="grid gap-2">
             <span className="text-xs font-medium text-muted-foreground">AI 平台</span>
             <MarketChips onChange={setPlatforms} options={aiPlatformOptions} values={platforms} />
@@ -167,7 +147,6 @@ export function ProjectEditorDialog({
                 <Plus size={13} />
                 添加竞品
               </Button>
-              <span className="text-[11px] text-muted-foreground">项目内所有国家共用这组竞品。</span>
             </div>
             {domainError ? <p className="m-0 text-xs text-destructive">请检查竞品域名格式。</p> : null}
             {duplicate ? <p className="m-0 text-xs text-destructive">竞品名称重复。</p> : null}
@@ -196,7 +175,7 @@ export function ProjectEditorDialog({
   );
 }
 
-/** 多选标签：点选切换（国家、语言、AI 平台共用） */
+/** 多选标签：点选切换 */
 export function MarketChips({
   options,
   values,

@@ -53,7 +53,7 @@ export const navItems: NavItem[] = [
     id: "settings",
     label: "品牌与项目",
     icon: "⚙️",
-    description: "品牌信息与项目设置（产品线、竞品、国家、语言、AI 平台）",
+    description: "品牌信息与项目设置（产品线、竞品、AI 平台）",
     href: "/settings",
     priority: "P1",
     group: "setting"
