@@ -159,7 +159,7 @@ function SentimentThemeDetail({ viewSwitcher }: { viewSwitcher: React.ReactNode 
   const answer = example ? findAnswer(chats, example.qid, example.platform, example.region, example.sentence) : "";
   return (
     <section className="grid gap-3">
-      <SectionIntro right={viewSwitcher} title="评价主题" />
+      <SectionIntro right={viewSwitcher} title="评价项" />
       <Card className="grid min-h-[360px] overflow-hidden rounded-lg border border-border/70 bg-card p-0 shadow-none lg:grid-cols-[220px_260px_minmax(0,1fr)]">
         <div className="border-b border-border/60 p-3 lg:border-b-0 lg:border-r">
           {sentimentThemes.map((item) => <button className={cn("flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-xs", item.theme === theme ? "bg-primary/10 font-semibold text-primary" : "hover:bg-muted/50")} key={item.theme} onClick={() => { setTheme(item.theme); setAttribute(item.claims[0] ?? null); }} type="button">{item.theme}<ChevronRight size={13} /></button>)}

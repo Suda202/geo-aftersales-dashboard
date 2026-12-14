@@ -141,7 +141,7 @@ export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.
             />
           </div>
         }
-        title="评价主题"
+        title="评价项"
         tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
       />
       <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
