@@ -3,6 +3,7 @@ export type NavId =
   | "assistant"
   | "overview"
   | "prompts"
+  | "attribution"
   | "knowledge"
   | "brands"
   | "personas"
