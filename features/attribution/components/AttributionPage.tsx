@@ -5,13 +5,13 @@ import { Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
 import { InfoTooltip, SectionIntro } from "@/features/overview/components/primitives";
-import { channelBase, daily, landingPages, platforms, rangeDays, rangeLabel, type RangeKey } from "../data/attribution.mock";
+import { daily, landingPages, platforms, rangeDays, rangeLabel, type RangeKey } from "../data/attribution.mock";
 
 const count = (n: number) => n.toLocaleString("en-SG");
 const money = (n: number) => `S$${count(n)}`;
 const rate = (n: number, total: number) => total ? `${((n / total) * 100).toFixed(1)}%` : "—";
 
-type MetricRow = { name: string; sessions: number; engaged: number; converted: number; revenue: number; path?: string; color?: string };
+type MetricRow = { name: string; sessions: number; engaged: number; converted: number; revenue: number; color?: string };
 
 function MetricsTable({ rows, dimension }: { rows: MetricRow[]; dimension: string }) {
   return (
@@ -28,12 +28,11 @@ function MetricsTable({ rows, dimension }: { rows: MetricRow[]; dimension: strin
         <tbody>
           {rows.map((row) => (
             <tr key={row.name} className="border-b border-border/50 last:border-0">
-              <th scope="row" className="max-w-[340px] px-5 py-3 text-left font-medium">
+              <th scope="row" className="px-5 py-3 text-left font-medium">
                 <span className="inline-flex items-center gap-2">
                   {row.color && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: row.color }} />}
                   {row.name}
                 </span>
-                {row.path && <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground" title={row.path}>{row.path}</span>}
               </th>
               {[count(row.sessions), rate(row.engaged, row.sessions), count(row.converted), rate(row.converted, row.sessions), money(row.revenue)].map((value, index) => (
                 <td key={index} className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{value}</td>
@@ -46,7 +45,9 @@ function MetricsTable({ rows, dimension }: { rows: MetricRow[]; dimension: strin
   );
 }
 
-// Carry rounding across rows so that the landing-page breakdown matches the report total.
+const TOP_PAGES = 5;
+
+// Carry rounding across rows so that page rows add up to the report total.
 function allocate(total: number, weights: number[]) {
   const sum = weights.reduce((n, weight) => n + weight, 0);
   if (!sum) return weights.map(() => 0);
@@ -59,10 +60,8 @@ function allocate(total: number, weights: number[]) {
 }
 
 export function AttributionPage() {
-  const [tab, setTab] = useState<"overview" | "details">("overview");
   const [range, setRange] = useState<RangeKey>("30d");
-  const days = rangeDays[range];
-  const selectedDays = daily.slice(-days);
+  const selectedDays = daily.slice(-rangeDays[range]);
   const rows = platforms.map((platform) => {
     const sessions = selectedDays.reduce((n, day) => n + day.sessions[platform.name], 0);
     const converted = Math.round(sessions * platform.cvr);
@@ -84,16 +83,11 @@ export function AttributionPage() {
   const chartData = selectedDays.map((day) => ({ date: day.date, ...day.sessions }));
   const otherShare = 1 - landingPages.reduce((n, page) => n + page.share, 0);
   const pageSessions = allocate(total.sessions, [...landingPages.map((page) => page.share), otherShare]);
-  const otherSessions = pageSessions[landingPages.length];
-  const pageConversions = allocate(total.converted, [...landingPages.map((page, i) => pageSessions[i] * page.cvr), otherSessions * 0.03]);
-  const pageEngagement = allocate(total.engaged, [...landingPages.map((page, i) => pageSessions[i] * page.engagement), otherSessions * 0.48]);
-  const pageRevenue = allocate(total.revenue, [...landingPages.map((page, i) => pageConversions[i] * page.revenuePerConversion), pageConversions[landingPages.length] * 150]);
-  const pageRows = [...landingPages.map((page) => ({ name: page.title, path: page.path })), { name: "其他落地页", path: undefined }].map((page, i) => ({
-    ...page, sessions: pageSessions[i], converted: pageConversions[i], engaged: pageEngagement[i], revenue: pageRevenue[i],
-  }));
-  const channelRows = [{ name: "AI 助手", sessions: total.sessions, cvr: rate(total.converted, total.sessions), note: "可识别的 AI 引荐流量" }, ...channelBase.map((row) => ({
-    name: row.channel, sessions: Math.round(row.sessions * days / 30), cvr: `${row.cvr.toFixed(1)}%`, note: row.note,
-  }))];
+  const pageConversions = allocate(total.converted, [...landingPages.map((page, i) => pageSessions[i] * page.cvr), pageSessions[landingPages.length] * 0.03]);
+  const topPages = landingPages
+    .map((page, i) => ({ title: page.title, path: page.path, sessions: pageSessions[i], converted: pageConversions[i] }))
+    .sort((a, b) => b.sessions - a.sessions)
+    .slice(0, TOP_PAGES);
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -109,59 +103,53 @@ export function AttributionPage() {
         </div>
       </header>
 
-      <div className="flex gap-5 border-b border-[hsl(var(--workspace-line))]" role="group" aria-label="报表视图">
-        {([{ id: "overview", label: "总览" }, { id: "details", label: "渠道与落地页" }] as const).map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={cn("-mb-px border-b-2 px-0.5 pb-2.5 text-sm font-medium active:scale-[0.98]", tab === id ? "border-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>{label}</button>
+      <Card className="grid grid-cols-2 gap-0 p-0 lg:grid-cols-5">
+        {tiles.map((tile) => (
+          <div key={tile.label} className="px-5 py-4 lg:border-r lg:border-border/60 lg:last:border-0">
+            <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">{tile.label}<InfoTooltip text={tile.tip} /></p>
+            <p className="m-0 mt-1.5 text-2xl font-semibold tabular-nums">{tile.value}</p>
+          </div>
         ))}
-      </div>
+      </Card>
 
-      {tab === "overview" ? (
-        <>
-          <Card className="grid grid-cols-2 gap-0 p-0 lg:grid-cols-5">
-            {tiles.map((tile) => (
-              <div key={tile.label} className="px-5 py-4 lg:border-r lg:border-border/60 lg:last:border-0">
-                <p className="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">{tile.label}<InfoTooltip text={tile.tip} /></p>
-                <p className="m-0 mt-1.5 text-2xl font-semibold tabular-nums">{tile.value}</p>
-              </div>
-            ))}
-          </Card>
-          <section className="grid gap-3">
-            <SectionIntro title="AI 来源会话趋势" description={`${rangeLabel[range]} · 按日统计（演示）`} />
-            <Card className="px-4 py-3">
-              <MultiLineTrendChart data={chartData} series={platforms.map((p) => ({ key: p.name, label: p.name, color: p.color, area: false }))} min={0} max={5} unit="" height={250} />
-            </Card>
-          </section>
-          <section className="grid gap-3">
-            <SectionIntro title="按 AI 助手" />
-            <MetricsTable rows={rows} dimension="AI 助手" />
-          </section>
-        </>
-      ) : (
-        <>
-          <section className="grid gap-3">
-            <SectionIntro title="渠道对比" description="AI Overviews 和 AI Mode 通常计入自然搜索，未传递来源的 AI 访问可能计入直接访问。" />
-            <Card className="dashboard-scroll p-0">
-              <table className="w-full min-w-[620px] text-xs">
-                <thead className="border-b border-border/70 text-muted-foreground">
-                  <tr><th scope="col" className="px-5 py-3 text-left font-medium">渠道</th><th scope="col" className="px-4 py-3 text-right font-medium">会话</th><th scope="col" className="px-4 py-3 text-right font-medium">会话转化率</th><th scope="col" className="px-5 py-3 text-left font-medium">说明</th></tr>
-                </thead>
-                <tbody>
-                  {channelRows.map((row) => (
-                    <tr key={row.name} className={cn("border-b border-border/50 last:border-0", row.name === "AI 助手" && "bg-primary/5")}>
-                      <th scope="row" className="px-5 py-3 text-left font-medium">{row.name}</th>
-                      <td className="px-4 py-3 text-right tabular-nums">{count(row.sessions)}</td><td className="px-4 py-3 text-right tabular-nums">{row.cvr}</td><td className="px-5 py-3 text-muted-foreground">{row.note || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          </section>
-          <section className="grid gap-3">
-            <SectionIntro title="AI 来源落地页" description="按会话进入网站的第一页汇总。转化可能发生在站内其他页面，无法回溯到具体 AI 回答。" />
-            <MetricsTable rows={pageRows} dimension="落地页" />
-          </section>
-        </>
-      )}
+      <section className="grid gap-3">
+        <SectionIntro title="AI 来源会话趋势" description={`${rangeLabel[range]} · 按日统计（演示）`} />
+        <Card className="px-4 py-3">
+          <MultiLineTrendChart data={chartData} series={platforms.map((p) => ({ key: p.name, label: p.name, color: p.color, area: false }))} min={0} max={5} unit="" height={250} />
+        </Card>
+      </section>
+
+      <section className="grid gap-3">
+        <SectionIntro title="按 AI 助手" />
+        <MetricsTable rows={rows} dimension="AI 助手" />
+      </section>
+
+      <section className="grid gap-3">
+        <SectionIntro title={`AI 来源落地页 · 前 ${TOP_PAGES}`} description="按会话进入网站的第一页统计，看 AI 带来的访客先到了哪一页。" />
+        <Card className="dashboard-scroll p-0">
+          <table className="w-full min-w-[560px] text-xs">
+            <thead className="border-b border-border/70 text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-5 py-3 text-left font-medium">落地页</th>
+                <th scope="col" className="px-4 py-3 text-right font-medium">会话</th>
+                <th scope="col" className="px-5 py-3 text-right font-medium">转化会话</th>
+              </tr>
+            </thead>
+            <tbody>
+              {topPages.map((page) => (
+                <tr key={page.path} className="border-b border-border/50 last:border-0">
+                  <th scope="row" className="max-w-[420px] px-5 py-3 text-left font-medium">
+                    {page.title}
+                    <span className="mt-0.5 block truncate text-[11px] font-normal text-muted-foreground" title={page.path}>{page.path}</span>
+                  </th>
+                  <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{count(page.sessions)}</td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right tabular-nums">{count(page.converted)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      </section>
     </div>
   );
 }

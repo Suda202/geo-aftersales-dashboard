@@ -44,7 +44,7 @@ export const navItems: NavItem[] = [
     id: "attribution",
     label: "AI 来源转化",
     icon: "🎯",
-    description: "按 GA4 会话来源查看 AI 引荐流量与转化，支持渠道及落地页汇总",
+    description: "按 GA4 会话来源查看 AI 引荐流量与转化，以及 AI 访客的主要落地页",
     href: "/attribution",
     priority: "P1",
     group: "general"
