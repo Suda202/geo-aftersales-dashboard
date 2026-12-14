@@ -206,9 +206,6 @@ function DraftDialog({ onClose, notify }: { onClose: () => void; notify?: PagePr
   return (
     <Modal onClose={onClose} title="从官网起草事实">
       <div className="grid gap-3">
-        <p className="m-0 text-xs leading-5 text-muted-foreground">
-          AI 读了品牌信息和官网 bewinch.com，起草了下面几条可核查的事实。逐条确认后才会加入事实库；不确定的先别勾，交品牌方确认。
-        </p>
         {pending.length === 0 ? (
           <p className="m-0 rounded-md bg-muted/40 px-3 py-4 text-center text-xs text-muted-foreground">官网上能起草的事实都已在库里。</p>
         ) : (
@@ -230,7 +227,6 @@ function DraftDialog({ onClose, notify }: { onClose: () => void; notify?: PagePr
             })}
           </div>
         )}
-        <p className="m-0 text-[11px] text-muted-foreground">演示环境：起草结果为示例，未真实抓取官网。</p>
         <div className="flex justify-end gap-2">
           <Button className="h-8 px-3 text-xs" onClick={onClose} size="sm" type="button" variant="secondary">
             取消
@@ -245,7 +241,7 @@ function DraftDialog({ onClose, notify }: { onClose: () => void; notify?: PagePr
 }
 
 export function FactsPage({ notify }: PageProps) {
-  const { facts, setFacts, currentProject } = useDashboard();
+  const { facts, setFacts } = useDashboard();
   const [query, setQuery] = useState("");
   const [origin, setOrigin] = useState<"全部" | BrandFact["origin"]>("全部");
   const [selected, setSelected] = useState<string[]>([]);
@@ -305,9 +301,6 @@ export function FactsPage({ notify }: PageProps) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">品牌事实</h1>
-          <p className="m-0 mt-2 max-w-[720px] text-sm leading-6 text-muted-foreground">
-            品牌自己声明的可核查事实，按项目维护（当前：{currentProject.name}）。概览「准确性」把 AI 回答里的说法逐条和启用中的事实比对，判为支持、矛盾或未覆盖；事实库没写到的说法不会给判定。
-          </p>
         </div>
         <div className="flex shrink-0 gap-2">
           <Button className="h-9 gap-1.5 px-3 text-xs" onClick={() => setDialog("draft")} size="sm" type="button" variant="secondary">
@@ -321,10 +314,6 @@ export function FactsPage({ notify }: PageProps) {
         </div>
       </div>
 
-      <Card className="rounded-lg border border-border/70 bg-card px-5 py-3 text-xs text-muted-foreground shadow-none">
-        先补官网上没写清、买家又会拿来决策的事实：价格与滤芯年费、规格参数、电压版本、保修与退换条款、认证。只有启用中的事实计入套餐额度（{activeCount} / {ACTIVE_LIMIT}），过时的事实停用即可，不必删除。
-      </Card>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <SegmentPills
@@ -336,6 +325,7 @@ export function FactsPage({ notify }: PageProps) {
             ]}
             value={origin}
           />
+          <span className="text-xs tabular-nums text-muted-foreground">已启用 {activeCount} / {ACTIVE_LIMIT}</span>
           {selected.length > 0 ? (
             <div className="flex items-center gap-1.5 text-xs">
               <span className="text-muted-foreground">已选 {selected.length} 条</span>
@@ -367,7 +357,7 @@ export function FactsPage({ notify }: PageProps) {
           <span />
         </div>
         {rows.length === 0 ? (
-          <p className="m-0 px-5 py-8 text-center text-xs text-muted-foreground">{facts.length === 0 ? "还没有事实。没有事实，准确性就无从核对；先添加或从官网起草。" : "没有符合条件的事实。"}</p>
+          <p className="m-0 px-5 py-8 text-center text-xs text-muted-foreground">{facts.length === 0 ? "暂无事实" : "没有符合条件的事实"}</p>
         ) : null}
         {rows.map((f) => {
           const counts = verdictCounts.get(f.id);
@@ -448,14 +438,13 @@ export function FactsPage({ notify }: PageProps) {
           );
         })}
       </Card>
-      <p className="m-0 text-[11px] text-muted-foreground">支持 / 矛盾：上一轮核对里，以这条事实为依据判出的说法条数。删除事实后，说法不再和它比对；只想暂时不用，选停用。</p>
 
       {dialog === "add" ? <AddFactsDialog notify={notify} onClose={() => setDialog(null)} /> : null}
       {dialog === "draft" ? <DraftDialog notify={notify} onClose={() => setDialog(null)} /> : null}
       {confirmDelete ? (
         <Modal onClose={() => setConfirmDelete(null)} title={`删除 ${confirmDelete.length} 条事实？`}>
           <p className="m-0 text-xs leading-5 text-muted-foreground">
-            删除后无法恢复，之后的说法不再和这些事实比对：{confirmDelete.join("、")}。只想暂时不用的话，停用即可保留记录。
+            删除后无法恢复：{confirmDelete.join("、")}
           </p>
           <div className="mt-4 flex justify-end gap-2">
             <Button className="h-8 px-3 text-xs" onClick={() => setConfirmDelete(null)} size="sm" type="button" variant="secondary">

@@ -453,7 +453,6 @@ export function FactLibraryEntry() {
   return (
     <section className="grid gap-3">
       <SectionIntro
-        description="AI 说法只和启用中的事实比对。事实库在「系统设置 · 品牌事实」维护，可以手动添加、CSV 批量上传、从官网起草，也可以停用过时的事实。"
         title="品牌事实库"
         tooltip="价格、规格、售后条款、认证这类买家会拿来决策、又最容易说错的，优先补进事实库。事实库没覆盖的说法不会出现矛盾，只会停在「未覆盖」。"
       />
