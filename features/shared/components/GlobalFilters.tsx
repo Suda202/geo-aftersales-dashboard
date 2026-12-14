@@ -1,7 +1,6 @@
 "use client";
 
-import { Calendar, Check, ChevronDown, ChevronLeft, Download, PencilLine, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import Link from "next/link";
+import { Calendar, Check, ChevronDown, ChevronLeft, Download, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { zhCN } from "react-day-picker/locale";
@@ -9,7 +8,6 @@ import { Button } from "@/ui";
 import {
   comparisonPresetOptions,
   defaultGlobalFilters,
-  personaFilterOptions,
   platformFilterOptions,
   regionFilterOptions,
   resolveComparisonRange,
@@ -716,28 +714,6 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
           {openKey === "regions" ? renderMultiDropdown("regions", regionFilterOptions) : null}
         </FilterButton>
 
-        {/* 用户画像筛选 */}
-        <FilterButton
-          active={openKey === "personas"}
-          count={value.personas.length}
-          label={getSelectedLabel(personaFilterOptions, value.personas, "全部画像")}
-          onClick={() => setOpenKey(openKey === "personas" ? null : "personas")}
-        >
-          {openKey === "personas"
-            ? renderMultiDropdown(
-                "personas",
-                personaFilterOptions,
-                <Link
-                  className="flex h-8 w-full items-center gap-2 rounded px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/60"
-                  href="/personas"
-                  onClick={() => setOpenKey(null)}
-                >
-                  <PencilLine size={13} />
-                  管理用户画像
-                </Link>
-              )
-            : null}
-        </FilterButton>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

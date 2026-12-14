@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
  const base = process.env.DEMO_URL || 'http://localhost:3000';
  for(const width of [1440,1024,768,390]){
   await page.setViewportSize({width,height:900});
-  for(const route of (width===1024 || width===768?['overview']:['overview','assistant','prompts','knowledge','personas','facts','settings','style-preview'])){
+  for(const route of (width===1024 || width===768?['overview']:['overview','assistant','prompts','knowledge','facts','settings','style-preview'])){
    await page.goto(`${base}/${route}`);
    await page.locator('main').waitFor();
    const geometry = () => page.evaluate(()=>{ const m=document.querySelector('main');const nav=document.querySelector('[aria-label="主导航"]');return {scroll:document.documentElement.scrollWidth, main:m.getBoundingClientRect().left, nav:nav?.getBoundingClientRect().right, gradient:getComputedStyle(m).backgroundImage}; });
@@ -32,9 +32,9 @@ const assert = require('node:assert/strict');
     await page.getByRole('menuitem',{name:/新建项目/}).click();
     await page.getByRole('dialog',{name:'新建项目'}).getByRole('button',{name:'关闭',exact:true}).click();
    }
-   if(route==='facts'||route==='personas'||route==='knowledge') {
+   if(route==='facts'||route==='knowledge') {
     if(route==='knowledge'){await page.getByText('产品手册与规格',{exact:true}).click();await page.getByRole('heading',{name:'产品手册与规格'}).waitFor();}
-    const button={facts:'添加事实',personas:'新建',knowledge:'添加文件'}[route];
+    const button={facts:'添加事实',knowledge:'添加文件'}[route];
     await page.getByRole('button',{name:button,exact:true}).first().click();
     await page.getByRole('dialog').getByRole('button',{name:'关闭',exact:true}).click();
    }

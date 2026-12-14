@@ -41,15 +41,6 @@ export const navItems: NavItem[] = [
     group: "general"
   },
   {
-    id: "personas",
-    label: "用户画像",
-    icon: "👥",
-    description: "目标买家画像，加入提示词后按画像口吻提问",
-    href: "/personas",
-    priority: "P1",
-    group: "setting"
-  },
-  {
     id: "facts",
     label: "品牌事实",
     icon: "✅",

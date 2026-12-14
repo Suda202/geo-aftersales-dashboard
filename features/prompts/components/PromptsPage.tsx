@@ -17,7 +17,6 @@ import {
 import { Button } from "@/ui";
 import { cn } from "@/lib/utils";
 import { ChatsExplorer } from "./ChatsExplorer";
-import { personas } from "@/features/shared/data/personas";
 import { marketOptions } from "@/features/shared/data/projects";
 import { GlobalFilters } from "@/features/shared/components";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
@@ -125,7 +124,6 @@ const languageOptions = [
 
 const platformOptions = asOptions(["ChatGPT", "AIO", "AI Mode", "Gemini", "Perplexity"]);
 
-const personaOptions = asOptions(personas.map((persona) => persona.name));
 
 const todayLabel = new Intl.DateTimeFormat("zh-CN", {
   year: "numeric",
@@ -476,7 +474,7 @@ function DesignerTopicList({
 }
 
 const DESIGNER_COLS =
-  "grid-cols-[32px_64px_minmax(260px,1fr)_84px_118px_104px_84px_112px_150px_96px_80px_92px]";
+  "grid-cols-[32px_64px_minmax(260px,1fr)_84px_118px_104px_84px_112px_150px_80px_92px]";
 
 function EditablePromptTable({
   items,
@@ -552,7 +550,7 @@ function EditablePromptTable({
 
   return (
     <div className="scrollbar-none overflow-x-auto">
-      <div className="min-w-[1260px]">
+      <div className="min-w-[1164px]">
         <div className={cn("grid items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground", DESIGNER_COLS)}>
           <span className="flex items-center">
             <SelectionCheckbox
@@ -570,7 +568,6 @@ function EditablePromptTable({
           <span>标签</span>
           <span>地区</span>
           <span>平台</span>
-          <span>用户画像</span>
           <span>已更新</span>
           <span className="sticky right-0 -mr-4 bg-muted/20 pr-4" />
         </div>
@@ -666,7 +663,6 @@ function EditablePromptTable({
               {multiCell(item, "tags", "标签", tagOptions, "选择标签")}
               {multiCell(item, "regions", "地区", regionOptions, "选择地区")}
               {multiCell(item, "platforms", "平台", platformOptions, "选择平台")}
-              {multiCell(item, "personas", "用户画像", personaOptions, "无画像")}
               <span className="truncate text-muted-foreground">{item.updated}</span>
               <span className="sticky right-0 -mr-4 flex items-center justify-end gap-1 bg-card py-1 pr-4 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.08)]">
                 <button
@@ -944,7 +940,7 @@ function PromptDesignerView({
             </nav>
             <h2 className="m-0 text-xl font-semibold tracking-tight text-foreground">提示词设计器</h2>
             <p className="m-0 text-sm text-muted-foreground">
-              管理提示词的状态、主题、类型、地区、平台和画像；双击单元格直接改，点「设置」看完整配置和表现，CSV 可批量新增或更新。
+              管理提示词的状态、主题、类型、地区和平台；双击单元格直接改，点「设置」看完整配置和表现，CSV 可批量新增或更新。
             </p>
           </div>
           <Button className="h-8 gap-1.5 rounded-md px-3 text-xs" onClick={onClose} size="sm" type="button" variant="secondary">
@@ -1137,7 +1133,6 @@ function PromptDetailDrawer({
   const [draft, setDraft] = useState<PromptItem>(prompt);
   const set = (patch: Partial<PromptItem>) => setDraft((current) => ({ ...current, ...patch }));
   const textChanged = prompt.qid !== undefined && draft.text.trim() !== prompt.text.trim();
-  const addedPersonas = draft.personas.filter((persona) => !prompt.personas.includes(persona)).length;
   const visible = draft.promptType === "发现";
   const inputClass = "h-8 w-full rounded-md border border-border bg-card px-2.5 text-xs outline-none focus:border-primary/60";
 
@@ -1265,18 +1260,9 @@ function PromptDetailDrawer({
               values={draft.platforms}
             />
           </DetailField>
-          <DetailField label="用户画像" hint="加画像后，同一条提示词会带着画像背景在每个平台各多跑一次，占用额度。">
-            <ChipSelect emptyLabel="无画像" onChange={(next) => set({ personas: next })} options={personaOptions} values={draft.personas} />
-          </DetailField>
-
-          {textChanged || addedPersonas > 0 ? (
-            <div className="grid gap-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-800">
-              {textChanged ? <span>改写正文后，新结果和之前的数据不再直接可比；需要连续对比的话，先导出当前数据。</span> : null}
-              {addedPersonas > 0 ? (
-                <span>
-                  新加了 {addedPersonas} 个画像：每次采集会多跑 {addedPersonas * draft.regions.length * draft.platforms.length} 次（画像 × 地区 × 平台）。
-                </span>
-              ) : null}
+          {textChanged ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-800">
+              改写正文后，新结果和之前的数据不再直接可比；需要连续对比的话，先导出当前数据。
             </div>
           ) : null}
 

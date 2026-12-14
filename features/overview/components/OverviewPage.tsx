@@ -54,7 +54,6 @@ const compareDimensionOptions: { value: CompareDimension; label: string }[] = [
   { value: "topic", label: "主题" },
   { value: "platform", label: "平台" },
   { value: "region", label: "地区" },
-  { value: "persona", label: "用户画像" },
   { value: "competitor", label: "竞品" },
 ];
 
@@ -1104,11 +1103,11 @@ function VisibilityContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 提及率矩阵 */}
       <DimensionMatrix
-        colDims={["brand", "platform", "topic", "tag", "region", "persona"]}
+        colDims={["brand", "platform", "topic", "tag", "region"]}
         defaultCol="platform"
         defaultRow="topic"
         metric="mention"
-        rowDims={["brand", "platform", "topic", "tag", "region", "persona"]}
+        rowDims={["brand", "platform", "topic", "tag", "region"]}
         title="提及率矩阵"
         valueOptions={[
           { value: "value", label: "提及率" },
@@ -1812,11 +1811,11 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 
       {/* 引用份额矩阵 */}
       <DimensionMatrix
-        colDims={["website", "platform", "topic", "tag", "region", "persona"]}
+        colDims={["website", "platform", "topic", "tag", "region"]}
         defaultCol="website"
         defaultRow="topic"
         metric="citation"
-        rowDims={["platform", "topic", "tag", "region", "persona", "website"]}
+        rowDims={["platform", "topic", "tag", "region", "website"]}
         title="引用份额矩阵"
         valueOptions={[
           { value: "value", label: "引用份额" },
