@@ -116,8 +116,8 @@ function BrandInfoCard({ notify }: PageProps) {
   const view = editing ? draft : brandProfile;
 
   return (
-    <section className="rounded-xl border border-border bg-card">
-      <header className="flex items-start justify-between gap-4 border-b border-border/60 px-6 py-4">
+    <section className="min-w-0 rounded-lg border border-border bg-card">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-6 py-4">
         <div className="flex items-start gap-3">
           <Building2 className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
@@ -236,8 +236,8 @@ function ProjectsCard() {
   const [editing, setEditing] = useState<Project | "new" | null>(null);
 
   return (
-    <section className="rounded-xl border border-border bg-card" id="projects">
-      <header className="flex items-start justify-between gap-4 border-b border-border/60 px-6 py-4">
+    <section className="min-w-0 rounded-lg border border-border bg-card" id="projects">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border/60 px-6 py-4">
         <div className="flex items-start gap-3">
           <FolderKanban className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
           <div>
@@ -253,7 +253,7 @@ function ProjectsCard() {
         </Button>
       </header>
 
-      <div className="overflow-x-auto">
+      <div className="dashboard-scroll">
         <table className="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-border/60 text-xs text-muted-foreground">
@@ -349,8 +349,8 @@ export function SettingsPage({ notify }: PageProps) {
   }, []);
 
   return (
-    <div className="mx-auto grid max-w-[1120px] gap-6 pb-24">
-      <div>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="dashboard-toolbar">
         <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">品牌与项目</h1>
         <p className="m-0 mt-2 text-sm leading-6 text-muted-foreground">
           品牌信息所有项目共用；项目按产品线配置竞品、国家、语言和 AI 平台。左上角可切换项目。

@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, RotateCcw } from "lucide-react";
 import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
-import { DeltaText } from "@/features/shared/components/DeltaText";
 import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 import {
   accuracyTrend,
+  brandFacts,
   factClaims,
   type BrandFact,
   type FactClaim,
@@ -32,7 +32,7 @@ function VerdictChip({ verdict }: { verdict: FactVerdict }) {
   const tone = verdictTone[verdict];
   const Icon = tone.icon;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium", tone.chip)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[11px] font-medium sm:px-2", tone.chip)}>
       <Icon size={11} />
       {tone.label}
     </span>
@@ -64,19 +64,17 @@ export function AccuracyMetrics() {
     const sum = (v: FactVerdict) => factClaims.filter((c) => c.verdict === v).reduce((n, c) => n + c.repeatChats, 0);
     const correct = sum("支持");
     const wrong = sum("矛盾");
-    return { correct, wrong, uncovered: sum("未覆盖"), inconclusive: sum("无法判定"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : 0 };
+    return { correct, wrong, inconclusive: sum("无法判定"), uncovered: sum("未覆盖"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : 0 };
   }, []);
 
   const tiles = [
-    { label: "事实准确率", value: `${counts.rate}%`, note: "", delta: 0.4, digits: 1, unit: "%", lowerBetter: false },
-    { label: "正确声明数", value: `${counts.correct}`, note: "", delta: 12, digits: 0, unit: "", lowerBetter: false },
-    { label: "错误声明数", value: `${counts.wrong}`, note: "", delta: -1, digits: 0, unit: "", lowerBetter: true },
-    { label: "无法判定声明数", value: `${counts.inconclusive}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
-    { label: "未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
+    { label: "事实准确率", value: `${counts.rate}%` },
+    { label: "正确声明数", value: counts.correct },
+    { label: "错误声明数", value: counts.wrong },
   ];
 
   return (
-    <section className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
+    <section className="grid gap-3 sm:grid-cols-3">
       {tiles.map((t) => (
         <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none" key={t.label}>
           <p className="m-0 flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -84,11 +82,10 @@ export function AccuracyMetrics() {
           </p>
           <p className="m-0 mt-2 flex items-baseline gap-2 text-2xl font-semibold tracking-tight">
             {t.value}
-            {t.delta !== 0 ? <span className="text-sm"><DeltaText delta={t.delta} digits={t.digits} lowerIsBetter={t.lowerBetter} unit={t.unit} /></span> : null}
           </p>
-          {t.note ? <p className="m-0 mt-1 text-[11px] leading-5 text-muted-foreground">{t.note}</p> : null}
         </Card>
       ))}
+      <p className="col-span-full m-0 text-xs text-muted-foreground">无法判定 {counts.inconclusive} 条 · 未覆盖 {counts.uncovered} 条</p>
     </section>
   );
 }
@@ -96,14 +93,14 @@ export function AccuracyMetrics() {
 export function AccuracyTrend() {
   return (
     <section className="grid gap-3">
-      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和未覆盖不进分母" />
+      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和未覆盖不进分母" right={<span className="text-xs text-muted-foreground">示例趋势</span>} />
       <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
         <MultiLineTrendChart
           data={accuracyTrend.map((d) => ({ date: d.date, accuracy: d.value }))}
           height={260}
           max={100}
           min={90}
-          series={[{ key: "accuracy", label: "事实准确率", color: "#10B981", area: true }]}
+          series={[{ key: "accuracy", label: "事实准确率", color: "#3366FF", area: true }]}
           showLegend={false}
         />
       </Card>
@@ -150,21 +147,19 @@ function ClaimDetail({ claim, verdict }: { claim: FactClaim; verdict: FactVerdic
   return (
     <div className="grid gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5">
       <EvidenceMeta platform={claim.platform} prompt={claim.prompt} qid={claim.qid} region={claim.region} />
-      <blockquote className="m-0 border-l-2 border-border pl-2.5 text-xs leading-5">{claim.quote}</blockquote>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px]">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="min-w-0 rounded-md border border-border bg-card p-3">
+          <h3 className="m-0 mb-1.5 text-xs font-medium text-muted-foreground">AI 原文</h3>
+          <blockquote className="m-0 break-words text-xs leading-5">{claim.quote}</blockquote>
+        </div>
+        <div className="min-w-0 rounded-md border border-border bg-card p-3">
+          <h3 className="m-0 mb-1.5 text-xs font-medium text-muted-foreground">核对依据 {fact ? `· ${fact.id}` : ""}</h3>
+          <p className="m-0 break-words text-xs leading-5">{fact?.text ?? (claim.factId ? `事实 ${claim.factId} 已删除` : "无对应事实")}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
         <VerdictChip verdict={verdict} />
-        {fact ? (
-          <span className="text-muted-foreground">
-            依事实 <span className="font-medium text-foreground/80">{fact.id}</span>：{fact.text}
-          </span>
-        ) : claim.factId ? (
-          <span className="text-muted-foreground">事实 {claim.factId} 已删除</span>
-        ) : (
-          <span className="text-muted-foreground">无对应事实</span>
-        )}
-        <span className="text-muted-foreground">
-          同说法 {claim.repeatChats} 条回答 / {claim.repeatPlatforms} 个平台
-        </span>
+        <span>出现在 {claim.repeatChats} 条回答 / {claim.repeatPlatforms} 个平台</span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] text-muted-foreground">回答引用：</span>
@@ -211,7 +206,9 @@ export function ClaimsTable({ notify }: { notify?: (message: string) => void }) 
   const [edited, setEdited] = useState<Record<string, FactVerdict>>({});
 
   const verdictOf = (c: FactClaim) => edited[c.id] ?? c.verdict;
-  const rows = factClaims.filter((c) => filter === "全部" || verdictOf(c) === filter);
+  const categoryOf = (claim: FactClaim) => brandFacts.find((fact) => fact.id === claim.factId)?.category ?? "其他";
+  const matching = factClaims.filter((c) => filter === "全部" || verdictOf(c) === filter);
+  const rows = filter === "矛盾" ? matching.sort((a, b) => categoryOf(a).localeCompare(categoryOf(b), "zh")) : matching;
   const count = (v: FactVerdict) => factClaims.filter((c) => verdictOf(c) === v).length;
 
   return (
@@ -230,59 +227,68 @@ export function ClaimsTable({ notify }: { notify?: (message: string) => void }) 
             value={filter}
           />
         }
-        title="说法核对明细"
+        title="声明明细"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid grid-cols-[16px_minmax(0,1.4fr)_minmax(0,1fr)_76px_88px_72px] gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
-          <span />
-          <span>说法</span>
-          <span>引用来源</span>
-          <span className="text-right">回答数</span>
-          <span>平台</span>
-          <span className="text-right">判定</span>
-        </div>
-        {rows.map((c) => {
-          const isOpen = open === c.id;
-          const verdict = verdictOf(c);
-          return (
-            <div className="border-b border-border/50 last:border-b-0" key={c.id}>
-              <button
-                className="grid w-full grid-cols-[16px_minmax(0,1.4fr)_minmax(0,1fr)_76px_88px_72px] items-center gap-3 px-5 py-2.5 text-left text-xs hover:bg-muted/30"
-                onClick={() => setOpen(isOpen ? null : c.id)}
-                type="button"
-              >
-                {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                <span className="truncate font-medium" title={c.quote}>{c.text}</span>
-                <span className="truncate text-[11px] text-muted-foreground">{c.sources[0]?.host ?? "无"}</span>
-                <span className="text-right tabular-nums">{c.repeatChats}</span>
-                <span className="truncate text-[11px] text-muted-foreground">{c.platform}</span>
-                <span className="flex justify-end"><VerdictChip verdict={verdict} /></span>
-              </button>
-              {isOpen ? (
-                <div className="grid gap-2 px-5 pb-4 pl-12">
-                  <ClaimDetail claim={c} verdict={verdict} />
-                  <VerdictOverride
-                    claim={c}
-                    edited={Boolean(edited[c.id])}
-                    onChange={(v) => {
-                      setEdited((cur) => ({ ...cur, [c.id]: v }));
-                      notify?.(`已将「${c.text}」改判为${verdictTone[v].label}`);
-                    }}
-                    onRestore={() =>
-                      setEdited((cur) => {
-                        const next = { ...cur };
-                        delete next[c.id];
-                        return next;
-                      })
-                    }
-                    verdict={verdict}
-                  />
+        <div className="min-w-0">
+          <div className="grid grid-cols-[16px_minmax(0,1fr)_72px] lg:grid-cols-[16px_minmax(0,1.4fr)_minmax(0,1fr)_76px_88px_72px] gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+            <span />
+            <span>声明</span>
+            <span className="hidden lg:block">回答引用</span>
+            <span className="hidden text-right lg:block">回答数</span>
+            <span className="hidden lg:block">平台</span>
+            <span className="text-right">判定</span>
+          </div>
+          {rows.map((c, index) => {
+            const isOpen = open === c.id;
+            const verdict = verdictOf(c);
+            const category = categoryOf(c);
+            return (
+              <Fragment key={c.id}>
+                {filter === "矛盾" && (index === 0 || categoryOf(rows[index - 1]) !== category) ? (
+                  <h3 className="m-0 border-b border-border/60 bg-muted/40 px-5 py-2 text-xs font-semibold">{category}</h3>
+                ) : null}
+                <div className="border-b border-border/50 last:border-b-0">
+                  <button
+                    className="grid w-full grid-cols-[16px_minmax(0,1fr)_72px] lg:grid-cols-[16px_minmax(0,1.4fr)_minmax(0,1fr)_76px_88px_72px] items-center gap-3 px-5 py-2.5 text-left text-xs hover:bg-muted/30"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : c.id)}
+                    type="button"
+                  >
+                    {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                    <span className="break-words font-medium lg:truncate" title={c.quote}>{c.text}</span>
+                    <span className="hidden truncate text-[11px] text-muted-foreground lg:block">{c.sources[0]?.host ?? "无"}</span>
+                    <span className="hidden text-right tabular-nums lg:block">{c.repeatChats}</span>
+                    <span className="hidden truncate text-[11px] text-muted-foreground lg:block">{c.platform}</span>
+                    <span className="flex justify-end"><VerdictChip verdict={verdict} /></span>
+                  </button>
+                  {isOpen ? (
+                    <div className="grid gap-2 px-3 pb-4 lg:px-5 lg:pl-12">
+                      <ClaimDetail claim={c} verdict={verdict} />
+                      <VerdictOverride
+                        claim={c}
+                        edited={Boolean(edited[c.id])}
+                        onChange={(v) => {
+                          setEdited((cur) => ({ ...cur, [c.id]: v }));
+                          notify?.(`已将「${c.text}」改判为${verdictTone[v].label}`);
+                        }}
+                        onRestore={() =>
+                          setEdited((cur) => {
+                            const next = { ...cur };
+                            delete next[c.id];
+                            return next;
+                          })
+                        }
+                        verdict={verdict}
+                      />
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          );
-        })}
-        {rows.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有说法</div> : null}
+              </Fragment>
+            );
+          })}
+          {rows.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有说法</div> : null}
+        </div>
       </Card>
     </section>
   );
@@ -327,11 +333,9 @@ export function AccuracyContent({ notify }: { notify?: (message: string) => void
   return (
     <>
       <AccuracyMetrics />
-      <div className="grid gap-6 xl:grid-cols-2">
-        <AccuracyTrend />
-        <FactBreakdown />
-      </div>
+      <AccuracyTrend />
       <ClaimsTable notify={notify} />
+      <FactBreakdown />
       <FactLibraryEntry />
     </>
   );

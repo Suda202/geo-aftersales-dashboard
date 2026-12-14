@@ -51,7 +51,7 @@ function NavigationSection({
 }) {
   return (
     <div className="grid gap-2">
-      {label ? <p className="px-3 text-xs font-medium text-muted-foreground/80">{label}</p> : null}
+      {label ? <p className="hidden px-3 text-xs font-medium text-muted-foreground/80 md:block">{label}</p> : null}
       <nav className="grid gap-1">
         {items.map((item) => {
           const Icon = navIcons[item.id];
@@ -60,8 +60,10 @@ function NavigationSection({
           return (
             <Link
               aria-current={isActive ? "page" : undefined}
+              aria-label={item.label}
+              title={item.label}
               className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-all duration-200",
+                "flex min-h-10 w-full items-center justify-center gap-3 rounded-md px-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:opacity-75 md:justify-start md:px-3",
                 isActive
                   ? "bg-primary/10 font-medium text-primary"
                   : "bg-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
@@ -77,7 +79,7 @@ function NavigationSection({
               >
                 <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
               </span>
-              <span className="text-sm">{item.label}</span>
+              <span className="hidden text-sm md:inline">{item.label}</span>
             </Link>
           );
         })}
@@ -96,13 +98,13 @@ export function AppShell({ children }: AppShellProps) {
   };
 
   return (
-    <div className="grid min-h-screen grid-cols-[240px_minmax(0,1fr)] bg-background text-foreground">
+    <div className="grid min-h-screen grid-cols-[52px_minmax(0,1fr)] bg-card md:grid-cols-[208px_minmax(0,1fr)] text-foreground">
       <aside
-        className="sticky top-0 flex h-screen flex-col gap-6 border-r border-border/50 bg-background p-6"
+        className="sticky top-0 z-40 flex h-dvh flex-col gap-4 overflow-y-auto border-r border-[hsl(var(--workspace-line))] bg-card px-1.5 py-4 md:gap-6 md:px-4 md:py-5"
         aria-label="主导航"
       >
         <div className="grid gap-3">
-          <div className="flex min-h-[32px] items-center gap-3">
+          <div className="flex min-h-[32px] items-center justify-center gap-3 md:justify-start">
             <div
               className="grid h-8 w-8 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground"
               aria-hidden="true"
@@ -110,7 +112,7 @@ export function AppShell({ children }: AppShellProps) {
               G
             </div>
             <div>
-              <strong className="block text-sm font-semibold tracking-tight">海外GEO</strong>
+              <strong className="hidden text-sm font-semibold tracking-tight md:block">海外GEO</strong>
             </div>
           </div>
           <ProjectSwitcher />
@@ -136,8 +138,8 @@ export function AppShell({ children }: AppShellProps) {
         </div>
       </aside>
 
-      <main className="min-w-0 bg-secondary/30">
-        <section className="mx-auto px-8 pb-6 pt-6" tabIndex={-1}>
+      <main className="dashboard-workspace min-w-0">
+        <section className="dashboard-content" tabIndex={-1}>
           {children}
         </section>
       </main>

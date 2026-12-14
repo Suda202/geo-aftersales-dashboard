@@ -1197,7 +1197,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
   return (
     <>
       <section className="grid gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-base font-semibold text-foreground">
               {view === "question" ? "提示词" : view === "fanout" ? "查询扩展" : "回答记录"}
@@ -1222,7 +1222,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
             ).map(([key, label]) => (
               <button
                 className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  view === key ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"
                 }`}
                 key={key}
                 onClick={() => {

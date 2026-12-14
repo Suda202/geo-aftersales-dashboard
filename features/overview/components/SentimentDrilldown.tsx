@@ -139,54 +139,56 @@ export function SentimentThemeBreakdown() {
         title="评价主题"
         tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
       />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
-          <span>主题</span>
-          <span>正向 / 负向</span>
-          <span className="text-right">正向占比</span>
-          <span className="text-right">提及次数</span>
-        </div>
-        {themes.map((t) => {
-          const open = openTheme === t.theme;
-          const total = t.pos + t.neg;
-          return (
-            <div className="border-b border-border/50 last:border-b-0" key={t.theme}>
-              <button
-                className="grid w-full grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
-                onClick={() => setOpenTheme(open ? null : t.theme)}
-                type="button"
-              >
-                <span className="flex items-center gap-2 font-semibold">
-                  {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  {t.theme}
-                  <span className="font-normal text-muted-foreground">{t.claims.length} 条说法</span>
-                </span>
-                <span className="flex h-2 overflow-hidden rounded-full bg-muted">
-                  <span className="bg-emerald-500" style={{ width: `${(t.pos / total) * 100}%` }} />
-                  <span className="bg-rose-500" style={{ width: `${(t.neg / total) * 100}%` }} />
-                </span>
-                <span className="text-right font-semibold tabular-nums">{pct(t.pos, t.neg)}%</span>
-                <span className="text-right tabular-nums text-muted-foreground">{total}</span>
-              </button>
-              {open ? (
-                <div className="border-t border-border/40 bg-muted/10">
-                  <div className="grid grid-cols-[16px_minmax(0,1fr)_64px_minmax(120px,auto)_48px] gap-3 px-5 py-2 text-[11px] text-muted-foreground">
-                    <span />
-                    <span>说法</span>
-                    <span>倾向</span>
-                    <span>出现平台</span>
-                    <span className="text-right">次数</span>
+      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <div className="min-w-[560px]">
+          <div className="grid grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
+            <span>主题</span>
+            <span>正向 / 负向</span>
+            <span className="text-right">正向占比</span>
+            <span className="text-right">提及次数</span>
+          </div>
+          {themes.map((t) => {
+            const open = openTheme === t.theme;
+            const total = t.pos + t.neg;
+            return (
+              <div className="border-b border-border/50 last:border-b-0" key={t.theme}>
+                <button
+                  className="grid w-full grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
+                  onClick={() => setOpenTheme(open ? null : t.theme)}
+                  type="button"
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                    {t.theme}
+                    <span className="font-normal text-muted-foreground">{t.claims.length} 条说法</span>
+                  </span>
+                  <span className="flex h-2 overflow-hidden rounded-full bg-muted">
+                    <span className="bg-emerald-500" style={{ width: `${(t.pos / total) * 100}%` }} />
+                    <span className="bg-rose-500" style={{ width: `${(t.neg / total) * 100}%` }} />
+                  </span>
+                  <span className="text-right font-semibold tabular-nums">{pct(t.pos, t.neg)}%</span>
+                  <span className="text-right tabular-nums text-muted-foreground">{total}</span>
+                </button>
+                {open ? (
+                  <div className="border-t border-border/40 bg-muted/10">
+                    <div className="grid grid-cols-[16px_minmax(0,1fr)_64px_minmax(120px,auto)_48px] gap-3 px-5 py-2 text-[11px] text-muted-foreground">
+                      <span />
+                      <span>说法</span>
+                      <span>倾向</span>
+                      <span>出现平台</span>
+                      <span className="text-right">次数</span>
+                    </div>
+                    {t.claims.map((c) => {
+                      const key = `${t.theme}:${c.label}`;
+                      return <ClaimRow claim={c} key={key} onToggle={() => setOpenClaim(openClaim === key ? null : key)} open={openClaim === key} />;
+                    })}
                   </div>
-                  {t.claims.map((c) => {
-                    const key = `${t.theme}:${c.label}`;
-                    return <ClaimRow claim={c} key={key} onToggle={() => setOpenClaim(openClaim === key ? null : key)} open={openClaim === key} />;
-                  })}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-        {themes.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有匹配的说法</div> : null}
+                ) : null}
+              </div>
+            );
+          })}
+          {themes.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有匹配的说法</div> : null}
+        </div>
       </Card>
     </section>
   );
@@ -200,48 +202,50 @@ export function ObjectionsBlock() {
       <SectionIntro
         title="反对理由"
       />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        {objections.map((o) => {
-          const isOpen = open === o.label;
-          return (
-            <div className="border-b border-border/50 last:border-b-0" key={o.label}>
-              <button
-                className="grid w-full grid-cols-[16px_minmax(0,1fr)_minmax(120px,240px)_120px_64px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
-                onClick={() => setOpen(isOpen ? null : o.label)}
-                type="button"
-              >
-                {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                <span className="truncate font-medium">{o.label}</span>
-                <span className="h-2 overflow-hidden rounded-full bg-muted">
-                  <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(o.chats / max) * 100}%` }} />
-                </span>
-                <span className="truncate text-[11px] text-muted-foreground">{o.platforms.join(" / ")}</span>
-                <span className="text-right tabular-nums">
-                  <span className="font-semibold">{o.chats}</span>
-                  <span className="text-muted-foreground"> 条回答</span>
-                </span>
-              </button>
-              {isOpen ? (
-                <div className="grid gap-2 px-5 pb-4 pl-12">
-                  {o.phrasings.map((p) => (
-                    <div className="grid gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5" key={`${p.platform}-${p.region}-${p.qid}-${p.quote.slice(0, 16)}`}>
-                      <EvidenceMeta platform={p.platform} prompt={p.prompt} qid={p.qid} region={p.region} />
-                      <blockquote className="m-0 border-l-2 border-amber-400 pl-2.5 text-xs leading-5">{p.quote}</blockquote>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-muted-foreground">回答引用：</span>
-                        {p.sources.length > 0 ? (
-                          uniqueSources(p.sources).map((s) => <SourceLink key={s.url} source={s} />)
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground/70">这条回答没有引用来源</span>
-                        )}
+      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <div className="min-w-[540px]">
+          {objections.map((o) => {
+            const isOpen = open === o.label;
+            return (
+              <div className="border-b border-border/50 last:border-b-0" key={o.label}>
+                <button
+                  className="grid w-full grid-cols-[16px_minmax(0,1fr)_minmax(120px,240px)_120px_64px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
+                  onClick={() => setOpen(isOpen ? null : o.label)}
+                  type="button"
+                >
+                  {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                  <span className="truncate font-medium">{o.label}</span>
+                  <span className="h-2 overflow-hidden rounded-full bg-muted">
+                    <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(o.chats / max) * 100}%` }} />
+                  </span>
+                  <span className="truncate text-[11px] text-muted-foreground">{o.platforms.join(" / ")}</span>
+                  <span className="text-right tabular-nums">
+                    <span className="font-semibold">{o.chats}</span>
+                    <span className="text-muted-foreground"> 条回答</span>
+                  </span>
+                </button>
+                {isOpen ? (
+                  <div className="grid gap-2 px-5 pb-4 pl-12">
+                    {o.phrasings.map((p) => (
+                      <div className="grid gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5" key={`${p.platform}-${p.region}-${p.qid}-${p.quote.slice(0, 16)}`}>
+                        <EvidenceMeta platform={p.platform} prompt={p.prompt} qid={p.qid} region={p.region} />
+                        <blockquote className="m-0 border-l-2 border-amber-400 pl-2.5 text-xs leading-5">{p.quote}</blockquote>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-muted-foreground">回答引用：</span>
+                          {p.sources.length > 0 ? (
+                            uniqueSources(p.sources).map((s) => <SourceLink key={s.url} source={s} />)
+                          ) : (
+                            <span className="text-[11px] text-muted-foreground/70">这条回答没有引用来源</span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
       </Card>
     </section>
   );

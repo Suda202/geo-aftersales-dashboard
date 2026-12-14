@@ -40,13 +40,14 @@ export function MultiLineTrendChart({
       },
       tooltip: {
         trigger: "axis" as const,
+        confine: true,
         ...tooltipStyle(),
         formatter: (params: any) => {
           const items = params as Array<{ seriesName: string; value: number; color: string; axisValue?: string }>;
           const date = items[0]?.axisValue ?? "";
           const lines = items.map(
             (item) =>
-              `<span style="display:inline-block;margin-right:5px;border-radius:50%%;width:8px;height:8px;background:${item.color};"></span>${item.seriesName}: ${formatValue(item.value, unit)}`
+              `<span style="display:inline-block;margin-right:5px;border-radius:50%;width:8px;height:8px;background:${item.color};"></span>${item.seriesName}: ${formatValue(item.value, unit)}`
           );
           return `${date}<br/>${lines.join("<br/>")}`;
         },
@@ -117,7 +118,7 @@ export function MultiLineTrendChart({
           showSymbol: data.length === 1,
           lineStyle: {
             color: seriesColor,
-            width: 2.3,
+            width: 2,
           },
           itemStyle: {
             color: seriesColor,

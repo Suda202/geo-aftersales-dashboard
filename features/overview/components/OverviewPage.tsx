@@ -421,9 +421,9 @@ function hexToRgba(hex: string, alpha: number) {
 
 function CompareDimensionSelect({ value, onChange }: { value: CompareDimension; onChange: (v: CompareDimension) => void }) {
   return (
-    <label className="relative inline-flex items-center">
+    <label className="relative inline-flex w-fit max-w-full items-center">
       <select
-        className="h-8 appearance-none rounded-md border border-border bg-card pl-3 pr-7 text-xs font-medium outline-none transition-colors hover:border-primary/50 focus:border-primary/60"
+        className="h-8 w-full appearance-none rounded-md border border-border bg-card pl-3 pr-7 text-xs font-medium outline-none transition-colors hover:border-primary/50 focus:border-primary/60"
         onChange={(e) => onChange(e.target.value as CompareDimension)}
         value={value}
       >
@@ -549,7 +549,7 @@ function RankingTable({
         <p className="m-0 text-xs font-medium text-muted-foreground">{title}</p>
         <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">{value}</p>
       </div>
-      <div className="mt-4 grid grid-cols-[36px_minmax(0,1fr)_80px_64px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
+      <div className="mt-4 grid grid-cols-[24px_minmax(0,1fr)_64px_48px] sm:grid-cols-[36px_minmax(0,1fr)_80px_64px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
         <span>序号</span>
         <span>{dimensionLabel}</span>
         <span className="text-right">{valueLabel}</span>
@@ -559,7 +559,7 @@ function RankingTable({
         {rows.slice(0, 5).map((row, index) => {
           return (
             <div
-              className="grid grid-cols-[36px_minmax(0,1fr)_80px_64px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0"
+              className="grid grid-cols-[24px_minmax(0,1fr)_64px_48px] sm:grid-cols-[36px_minmax(0,1fr)_80px_64px] items-center border-b border-border/50 py-2.5 text-xs last:border-b-0"
               key={row.name}
             >
               <span className="text-muted-foreground">{index + 1}.</span>
@@ -626,7 +626,7 @@ function AnalysisBlock({
   return (
     <section className="grid gap-3">
       <SectionIntro description={description} right={right} title={title} tooltip={tooltip} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.06fr)_minmax(360px,0.94fr)]">{children}</div>
+      <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.06fr)_minmax(0,0.94fr)]">{children}</div>
     </section>
   );
 }
@@ -1288,7 +1288,7 @@ function MentionRateTrends() {
         tooltip="展示当前周期内提及率上升与下降幅度最大的细分维度。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+        <div className="grid grid-cols-[minmax(0,1fr)] divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
           {/* Biggest Spikes */}
           <div className="p-5">
             <h3 className="m-0 text-xs font-semibold text-muted-foreground">最大上升</h3>
@@ -1296,8 +1296,8 @@ function MentionRateTrends() {
               {spikeTopics.map((item) => (
                 <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
                   <span className="min-w-0 truncate font-medium text-foreground">{item.name}</span>
-                  <div className="flex shrink-0 items-center gap-4">
-                    <div className="w-16">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+                    <div className="w-10 sm:w-16">
                       <Sparkline color="#22C55E" data={item.sparkline} />
                     </div>
                     <span className="w-12 text-right font-medium tabular-nums text-foreground">{item.value}</span>
@@ -1315,8 +1315,8 @@ function MentionRateTrends() {
               {dropTopics.map((item) => (
                 <div className="flex items-center justify-between py-2.5 text-xs" key={item.name}>
                   <span className="min-w-0 truncate font-medium text-foreground">{item.name}</span>
-                  <div className="flex shrink-0 items-center gap-4">
-                    <div className="w-16">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+                    <div className="w-10 sm:w-16">
                       <Sparkline color="#EF4444" data={item.sparkline} />
                     </div>
                     <span className="w-12 text-right font-medium tabular-nums text-foreground">{item.value}</span>
@@ -2351,8 +2351,8 @@ function TabNavigation({
   onExport?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-border/70">
-      <div className="scrollbar-none flex items-center gap-6 overflow-x-auto overflow-y-hidden">
+    <div className="flex min-w-0 items-center justify-between gap-3 border-b border-[hsl(var(--workspace-line))]">
+      <div className="scrollbar-none flex min-w-0 items-center gap-4 overflow-x-auto overflow-y-hidden sm:gap-6">
         {overviewTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -2377,7 +2377,7 @@ function TabNavigation({
           );
         })}
       </div>
-      <Button className="h-8 gap-1.5 rounded-md px-3 text-xs" onClick={onExport} size="sm" type="button" variant="secondary">
+      <Button className="h-8 shrink-0 gap-1.5 rounded-md px-2 text-xs sm:px-3" onClick={onExport} size="sm" type="button" variant="secondary">
         <Download size={12} />
         导出数据
       </Button>
@@ -2414,7 +2414,7 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
   }[activeTab];
 
   return (
-    <div className="mx-auto grid gap-6">
+    <div className="mx-auto grid min-w-0 gap-6">
       <TabNavigation activeTab={activeTab} onChange={handleTabChange} onExport={handleExport} />
       <div className="grid gap-6">{tabContent}</div>
     </div>

@@ -297,8 +297,8 @@ export function FactsPage({ notify }: PageProps) {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1120px] gap-5 pb-24">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="grid min-w-0 gap-4">
+      <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">品牌事实</h1>
         </div>
@@ -344,99 +344,101 @@ export function FactsPage({ notify }: PageProps) {
         <SearchInput onChange={setQuery} placeholder="搜索事实" value={query} />
       </div>
 
-      <Card className="overflow-hidden rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid grid-cols-[32px_52px_80px_minmax(0,1fr)_76px_56px_56px_80px_64px] items-center gap-3 border-b border-border/60 bg-muted/20 px-5 py-2.5 text-[11px] font-medium text-muted-foreground">
-          <input aria-label="全选" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((f) => f.id))} type="checkbox" />
-          <span>编号</span>
-          <span>分类</span>
-          <span>事实</span>
-          <span>来源</span>
-          <span className="text-right">支持</span>
-          <span className="text-right">矛盾</span>
-          <span className="text-right">状态</span>
-          <span />
-        </div>
-        {rows.length === 0 ? (
-          <p className="m-0 px-5 py-8 text-center text-xs text-muted-foreground">{facts.length === 0 ? "暂无事实" : "没有符合条件的事实"}</p>
-        ) : null}
-        {rows.map((f) => {
-          const counts = verdictCounts.get(f.id);
-          const isEditing = editing?.id === f.id;
-          return (
-            <div
-              className="grid grid-cols-[32px_52px_80px_minmax(0,1fr)_76px_56px_56px_80px_64px] items-center gap-3 border-b border-border/50 px-5 py-2.5 text-xs last:border-b-0"
-              key={f.id}
-            >
-              <input
-                aria-label={`选择 ${f.id}`}
-                checked={selected.includes(f.id)}
-                onChange={() => setSelected((cur) => (cur.includes(f.id) ? cur.filter((x) => x !== f.id) : [...cur, f.id]))}
-                type="checkbox"
-              />
-              <span className="tabular-nums text-muted-foreground">{f.id}</span>
-              <span className="truncate">{f.category}</span>
-              {isEditing ? (
-                <span className="flex items-center gap-1.5">
-                  <input
-                    autoFocus
-                    className="h-8 min-w-0 flex-1 rounded-md border border-primary/60 bg-background px-2 text-xs outline-none"
-                    onChange={(e) => setEditing({ id: f.id, text: e.target.value })}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") saveEdit();
-                      if (e.key === "Escape") setEditing(null);
-                    }}
-                    value={editing.text}
-                  />
-                  <button aria-label="保存" className="grid h-7 w-7 place-items-center rounded-md text-primary hover:bg-primary/10" onClick={saveEdit} type="button">
-                    <Check size={14} />
+      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <div className="min-w-[750px]">
+          <div className="grid grid-cols-[32px_52px_80px_minmax(0,1fr)_76px_56px_56px_80px_64px] items-center gap-3 border-b border-border/60 bg-muted/20 px-5 py-2.5 text-[11px] font-medium text-muted-foreground">
+            <input aria-label="全选" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((f) => f.id))} type="checkbox" />
+            <span>编号</span>
+            <span>分类</span>
+            <span>事实</span>
+            <span>来源</span>
+            <span className="text-right">支持</span>
+            <span className="text-right">矛盾</span>
+            <span className="text-right">状态</span>
+            <span />
+          </div>
+          {rows.length === 0 ? (
+            <p className="m-0 px-5 py-8 text-center text-xs text-muted-foreground">{facts.length === 0 ? "暂无事实" : "没有符合条件的事实"}</p>
+          ) : null}
+          {rows.map((f) => {
+            const counts = verdictCounts.get(f.id);
+            const isEditing = editing?.id === f.id;
+            return (
+              <div
+                className="grid grid-cols-[32px_52px_80px_minmax(0,1fr)_76px_56px_56px_80px_64px] items-center gap-3 border-b border-border/50 px-5 py-2.5 text-xs last:border-b-0"
+                key={f.id}
+              >
+                <input
+                  aria-label={`选择 ${f.id}`}
+                  checked={selected.includes(f.id)}
+                  onChange={() => setSelected((cur) => (cur.includes(f.id) ? cur.filter((x) => x !== f.id) : [...cur, f.id]))}
+                  type="checkbox"
+                />
+                <span className="tabular-nums text-muted-foreground">{f.id}</span>
+                <span className="truncate">{f.category}</span>
+                {isEditing ? (
+                  <span className="flex items-center gap-1.5">
+                    <input
+                      autoFocus
+                      className="h-8 min-w-0 flex-1 rounded-md border border-primary/60 bg-background px-2 text-xs outline-none"
+                      onChange={(e) => setEditing({ id: f.id, text: e.target.value })}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveEdit();
+                        if (e.key === "Escape") setEditing(null);
+                      }}
+                      value={editing.text}
+                    />
+                    <button aria-label="保存" className="grid h-7 w-7 place-items-center rounded-md text-primary hover:bg-primary/10" onClick={saveEdit} type="button">
+                      <Check size={14} />
+                    </button>
+                  </span>
+                ) : (
+                  <span className={cn("flex min-w-0 items-center gap-1.5", !f.active && "text-muted-foreground")}>
+                    <span className="truncate" title={f.text}>
+                      {f.text}
+                    </span>
+                    {f.edited ? <span className="shrink-0 rounded border border-border px-1 text-[10px] text-muted-foreground">已编辑</span> : null}
+                  </span>
+                )}
+                <span className="truncate text-[11px] text-muted-foreground">{f.origin}</span>
+                <span className="text-right tabular-nums">{counts?.supported || <span className="text-muted-foreground/50">–</span>}</span>
+                <span className={cn("text-right tabular-nums", counts && counts.contradicted > 0 && "font-semibold text-rose-600")}>
+                  {counts?.contradicted || <span className="text-muted-foreground/50">–</span>}
+                </span>
+                <span className="flex justify-end">
+                  <button
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                      f.active ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-muted text-muted-foreground"
+                    )}
+                    onClick={() => setActive([f.id], !f.active)}
+                    type="button"
+                  >
+                    {f.active ? "启用中" : "已停用"}
                   </button>
                 </span>
-              ) : (
-                <span className={cn("flex min-w-0 items-center gap-1.5", !f.active && "text-muted-foreground")}>
-                  <span className="truncate" title={f.text}>
-                    {f.text}
-                  </span>
-                  {f.edited ? <span className="shrink-0 rounded border border-border px-1 text-[10px] text-muted-foreground">已编辑</span> : null}
+                <span className="flex justify-end gap-0.5">
+                  <button
+                    aria-label={`编辑 ${f.id}`}
+                    className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    onClick={() => setEditing({ id: f.id, text: f.text })}
+                    type="button"
+                  >
+                    <Pencil size={13} />
+                  </button>
+                  <button
+                    aria-label={`删除 ${f.id}`}
+                    className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-rose-50 hover:text-rose-600"
+                    onClick={() => setConfirmDelete([f.id])}
+                    type="button"
+                  >
+                    <Trash2 size={13} />
+                  </button>
                 </span>
-              )}
-              <span className="truncate text-[11px] text-muted-foreground">{f.origin}</span>
-              <span className="text-right tabular-nums">{counts?.supported || <span className="text-muted-foreground/50">–</span>}</span>
-              <span className={cn("text-right tabular-nums", counts && counts.contradicted > 0 && "font-semibold text-rose-600")}>
-                {counts?.contradicted || <span className="text-muted-foreground/50">–</span>}
-              </span>
-              <span className="flex justify-end">
-                <button
-                  className={cn(
-                    "rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                    f.active ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-border bg-muted text-muted-foreground"
-                  )}
-                  onClick={() => setActive([f.id], !f.active)}
-                  type="button"
-                >
-                  {f.active ? "启用中" : "已停用"}
-                </button>
-              </span>
-              <span className="flex justify-end gap-0.5">
-                <button
-                  aria-label={`编辑 ${f.id}`}
-                  className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                  onClick={() => setEditing({ id: f.id, text: f.text })}
-                  type="button"
-                >
-                  <Pencil size={13} />
-                </button>
-                <button
-                  aria-label={`删除 ${f.id}`}
-                  className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-rose-50 hover:text-rose-600"
-                  onClick={() => setConfirmDelete([f.id])}
-                  type="button"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </span>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
+        </div>
       </Card>
 
       {dialog === "add" ? <AddFactsDialog notify={notify} onClose={() => setDialog(null)} /> : null}

@@ -156,7 +156,7 @@ export function PersonasPage({ notify }: PageProps) {
 
   return (
     <div className="grid gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="m-0 text-xl font-semibold text-foreground">用户画像</h1>
           <p className="mb-0 mt-1 text-sm text-muted-foreground">创建目标买家画像并加入提示词，跟踪画像维度的表现</p>

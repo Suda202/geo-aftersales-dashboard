@@ -797,7 +797,7 @@ function GeneratePromptModal({
             <Button size="sm" type="button" variant="secondary" onClick={onClose}>
               取消
             </Button>
-            <Button className="rounded-md bg-foreground text-background hover:bg-foreground/90" size="sm" type="button" onClick={generateRows}>
+            <Button className="rounded-md border-primary bg-primary text-primary-foreground hover:bg-primary/90" size="sm" type="button" onClick={generateRows}>
               生成
             </Button>
           </footer>
@@ -932,7 +932,7 @@ function PromptDesignerView({
   return (
     <MultiSelectGroupProvider>
       <div aria-label="提示词设计器" className="grid gap-4" role="region">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-4">
           <div className="grid gap-1.5">
             <nav aria-label="面包屑" className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <button className="inline-flex items-center gap-1 font-medium hover:text-foreground" onClick={onClose} type="button">
@@ -977,7 +977,7 @@ function PromptDesignerView({
             <MultiSelect label="平台" options={platformOptions} values={filters.platforms} onChange={(platforms) => onFiltersChange({ ...filters, platforms })} />
           </div>
 
-          <div className="grid min-h-[420px] grid-cols-[168px_minmax(0,1fr)]">
+          <div className="grid min-h-[420px] grid-cols-[minmax(0,1fr)] md:grid-cols-[168px_minmax(0,1fr)]">
             <DesignerTopicList
               activeTopic={filters.topics.length === 1 ? filters.topics[0] : null}
               items={topicCountItems}
@@ -1597,7 +1597,7 @@ export function PromptsPage({ filters: globalFilters, onFiltersChange: onGlobalF
               生成提示词
             </Button>
             <Button
-              className="h-8 gap-2 rounded-md bg-foreground text-background hover:bg-foreground/90"
+              className="h-8 gap-2 rounded-md border-primary bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={openDesigner}
               size="sm"
               type="button"

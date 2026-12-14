@@ -532,7 +532,7 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
   return (
     <div
       className={cn(
-        "sticky top-0 z-30 flex flex-col gap-3 border border-border/70 bg-card px-4 py-3 shadow-none transition-[border-radius,box-shadow] duration-200 lg:flex-row lg:items-center lg:justify-between",
+        "dashboard-toolbar sticky top-0 z-30 flex min-w-0 flex-col gap-2 shadow-none transition-[border-radius,box-shadow] duration-200 lg:flex-row lg:items-center lg:justify-between",
         isStuck ? "rounded-md shadow-sm" : "rounded-lg",
         className
       )}
@@ -557,7 +557,7 @@ export function GlobalFilters({ className, value, onChange, onExport }: GlobalFi
               <div
                 className={cn(
                   "absolute left-0 top-[calc(100%+8px)] z-30 overflow-hidden rounded-md border border-border/80 bg-popover shadow-xl shadow-slate-950/10",
-                  dateView === "custom" ? "w-[440px]" : "w-[260px]"
+                  dateView === "custom" ? "w-[min(440px,calc(100vw-86px))] overflow-x-auto" : "w-[min(260px,calc(100vw-86px))]"
                 )}
               >
                 {dateView === "custom" ? (

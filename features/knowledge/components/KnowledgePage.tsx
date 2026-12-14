@@ -485,7 +485,7 @@ export function KnowledgePage({ notify }: PageProps) {
     return (
       <>
         <div className="grid gap-4">
-          <div className="flex items-center justify-between border-b border-border/70 pb-3">
+          <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button className="text-sm text-muted-foreground hover:text-foreground" onClick={() => setActiveBase(null)} type="button">
                 知识库
@@ -493,7 +493,7 @@ export function KnowledgePage({ notify }: PageProps) {
               <span className="text-muted-foreground">/</span>
               <h1 className="m-0 text-lg font-semibold">{activeBase.name}</h1>
             </div>
-            <Button className="gap-2 rounded-md bg-foreground text-background hover:bg-foreground/90" size="sm" onClick={() => setModal("sourcePicker")} type="button">
+            <Button className="gap-2 rounded-md border-primary bg-primary text-primary-foreground hover:bg-primary/90" size="sm" onClick={() => setModal("sourcePicker")} type="button">
               <Plus size={14} />
               添加文件
             </Button>
@@ -525,14 +525,14 @@ export function KnowledgePage({ notify }: PageProps) {
   return (
     <>
       <div className="grid gap-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="dashboard-toolbar flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <label className="relative block w-full max-w-sm">
             <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" size={14} />
             <input className="h-9 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-primary/60" placeholder="搜索" />
           </label>
           <div className="flex items-center gap-3">
             <span className="text-xs text-muted-foreground">已使用 0.02 / 100 MB</span>
-            <Button className="gap-2 rounded-md bg-foreground text-background hover:bg-foreground/90" size="sm" onClick={() => setModal("createKnowledge")} type="button">
+            <Button className="gap-2 rounded-md border-primary bg-primary text-primary-foreground hover:bg-primary/90" size="sm" onClick={() => setModal("createKnowledge")} type="button">
               <Plus size={14} />
               添加知识库
             </Button>
@@ -546,7 +546,7 @@ export function KnowledgePage({ notify }: PageProps) {
               key={base.id}
               onClick={() => setActiveBase(base)}
             >
-              <div className="mb-8 flex items-start justify-between gap-3">
+              <div className="mb-5 flex items-start justify-between gap-3">
                 <Folder size={18} className="text-muted-foreground" />
                 <button
                   aria-label="知识库操作"

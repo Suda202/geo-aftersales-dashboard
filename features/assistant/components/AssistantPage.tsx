@@ -111,7 +111,7 @@ export function AssistantPage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-48px)] flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card px-5 py-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+      <header className="flex flex-wrap items-center justify-between gap-4 dashboard-toolbar">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-primary-foreground">
             <Bot size={20} />
@@ -127,14 +127,14 @@ export function AssistantPage() {
         </span>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] gap-4">
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_296px]">
         <Card className="flex min-h-[620px] flex-col overflow-hidden p-0">
           <div className="border-b border-border/70 px-5 py-4">
             <p className="m-0 text-sm font-medium">对话</p>
             <p className="m-0 mt-1 text-xs text-muted-foreground">直接描述你想让 agent 分析、生成或检查的内容。</p>
           </div>
 
-          <div className="flex-1 space-y-4 overflow-y-auto bg-secondary/30 px-5 py-5">
+          <div className="flex-1 space-y-4 overflow-y-auto bg-[hsl(var(--workspace)/0.45)] px-3 py-4 sm:px-5">
             {messages.map((message) => {
               const isAgent = message.role === "agent";
 

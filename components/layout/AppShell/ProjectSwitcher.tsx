@@ -17,10 +17,12 @@ export function ProjectSwitcher() {
       <DropdownMenu.Root>
         <DropdownMenu.Trigger asChild>
           <button
-            className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/70 bg-card px-3 py-2 text-left transition-colors hover:bg-muted/50 data-[state=open]:bg-muted/50"
+            aria-label={`切换项目：${currentProject.name}`}
+            title={currentProject.name}
+            className="flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-border bg-card p-1.5 text-left transition-colors hover:bg-muted/50 active:opacity-75 data-[state=open]:bg-muted/50 md:justify-between md:px-3"
             type="button"
           >
-            <span className="min-w-0">
+            <span className="hidden min-w-0 md:block">
               <span className="block text-[10px] text-muted-foreground">项目</span>
               <span className="block truncate text-xs font-semibold text-foreground">{currentProject.name}</span>
             </span>

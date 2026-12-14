@@ -41,7 +41,10 @@
     --input: 214 16% 92%;
     --ring: 225 100% 60%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
+    --workspace: 208 62% 94%;
+    --workspace-glow: 218 72% 92%;
+    --workspace-line: 214 31% 86%;
   }
 
   .dark {
@@ -72,6 +75,9 @@
     --border: 217.2 14% 18%;
     --input: 217.2 14% 18%;
     --ring: 210 20% 96%;
+    --workspace: 220 27% 10%;
+    --workspace-glow: 220 27% 15%;
+    --workspace-line: 217 14% 24%;
   }
 }
 
@@ -275,5 +281,22 @@
 
   .scrollbar-none::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@layer components {
+  .dashboard-workspace {
+    background-color: hsl(var(--workspace));
+    background-image: radial-gradient(ellipse 85% 420px at 18% 0%, hsl(var(--workspace-glow)), transparent);
+  }
+  .dashboard-content {
+    @apply mx-auto min-w-0 px-3 pb-8 pt-4 sm:px-6 sm:pt-6 xl:px-8;
+    max-width: calc(1280px + 4rem);
+  }
+  .dashboard-toolbar {
+    @apply rounded-lg border border-border bg-card px-3 py-2.5 sm:px-4;
+  }
+  .dashboard-scroll {
+    @apply min-w-0 overflow-x-auto;
   }
 }

@@ -141,9 +141,9 @@ function MiniDashboard({ option }: { option: (typeof options)[number] }) {
 
 export default function StylePreviewPage() {
   return (
-    <main className="min-h-screen bg-[#f3f4f1] px-6 py-8 text-[#171a16]">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-8 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <main className="dashboard-workspace min-h-screen text-foreground">
+      <div className="dashboard-content">
+        <header className="dashboard-toolbar mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#697064]">
               Bewinch Style Preview
@@ -167,7 +167,7 @@ export default function StylePreviewPage() {
           ))}
         </section>
 
-        <section className="mt-8 rounded-xl border border-[#dfe5dc] bg-white p-5">
+        <section className="mt-5 rounded-lg border border-border bg-card p-5">
           <h2 className="mb-3 text-lg font-semibold">选择建议</h2>
           <div className="grid gap-3 text-sm text-[#4f5a4c] md:grid-cols-4">
             <p><strong className="text-[#171a16]">A</strong>：最稳，最适合真实产品默认风格。</p>
