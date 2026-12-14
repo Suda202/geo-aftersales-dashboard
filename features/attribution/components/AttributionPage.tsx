@@ -1,63 +1,69 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Download, Upload, X } from "lucide-react";
+import { Download } from "lucide-react";
 import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
+import { DeltaText } from "@/features/shared/components/DeltaText";
 import { InfoTooltip, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 import {
-  aiReferrerRules,
-  attributionLimits,
-  dataSources,
-  funnelBase,
-  hiddenAiTraffic,
+  aiSummary,
+  channelRows,
+  dailyTrend,
   landingPages,
   marketFactor,
-  metricDefinitions,
+  platformColors,
+  platformReported,
   platformRows,
   rangeFactor,
   rangeLabel,
-  weeklyTrend,
   type MarketKey,
   type RangeKey,
 } from "@/features/attribution/data/attribution.mock";
 
-// AI 来源转化（对应海尔需求第 6 条：业务引流与线索归因）
-// 参考 Peec AI Referrals：GA4 拆出 AI 来源会话，GSC、Bing 补平台侧数据，按落地页并排展示。
-// 只展示各平台自己能报的数，不做订单到提示词的逐条归因（拿不到用户问了什么）。全部为演示数据。
+// AI 来源转化（海尔需求第 6 条：业务引流与线索归因）——全部为演示数据
+// 结构参考 Peec AI Referrals：KPI 一排 → 按平台趋势 → 平台拆分；Details 里看落地页与渠道对比。
+// GSC、Bing、ChatGPT Business Hub 的平台自报数据单独成块，原值展示，不和 GA4 相加。
 
-type Tab = "overview" | "pages" | "setup";
-
-const tabs: { id: Tab; label: string }[] = [
-  { id: "overview", label: "总览" },
-  { id: "pages", label: "落地页" },
-  { id: "setup", label: "数据接入与口径" },
-];
+type Tab = "overview" | "pages";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
-const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
+const money = (n: number) => `S$${fmt(n)}`;
+const rate = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
 
 function SourceTag({ source }: { source: string }) {
   return <span className="rounded border border-border bg-muted/40 px-1 py-px text-[10px] font-medium text-muted-foreground">{source}</span>;
 }
 
-function DemoNote({ children }: { children: React.ReactNode }) {
-  return <p className="m-0 text-[11px] leading-5 text-muted-foreground">{children}</p>;
+function Th({ children, right, className }: { children?: React.ReactNode; right?: boolean; className?: string }) {
+  return <th className={cn("px-3 py-3 first:pl-5 last:pr-5", right ? "text-right" : "text-left", className)}>{children}</th>;
+}
+
+function Td({ children, right, className }: { children?: React.ReactNode; right?: boolean; className?: string }) {
+  return <td className={cn("px-3 py-3 first:pl-5 last:pr-5", right && "text-right tabular-nums", className)}>{children}</td>;
+}
+
+function Bar({ value, max, color }: { value: number; max: number; color: string }) {
+  return (
+    <div className="h-1.5 flex-1 rounded-full bg-muted/60">
+      <div className="h-1.5 rounded-full" style={{ width: `${max ? (value / max) * 100 : 0}%`, background: color }} />
+    </div>
+  );
 }
 
 // ── 总览 ──
 
 function KpiTiles({ scale }: { scale: number }) {
-  const gsc = platformRows.find((r) => r.platform.startsWith("Google"))!.platformSide!;
-  const bing = platformRows.find((r) => r.platform === "Copilot")!.platformSide![0];
-  const ai = funnelBase.ai;
+  const c = aiSummary.current;
+  const p = aiSummary.previous;
+  const growth = (a: number, b: number) => Number((((a - b) / b) * 100).toFixed(1));
   const tiles = [
-    { label: "Google AI 展示", value: fmt(gsc[0].value * scale), sub: `点击 ${fmt(gsc[1].value * scale)}`, source: "GSC", tip: "Google AI Overviews 与 AI Mode 里出现官网链接的次数，来自 GSC 生成式 AI 报告" },
-    { label: "Bing AI 引用", value: fmt(bing.value * scale), sub: "Copilot 与 Bing", source: "Bing", tip: "Bing AI Performance 报告的引用次数；只说明被引用，不代表有点击" },
-    { label: "AI 来源会话", value: fmt(ai.sessions * scale), sub: `有效访问 ${fmt(ai.engaged * scale)}`, source: "GA4", tip: "GA4 里来源或 UTM 命中 AI 平台识别规则的会话；Google AI 的点击记在自然搜索里，不在此数" },
-    { label: "咨询 / 留资", value: fmt(ai.leads * scale), sub: `转化率 ${pct(ai.leads, ai.sessions)}`, source: "GA4", tip: "AI 来源会话里的表单提交或 WhatsApp 点击" },
-    { label: "下单", value: fmt(ai.orders * scale), sub: `S$${fmt(ai.revenue * scale)}`, source: "Shopify", tip: "GA4 记到 AI 来源会话上的购买（最终点击归因），金额取 Shopify" },
+    { label: "AI 来源会话", value: fmt(c.sessions * scale), delta: growth(c.sessions, p.sessions), unit: "%", tip: "GA4 里来源（referrer）或 UTM 是 AI 平台的会话" },
+    { label: "AI 流量占比", value: `${c.share}%`, delta: Number((c.share - p.share).toFixed(1)), unit: "pp", tip: "AI 来源会话 ÷ 全站会话" },
+    { label: "关键事件", value: fmt(c.keyEvents * scale), delta: growth(c.keyEvents, p.keyEvents), unit: "%", tip: "GA4 关键事件：表单提交、WhatsApp 点击、购买" },
+    { label: "会话转化率", value: `${c.cvr}%`, delta: Number((c.cvr - p.cvr).toFixed(1)), unit: "pp", tip: "至少发生一次关键事件的 AI 来源会话占比" },
+    { label: "收入", value: money(c.revenue * scale), delta: growth(c.revenue, p.revenue), unit: "%", tip: "AI 来源会话上的购买金额，扣除退款" },
   ];
   return (
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
@@ -66,106 +72,79 @@ function KpiTiles({ scale }: { scale: number }) {
           <p className="m-0 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {t.label}
             <InfoTooltip text={t.tip} />
-            <span className="ml-auto">
-              <SourceTag source={t.source} />
-            </span>
           </p>
           <p className="m-0 mt-2 text-2xl font-semibold tracking-tight tabular-nums">{t.value}</p>
-          <p className="m-0 mt-1 text-xs tabular-nums text-muted-foreground">{t.sub}</p>
+          <p className="m-0 mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+            <DeltaText delta={t.delta} unit={t.unit} />
+            较上一周期
+          </p>
         </Card>
       ))}
     </section>
   );
 }
 
-function FunnelCompare({ scale }: { scale: number }) {
-  const steps = [
-    { key: "sessions", label: "会话" },
-    { key: "engaged", label: "有效访问" },
-    { key: "leads", label: "咨询 / 留资" },
-    { key: "orders", label: "下单" },
-  ] as const;
-  const groups = [
-    { name: "AI 来源", data: funnelBase.ai, color: "bg-primary" },
-    { name: "自然搜索（对照）", data: funnelBase.organic, color: "bg-slate-400" },
-  ];
+function TrendByPlatform({ marketScale, range }: { marketScale: number; range: RangeKey }) {
+  const keys = ["ChatGPT", "Perplexity", "Copilot", "Gemini"] as const;
+  // 7 天看最近 7 天；30、90 天都画最近 30 天的日数据（演示数据只有 30 天）
+  const days = range === "7d" ? 7 : 30;
+  const data = dailyTrend.slice(-days).map((d) => ({
+    date: d.date,
+    ...Object.fromEntries(keys.map((k) => [k, Math.round(d[k] * marketScale)])),
+  }));
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        title="转化漏斗：AI 来源 vs 自然搜索"
-        tooltip="两组都用 GA4 会话做分母，条长是相对本组会话的比例"
-        description="看 AI 带来的访客是不是更接近成交。下面每一步的百分比是相对上一步的转化率。"
-      />
-      <Card className="grid gap-5 rounded-lg border border-border/70 bg-card p-5 shadow-none lg:grid-cols-2">
-        {groups.map((g) => (
-          <div className="grid gap-2.5" key={g.name}>
-            <p className="m-0 text-xs font-semibold">{g.name}</p>
-            {steps.map((s, i) => {
-              const v = g.data[s.key];
-              const prev = i ? g.data[steps[i - 1].key] : null;
-              return (
-                <div className="grid grid-cols-[72px_minmax(0,1fr)_88px] items-center gap-2 text-xs" key={s.key}>
-                  <span className="text-muted-foreground">{s.label}</span>
-                  <div className="h-5 rounded bg-muted/50">
-                    <div className={cn("h-5 rounded", g.color)} style={{ width: `${Math.max((v / g.data.sessions) * 100, 1.5)}%` }} />
-                  </div>
-                  <span className="text-right tabular-nums">
-                    {fmt(v * scale)}
-                    {prev !== null ? <span className="ml-1.5 text-muted-foreground">{pct(v, prev)}</span> : null}
-                  </span>
-                </div>
-              );
-            })}
-            <p className="m-0 text-xs text-muted-foreground">
-              会话到下单 <strong className="text-foreground">{pct(g.data.orders, g.data.sessions)}</strong>
-            </p>
-          </div>
-        ))}
+      <SectionIntro title="AI 来源会话趋势" description={range === "90d" ? "按日，最近 30 天" : "按日"} right={<SourceTag source="GA4" />} />
+      <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
+        <MultiLineTrendChart
+          data={data}
+          height={260}
+          max={10}
+          min={0}
+          series={keys.map((k) => ({ key: k, label: k, color: platformColors[k], area: k === "ChatGPT" }))}
+          unit=""
+        />
       </Card>
     </section>
   );
 }
 
 function PlatformTable({ scale }: { scale: number }) {
+  const total = platformRows.reduce((n, r) => n + r.sessions, 0);
   return (
     <section className="grid gap-3">
-      <SectionIntro
-        title="按 AI 平台"
-        description="平台侧数据只有 Google（GSC）和 Bing 提供；ChatGPT、Perplexity、Gemini 只能看进站后的 GA4 数据。Google AI 的点击在 GA4 里记作自然搜索，单拆不出来。"
-      />
+      <SectionIntro title="按 AI 平台" right={<SourceTag source="GA4" />} />
       <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <table className="w-full min-w-[760px] text-xs">
+        <table className="w-full min-w-[720px] text-xs">
           <thead>
-            <tr className="border-b border-border/60 text-left text-[11px] font-medium text-muted-foreground">
-              <th className="px-5 py-3">AI 平台</th>
-              <th className="px-3 py-3">平台侧数据</th>
-              <th className="px-3 py-3 text-right">AI 来源会话</th>
-              <th className="px-3 py-3 text-right">咨询 / 留资</th>
-              <th className="px-3 py-3 text-right">下单</th>
-              <th className="px-5 py-3">识别方式</th>
+            <tr className="border-b border-border/60 text-[11px] font-medium text-muted-foreground">
+              <Th>AI 平台</Th>
+              <Th right>会话</Th>
+              <Th className="w-[28%]">占 AI 会话</Th>
+              <Th right>关键事件</Th>
+              <Th right>转化率</Th>
+              <Th right>收入</Th>
             </tr>
           </thead>
           <tbody>
             {platformRows.map((r) => (
               <tr className="border-b border-border/40 last:border-0" key={r.platform}>
-                <td className="px-5 py-3 font-medium">{r.platform}</td>
-                <td className="px-3 py-3">
-                  {r.platformSide ? (
-                    <span className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
-                      {r.platformSide.map((p) => (
-                        <span className="inline-flex items-center gap-1" key={p.label}>
-                          {p.label} {fmt(p.value * scale)} <SourceTag source={p.source} />
-                        </span>
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">平台不提供</span>
-                  )}
-                </td>
-                <td className="px-3 py-3 text-right tabular-nums">{r.sessions === null ? <span className="text-muted-foreground">计入自然搜索</span> : fmt(r.sessions * scale)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{r.leads === null ? "—" : fmt(r.leads * scale)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{r.orders === null ? "—" : fmt(r.orders * scale)}</td>
-                <td className="px-5 py-3 text-muted-foreground">{r.detect}</td>
+                <Td>
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <span className="h-2 w-2 rounded-full" style={{ background: platformColors[r.platform] }} />
+                    {r.platform}
+                  </span>
+                </Td>
+                <Td right>{fmt(r.sessions * scale)}</Td>
+                <Td>
+                  <div className="flex items-center gap-2">
+                    <Bar color={platformColors[r.platform]} max={total} value={r.sessions} />
+                    <span className="w-11 text-right tabular-nums text-muted-foreground">{rate(r.sessions, total)}</span>
+                  </div>
+                </Td>
+                <Td right>{fmt(r.keyEvents * scale)}</Td>
+                <Td right>{rate(r.keyEvents, r.sessions)}</Td>
+                <Td right>{r.revenue ? money(r.revenue * scale) : "—"}</Td>
               </tr>
             ))}
           </tbody>
@@ -175,208 +154,165 @@ function PlatformTable({ scale }: { scale: number }) {
   );
 }
 
-function TrendAndHidden({ scale, trendScale }: { scale: number; trendScale: number }) {
-  // 周趋势固定显示近 12 周，只随市场缩放，不随时间范围缩放
-  const data = weeklyTrend.map((d) => ({ date: d.date, sessions: Math.round(d.sessions * trendScale), gscClicks: Math.round(d.gscClicks * trendScale) }));
+function ReportedCard({ title, source, window, children }: { title: string; source: string; window: string; children: React.ReactNode }) {
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="grid gap-3">
-        <SectionIntro title="周趋势（近 12 周）" description="GA4 AI 来源会话与 GSC 的 Google AI 点击分开画，不相加" />
-        <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
-          <MultiLineTrendChart
-            data={data}
-            height={240}
-            max={10}
-            min={0}
-            series={[
-              { key: "sessions", label: "AI 来源会话（GA4）", color: "#3366FF", area: true },
-              { key: "gscClicks", label: "Google AI 点击（GSC）", color: "#F59E0B", area: false },
-            ]}
-            unit=""
-          />
-        </Card>
+    <Card className="grid content-start gap-3 rounded-lg border border-border/70 bg-card p-4 shadow-none">
+      <div>
+        <p className="m-0 text-sm font-semibold">{title}</p>
+        <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">
+          {source} · {window}
+        </p>
       </div>
-      <div className="grid content-start gap-3">
-        <SectionIntro title="未单列的 AI 流量" tooltip="这些流量很可能来自 AI，但拿不到会话级证据，不计入上面的转化" />
-        <Card className="grid gap-3 rounded-lg border border-border/70 bg-card p-4 shadow-none">
-          {hiddenAiTraffic.map((h) => (
-            <div className="grid gap-0.5" key={h.label}>
-              <p className="m-0 flex items-baseline justify-between gap-2 text-xs">
-                <span className="font-medium">{h.label}</span>
-                <span className="text-base font-semibold tabular-nums">{fmt(h.value * scale)}</span>
-              </p>
-              <p className="m-0 text-[11px] leading-5 text-muted-foreground">{h.note}</p>
-            </div>
-          ))}
-        </Card>
+      {children}
+    </Card>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="m-0 text-[11px] text-muted-foreground">{label}</p>
+      <p className="m-0 mt-0.5 text-lg font-semibold tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function PlatformReported({ scale, range }: { scale: number; range: RangeKey }) {
+  const { gsc, bing, chatgpt } = platformReported;
+  return (
+    <section className="grid gap-3">
+      <SectionIntro
+        title="平台自报数据"
+        tooltip="各平台后台导出或抄录的原值；统计口径各不相同，不和 GA4 会话相加"
+        description="AI 平台自己报告的展示、引用和点击。Google AI 的点击在 GA4 里记作自然搜索，只能在这里看。"
+      />
+      <div className="grid gap-3 lg:grid-cols-3">
+        <ReportedCard source={gsc.source} title="Google AI Overviews / AI Mode" window={rangeLabel[range]}>
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="展示" value={fmt(gsc.impressions * scale)} />
+            <Stat label="点击" value={fmt(gsc.clicks * scale)} />
+            <Stat label="点击率" value={rate(gsc.clicks, gsc.impressions)} />
+          </div>
+        </ReportedCard>
+        <ReportedCard source={bing.source} title="Copilot / Bing" window={rangeLabel[range]}>
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="引用" value={fmt(bing.citations * scale)} />
+            <Stat label="被引用页面" value={fmt(bing.citedPages)} />
+          </div>
+          <p className="m-0 text-[11px] leading-5 text-muted-foreground">Bing 不提供点击数</p>
+        </ReportedCard>
+        <ReportedCard source={chatgpt.source} title="ChatGPT" window={`${chatgpt.window} · ${chatgpt.capturedAt} 录入`}>
+          <div className="grid grid-cols-3 gap-2">
+            <Stat label="提及" value={fmt(chatgpt.mentions)} />
+            <Stat label="点击" value={fmt(chatgpt.clicks)} />
+            <Stat label="点击率" value={rate(chatgpt.clicks, chatgpt.mentions)} />
+          </div>
+          <div className="grid gap-1.5">
+            <p className="m-0 text-[11px] text-muted-foreground">前 5 个话题</p>
+            {chatgpt.topics.map((t) => (
+              <div className="grid grid-cols-[minmax(0,1fr)_64px_32px] items-center gap-2 text-[11px]" key={t.name}>
+                <span className="truncate" title={t.name}>{t.name}</span>
+                <Bar color="hsl(var(--primary))" max={100} value={t.share} />
+                <span className="text-right tabular-nums text-muted-foreground">{t.share}%</span>
+              </div>
+            ))}
+          </div>
+          <p className="m-0 text-[11px] leading-5 text-muted-foreground">提及只算链接或引用了官网的回答。Business Hub 只有 7 / 28 天窗口、无导出，按周录入，不随上方筛选变化</p>
+        </ReportedCard>
       </div>
     </section>
   );
 }
 
-// ── 落地页 ──
+// ── 落地页与渠道 ──
 
-function LandingPagesTab({ scale }: { scale: number }) {
-  const rows = [...landingPages].sort((a, b) => b.ga4.sessions - a.ga4.sessions);
+function LandingPagesTable({ scale }: { scale: number }) {
   return (
     <section className="grid gap-3">
       <SectionIntro
         title="落地页"
         tooltip="同一篇文章的 en-hk、zh-hk、en-au 等语言版本按路径合并为一页"
-        description="三个来源各报各的数，并排放在一起看：哪些页在 AI 里被展示或引用得多，哪些页实际带来了访问和转化。不同来源的数字不相加。"
+        description="AI 来源访客落在哪些页面、转化如何；右侧是同一页面在 Google AI 和 Bing 里的展示与引用。"
       />
       <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <table className="w-full min-w-[860px] text-xs">
+        <table className="w-full min-w-[1000px] text-xs">
           <thead>
-            <tr className="border-b border-border/60 text-left text-[11px] font-medium text-muted-foreground">
-              <th className="px-5 py-3">页面</th>
-              <th className="px-3 py-3 text-right">
-                <span className="inline-flex items-center gap-1">Google AI 展示 / 点击 <SourceTag source="GSC" /></span>
-              </th>
-              <th className="px-3 py-3 text-right">
-                <span className="inline-flex items-center gap-1">Bing AI 引用 <SourceTag source="Bing" /></span>
-              </th>
-              <th className="px-3 py-3 text-right">
-                <span className="inline-flex items-center gap-1">AI 来源会话 <SourceTag source="GA4" /></span>
-              </th>
-              <th className="px-3 py-3 text-right">咨询 / 留资</th>
-              <th className="px-5 py-3 text-right">下单</th>
+            <tr className="border-b border-border/60 text-[11px] font-medium text-muted-foreground">
+              <Th>页面</Th>
+              <Th right>AI 来源会话</Th>
+              <Th right>关键事件</Th>
+              <Th right>转化率</Th>
+              <Th right>收入</Th>
+              <Th className="border-l border-border/60" right>
+                <span className="inline-flex items-center gap-1">Google AI 展示 <SourceTag source="GSC" /></span>
+              </Th>
+              <Th right>点击</Th>
+              <Th right>点击率</Th>
+              <Th right>
+                <span className="inline-flex items-center gap-1">Bing 引用 <SourceTag source="Bing" /></span>
+              </Th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((p) => (
+            {landingPages.map((p) => (
               <tr className="border-b border-border/40 last:border-0" key={p.id}>
-                <td className="max-w-[360px] px-5 py-3">
+                <Td className="max-w-[300px]">
                   <p className="m-0 flex items-center gap-1.5 font-medium">
                     {p.title}
                     <span className="rounded bg-muted px-1 text-[10px] font-normal text-muted-foreground">{p.kind}</span>
                   </p>
                   <p className="m-0 mt-0.5 truncate text-[11px] text-muted-foreground" title={p.path}>{p.path}</p>
-                </td>
-                <td className="px-3 py-3 text-right tabular-nums">
-                  {fmt(p.gsc.impressions * scale)} / {fmt(p.gsc.clicks * scale)}
-                </td>
-                <td className="px-3 py-3 text-right tabular-nums">{fmt(p.bingCitations * scale)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{fmt(p.ga4.sessions * scale)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{fmt(p.ga4.leads * scale)}</td>
-                <td className="px-5 py-3 text-right tabular-nums">{fmt(p.ga4.orders * scale)}</td>
+                </Td>
+                <Td right>{fmt(p.ga4.sessions * scale)}</Td>
+                <Td right>{fmt(p.ga4.keyEvents * scale)}</Td>
+                <Td right>{rate(p.ga4.keyEvents, p.ga4.sessions)}</Td>
+                <Td right>{p.ga4.revenue ? money(p.ga4.revenue * scale) : "—"}</Td>
+                <Td className="border-l border-border/60" right>{fmt(p.gsc.impressions * scale)}</Td>
+                <Td right>{fmt(p.gsc.clicks * scale)}</Td>
+                <Td right>{rate(p.gsc.clicks, p.gsc.impressions)}</Td>
+                <Td right>{fmt(p.bingCitations * scale)}</Td>
               </tr>
             ))}
           </tbody>
         </table>
       </Card>
-      <DemoNote>
-        Google AI 的点击在 GA4 里记作自然搜索，所以同一页的「Google AI 点击」不包含在「AI 来源会话」里。
-      </DemoNote>
     </section>
   );
 }
 
-// ── 数据接入与口径 ──
-
-function SetupTab({ notify }: { notify?: (m: string) => void }) {
-  const statusTone = { 已连接: "text-emerald-700 bg-emerald-50 border-emerald-200", 已上传: "text-sky-700 bg-sky-50 border-sky-200", 未接入: "text-muted-foreground bg-muted border-border" } as const;
+function ChannelCompare({ scale }: { scale: number }) {
+  const max = Math.max(...channelRows.map((r) => r.cvr));
   return (
-    <div className="grid gap-6">
-      <section className="grid gap-3">
-        <SectionIntro title="数据接入" description="所有接入都是只读，由品牌方授权或导出。GSC 和 Bing 没有公开 API，按月导出上传，页面会提示数据覆盖到哪天。" />
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {dataSources.map((d) => (
-            <Card className="grid content-start gap-2 rounded-lg border border-border/70 bg-card p-4 shadow-none" key={d.name}>
-              <div className="flex items-start justify-between gap-2">
-                <p className="m-0 text-sm font-semibold">{d.name}</p>
-                <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium", statusTone[d.status])}>{d.status}</span>
-              </div>
-              <p className="m-0 text-xs leading-5 text-muted-foreground">{d.provides}</p>
-              <p className="m-0 text-xs">
-                {d.method}
-                {d.lastSync ? <span className="text-muted-foreground"> · 最近 {d.lastSync}</span> : null}
-                {d.coverage ? <span className="text-muted-foreground"> · {d.coverage}</span> : null}
-              </p>
-              {d.note ? <p className="m-0 text-[11px] leading-5 text-muted-foreground">{d.note}</p> : null}
-              <div>
-                <Button
-                  className="h-7 gap-1.5 px-2.5 text-xs"
-                  onClick={() => notify?.(d.method === "手动上传" ? `已打开 ${d.name} 上传窗口（演示）` : `已发起 ${d.name} 授权（演示）`)}
-                  size="sm"
-                  type="button"
-                  variant="secondary"
-                >
-                  {d.method === "手动上传" ? <Upload size={12} /> : null}
-                  {d.method === "手动上传" ? "上传新一期" : d.status === "未接入" ? "发起授权" : "管理授权"}
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      </section>
-
-      <section className="grid gap-3">
-        <SectionIntro title="能说明什么、不能说明什么" description="AI 来源的流量只能做到平台和落地页这一层，做不到单个订单对应哪条 AI 回答。" />
-        <Card className="grid gap-5 rounded-lg border border-border/70 bg-card p-5 shadow-none md:grid-cols-2">
-          <div className="grid content-start gap-2">
-            <p className="m-0 text-xs font-semibold">能说明</p>
-            {attributionLimits.can.map((t) => (
-              <p className="m-0 flex gap-2 text-xs leading-5" key={t}>
-                <Check className="mt-0.5 shrink-0 text-emerald-600" size={14} />
-                {t}
-              </p>
+    <section className="grid gap-3">
+      <SectionIntro title="渠道对比" description="AI 助手和其他渠道的会话与转化率放在一起看" right={<SourceTag source="GA4" />} />
+      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
+        <table className="w-full min-w-[720px] text-xs">
+          <thead>
+            <tr className="border-b border-border/60 text-[11px] font-medium text-muted-foreground">
+              <Th>渠道</Th>
+              <Th right>会话</Th>
+              <Th className="w-[30%]">会话转化率</Th>
+              <Th>说明</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {channelRows.map((r) => (
+              <tr className={cn("border-b border-border/40 last:border-0", r.highlight && "bg-primary/[0.04]")} key={r.channel}>
+                <Td className={cn(r.highlight && "font-semibold text-primary")}>{r.channel}</Td>
+                <Td right>{fmt(r.sessions * scale)}</Td>
+                <Td>
+                  <div className="flex items-center gap-2">
+                    <Bar color={r.highlight ? "hsl(var(--primary))" : "#94A3B8"} max={max} value={r.cvr} />
+                    <span className="w-10 text-right tabular-nums">{r.cvr}%</span>
+                  </div>
+                </Td>
+                <Td className="text-muted-foreground">{r.note ?? ""}</Td>
+              </tr>
             ))}
-          </div>
-          <div className="grid content-start gap-2">
-            <p className="m-0 text-xs font-semibold">不能说明</p>
-            {attributionLimits.cannot.map((t) => (
-              <p className="m-0 flex gap-2 text-xs leading-5" key={t}>
-                <X className="mt-0.5 shrink-0 text-rose-500" size={14} />
-                {t}
-              </p>
-            ))}
-          </div>
-        </Card>
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="grid content-start gap-3">
-          <SectionIntro title="AI 来源识别规则" description="会话来源或 UTM 命中任一规则即算 AI 来源，同一会话只计一次" />
-          <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border/60 text-left text-[11px] font-medium text-muted-foreground">
-                  <th className="px-5 py-3">平台</th>
-                  <th className="px-3 py-3">referrer</th>
-                  <th className="px-5 py-3">UTM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {aiReferrerRules.map((r) => (
-                  <tr className="border-b border-border/40 last:border-0" key={r.platform}>
-                    <td className="px-5 py-2.5 font-medium">{r.platform}</td>
-                    <td className="px-3 py-2.5 font-mono text-[11px]">{r.referrer}</td>
-                    <td className="px-5 py-2.5 font-mono text-[11px]">{r.utm}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-        <div className="grid content-start gap-3">
-          <SectionIntro title="指标口径" description="不同来源的数字不相加" />
-          <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-            <table className="w-full text-xs">
-              <tbody>
-                {metricDefinitions.map((m) => (
-                  <tr className="border-b border-border/40 last:border-0" key={m.metric}>
-                    <td className="whitespace-nowrap px-5 py-2.5 align-top font-medium">{m.metric}</td>
-                    <td className="px-3 py-2.5 leading-5">{m.definition}</td>
-                    <td className="whitespace-nowrap px-5 py-2.5 align-top"><SourceTag source={m.source} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Card>
-        </div>
-      </section>
-    </div>
+          </tbody>
+        </table>
+      </Card>
+    </section>
   );
 }
 
@@ -393,7 +329,7 @@ export function AttributionPage({ notify }: { notify?: (message: string) => void
       <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h1 className="m-0 text-xl font-bold tracking-tight text-foreground">AI 来源转化</h1>
-          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">流量与转化为演示数据</span>
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">演示数据</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SegmentPills
@@ -410,8 +346,13 @@ export function AttributionPage({ notify }: { notify?: (message: string) => void
       </div>
 
       <div className="flex min-w-0 items-center justify-between gap-3 border-b border-[hsl(var(--workspace-line))]">
-        <div className="scrollbar-none flex min-w-0 items-center gap-4 overflow-x-auto sm:gap-6">
-          {tabs.map((t) => (
+        <div className="scrollbar-none flex min-w-0 items-center gap-6 overflow-x-auto">
+          {(
+            [
+              { id: "overview", label: "总览" },
+              { id: "pages", label: "落地页与渠道" },
+            ] as const
+          ).map((t) => (
             <button
               className={cn("relative h-10 shrink-0 text-sm font-medium transition-colors", tab === t.id ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
               key={t.id}
@@ -423,7 +364,7 @@ export function AttributionPage({ notify }: { notify?: (message: string) => void
             </button>
           ))}
         </div>
-        <Button className="h-8 shrink-0 gap-1.5 rounded-md px-2 text-xs sm:px-3" onClick={() => notify?.("导出任务已创建，完成后会发送到您的邮箱")} size="sm" type="button" variant="secondary">
+        <Button className="h-8 shrink-0 gap-1.5 rounded-md px-3 text-xs" onClick={() => notify?.("导出任务已创建，完成后会发送到您的邮箱")} size="sm" type="button" variant="secondary">
           <Download size={12} />
           导出
         </Button>
@@ -432,13 +373,16 @@ export function AttributionPage({ notify }: { notify?: (message: string) => void
       {tab === "overview" ? (
         <div className="grid gap-6">
           <KpiTiles scale={scale} />
-          <FunnelCompare scale={scale} />
+          <TrendByPlatform marketScale={marketFactor[market]} range={range} />
           <PlatformTable scale={scale} />
-          <TrendAndHidden scale={scale} trendScale={marketFactor[market]} />
+          <PlatformReported range={range} scale={scale} />
         </div>
-      ) : null}
-      {tab === "pages" ? <LandingPagesTab scale={scale} /> : null}
-      {tab === "setup" ? <SetupTab notify={notify} /> : null}
+      ) : (
+        <div className="grid gap-6">
+          <LandingPagesTable scale={scale} />
+          <ChannelCompare scale={scale} />
+        </div>
+      )}
     </div>
   );
 }
