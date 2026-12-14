@@ -35,7 +35,8 @@ export type ObjectionPhrasing = {
 
 export type Objection = { label: string; chats: number; platforms: string[]; phrasings: ObjectionPhrasing[] };
 
-export type FactVerdict = "支持" | "矛盾" | "未覆盖";
+/** 无法判定：和某条事实相关，但说法本身无法用事实定论；未覆盖：事实库里没有能对照的事实 */
+export type FactVerdict = "支持" | "矛盾" | "无法判定" | "未覆盖";
 
 export type BrandFact = {
   id: string;
@@ -77,15 +78,15 @@ export const brandFacts: BrandFact[] = [
   { id: "F10", category: "温控", text: "G3c 带制冰与冷水功能，仅 220–230V 版本", origin: "手动添加", active: false },
 ];
 
-/** 事实准确率 = 正确声明 ÷（正确 + 错误），按出现次数计；逐日走势为演示，最后一天 = 本期真实判定 239 ÷ 242 */
+/** 事实准确率 = 正确声明 ÷（正确 + 错误），按出现次数计；逐日走势为演示，最后一天 = 本期判定 239 ÷ 241 */
 export const accuracyTrend = [
   { date: "09/08", value: 96.1 },
   { date: "09/09", value: 96.8 },
   { date: "09/10", value: 96.4 },
   { date: "09/11", value: 97.6 },
   { date: "09/12", value: 97.9 },
-  { date: "09/13", value: 98.4 },
-  { date: "09/14", value: 98.8 },
+  { date: "09/13", value: 98.6 },
+  { date: "09/14", value: 99.2 },
 ];
 
 export const sentimentThemes: SentimentTheme[] = [
@@ -1330,8 +1331,8 @@ export const factClaims: FactClaim[] = [
     "id": "C10",
     "text": "矿化和可调热水缺少公开参数",
     "quote": "limited independent data on its mineralization and adjustable hot water features",
-    "factId": "F4",
-    "verdict": "矛盾",
+    "factId": "F6",
+    "verdict": "无法判定",
     "platform": "Perplexity",
     "region": "新加坡",
     "qid": "0019",
@@ -1459,8 +1460,8 @@ export const factClaims: FactClaim[] = [
     "id": "C16",
     "text": "保修与售后因市场而异",
     "quote": "Bewinch has been expanding into Southeast Asia, but its warranty/service arrangements vary by market.",
-    "factId": null,
-    "verdict": "未覆盖",
+    "factId": "F8",
+    "verdict": "无法判定",
     "platform": "ChatGPT",
     "region": "马来西亚",
     "qid": "0021",

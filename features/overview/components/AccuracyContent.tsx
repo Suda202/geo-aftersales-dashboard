@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, CircleHelp, CircleX, RotateCcw } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleHelp, CircleX, RotateCcw } from "lucide-react";
 import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
@@ -24,7 +24,8 @@ import { EvidenceMeta, SourceLink, uniqueSources } from "@/features/overview/com
 const verdictTone: Record<FactVerdict, { chip: string; icon: typeof CircleCheck; label: string }> = {
   支持: { chip: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: CircleCheck, label: "支持" },
   矛盾: { chip: "bg-rose-50 text-rose-700 border-rose-200", icon: CircleX, label: "矛盾" },
-  未覆盖: { chip: "bg-muted text-muted-foreground border-border", icon: CircleHelp, label: "未覆盖" },
+  无法判定: { chip: "bg-amber-50 text-amber-700 border-amber-200", icon: CircleDashed, label: "无法判定" },
+  未覆盖: { chip: "bg-muted text-muted-foreground border-border", icon: CircleHelp, label: "事实未覆盖" },
 };
 
 function VerdictChip({ verdict }: { verdict: FactVerdict }) {
@@ -63,18 +64,19 @@ export function AccuracyMetrics() {
     const sum = (v: FactVerdict) => factClaims.filter((c) => c.verdict === v).reduce((n, c) => n + c.repeatChats, 0);
     const correct = sum("支持");
     const wrong = sum("矛盾");
-    return { correct, wrong, uncovered: sum("未覆盖"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : 0 };
+    return { correct, wrong, uncovered: sum("未覆盖"), inconclusive: sum("无法判定"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : 0 };
   }, []);
 
   const tiles = [
     { label: "事实准确率", value: `${counts.rate}%`, note: "", delta: 0.4, digits: 1, unit: "%", lowerBetter: false },
     { label: "正确声明数", value: `${counts.correct}`, note: "", delta: 12, digits: 0, unit: "", lowerBetter: false },
     { label: "错误声明数", value: `${counts.wrong}`, note: "", delta: -1, digits: 0, unit: "", lowerBetter: true },
-    { label: "未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
+    { label: "无法判定声明数", value: `${counts.inconclusive}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
+    { label: "事实未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
   ];
 
   return (
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section className="grid gap-3 sm:grid-cols-3 xl:grid-cols-5">
       {tiles.map((t) => (
         <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none" key={t.label}>
           <p className="m-0 flex items-center gap-1 text-xs font-medium text-muted-foreground">
@@ -94,7 +96,7 @@ export function AccuracyMetrics() {
 export function AccuracyTrend() {
   return (
     <section className="grid gap-3">
-      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，未覆盖不进分母" />
+      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和事实未覆盖不进分母" />
       <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
         <MultiLineTrendChart
           data={accuracyTrend.map((d) => ({ date: d.date, accuracy: d.value }))}
@@ -180,7 +182,7 @@ function VerdictOverride({ claim, verdict, edited, onChange, onRestore }: { clai
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-[11px] text-muted-foreground">改判：</span>
-      {(["支持", "矛盾", "未覆盖"] as FactVerdict[]).map((v) => (
+      {(["支持", "矛盾", "无法判定", "未覆盖"] as FactVerdict[]).map((v) => (
         <Button
           className={cn("h-7 px-2.5 text-[11px]", verdict === v && "border-primary/40 text-primary")}
           key={`${claim.id}-${v}`}
@@ -189,7 +191,7 @@ function VerdictOverride({ claim, verdict, edited, onChange, onRestore }: { clai
           type="button"
           variant="ghost"
         >
-          {v}
+          {verdictTone[v].label}
         </Button>
       ))}
       {edited ? (
@@ -221,7 +223,8 @@ export function ClaimsTable({ notify }: { notify?: (message: string) => void }) 
             options={[
               { value: "矛盾", label: `矛盾 ${count("矛盾")}` },
               { value: "支持", label: `支持 ${count("支持")}` },
-              { value: "未覆盖", label: `未覆盖 ${count("未覆盖")}` },
+              { value: "无法判定", label: `无法判定 ${count("无法判定")}` },
+              { value: "未覆盖", label: `事实未覆盖 ${count("未覆盖")}` },
               { value: "全部", label: `全部 ${factClaims.length}` },
             ]}
             value={filter}
@@ -263,7 +266,7 @@ export function ClaimsTable({ notify }: { notify?: (message: string) => void }) 
                     edited={Boolean(edited[c.id])}
                     onChange={(v) => {
                       setEdited((cur) => ({ ...cur, [c.id]: v }));
-                      notify?.(`已将「${c.text}」改判为${v}`);
+                      notify?.(`已将「${c.text}」改判为${verdictTone[v].label}`);
                     }}
                     onRestore={() =>
                       setEdited((cur) => {

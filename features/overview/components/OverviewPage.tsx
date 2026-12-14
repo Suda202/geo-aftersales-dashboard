@@ -1810,9 +1810,6 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
       {/* 所有引用：域名 / 页面 / 关注列表 */}
       <AllCitations />
 
-      {/* 引用衰减 */}
-      <CitationDecay />
-
       {/* 引用份额矩阵 */}
       <DimensionMatrix
         colDims={["website", "platform", "topic", "tag", "region", "persona"]}
@@ -1826,6 +1823,9 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
           { value: "rank", label: "引用份额排名" },
         ]}
       />
+
+      {/* 引用衰减 */}
+      <CitationDecay />
 
       {/* 弹窗 */}
       {citationShareModal ? (
