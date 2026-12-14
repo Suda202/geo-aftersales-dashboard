@@ -68,7 +68,7 @@ export function AccuracyMetrics() {
   }, []);
 
   const tiles = [
-    { label: "事实准确率", value: `${counts.rate}%` },
+    { label: "准确率", value: `${counts.rate}%` },
     { label: "正确声明数", value: counts.correct },
     { label: "错误声明数", value: counts.wrong },
   ];
@@ -93,14 +93,14 @@ export function AccuracyMetrics() {
 export function AccuracyTrend() {
   return (
     <section className="grid gap-3">
-      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和未覆盖不进分母" right={<span className="text-xs text-muted-foreground">示例趋势</span>} />
+      <SectionIntro title="准确率趋势" tooltip="准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和未覆盖不进分母" right={<span className="text-xs text-muted-foreground">示例趋势</span>} />
       <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
         <MultiLineTrendChart
           data={accuracyTrend.map((d) => ({ date: d.date, accuracy: d.value }))}
           height={260}
           max={100}
           min={90}
-          series={[{ key: "accuracy", label: "事实准确率", color: "#3366FF", area: true }]}
+          series={[{ key: "accuracy", label: "准确率", color: "#3366FF", area: true }]}
           showLegend={false}
         />
       </Card>
