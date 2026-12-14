@@ -4,10 +4,8 @@ import { useMemo, useState } from "react";
 import {
   ChevronDown,
   Download,
-  HelpCircle,
   MoreHorizontal,
   Plus,
-  Search,
   X,
 } from "lucide-react";
 import { Button, Card } from "@/ui";
@@ -28,6 +26,9 @@ import {
 } from "@/features/overview/data/overview.mock";
 import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
 import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix";
+import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
+import { NegativeDrivers, ObjectionsBlock, SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
+import { AccuracyContent, AccuracyTabsHint } from "@/features/overview/components/AccuracyContent";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
 import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
@@ -43,7 +44,7 @@ type PageProps = {
   notify?: (message: string) => void;
 };
 
-export type OverviewTab = "visibility" | "citation" | "sentiment";
+export type OverviewTab = "visibility" | "citation" | "sentiment" | "accuracy";
 
 type CompareDimension = "overall" | "topic" | "platform" | "region" | "persona" | "competitor";
 type DimensionKey = "topic" | "platform" | "region" | "persona";
@@ -121,6 +122,7 @@ const overviewTabs: { id: OverviewTab; label: string }[] = [
   { id: "visibility", label: "可见度" },
   { id: "citation", label: "引用" },
   { id: "sentiment", label: "情感" },
+  { id: "accuracy", label: "准确性" },
 ];
 
 // ── 品牌 / 平台 / 主题 ──
@@ -415,44 +417,7 @@ function hexToRgba(hex: string, alpha: number) {
 
 // ── 通用组件 ──
 
-function InfoTooltip({ text }: { text: string }) {
-  return (
-    <span className="group relative inline-flex items-center">
-      <HelpCircle
-        className="cursor-help text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-        size={13}
-      />
-      <span className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-1.5 hidden w-max max-w-xs -translate-x-1/2 rounded-md border border-border bg-popover px-2.5 py-1.5 text-[11px] font-normal leading-4 text-popover-foreground shadow-lg group-hover:block">
-        {text}
-      </span>
-    </span>
-  );
-}
 
-function SectionIntro({
-  title,
-  tooltip,
-  description,
-  right,
-}: {
-  title: string;
-  tooltip?: string;
-  description?: string;
-  right?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <div className="flex items-center gap-1.5">
-          <h2 className="m-0 text-[15px] font-semibold tracking-tight text-foreground">{title}</h2>
-          {tooltip ? <InfoTooltip text={tooltip} /> : null}
-        </div>
-        {description ? <p className="m-0 mt-1 text-xs leading-5 text-muted-foreground">{description}</p> : null}
-      </div>
-      {right}
-    </div>
-  );
-}
 
 function CompareDimensionSelect({ value, onChange }: { value: CompareDimension; onChange: (v: CompareDimension) => void }) {
   return (
@@ -809,20 +774,6 @@ function PagedModal<T>({
 
 // ── 搜索框 ──
 
-function SearchInput({ placeholder, value, onChange }: { placeholder: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="relative block w-full sm:w-56">
-      <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={13} />
-      <input
-        className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-xs outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary/60"
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        type="search"
-        value={value}
-      />
-    </label>
-  );
-}
 
 // ── 通用徽标 ──
 
@@ -2278,34 +2229,6 @@ function CitationDecay() {
   );
 }
 
-/** 小号分段切换（域名 / 页面 / 关注列表） */
-function SegmentPills<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="inline-flex rounded-md border border-border bg-card p-0.5">
-      {options.map((opt) => (
-        <button
-          className={cn(
-            "h-7 rounded px-3 text-xs font-medium transition-colors",
-            value === opt.value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-          )}
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
-          type="button"
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /** 所有引用：域名 / 页面 / 关注列表 三个视图共用一个区块 */
 function AllCitations() {
@@ -2367,64 +2290,8 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
 
 // ── 情感 Tab ──
 
-/** 情感矩阵开关：暂时隐藏，恢复时改为 true */
-const SHOW_SENTIMENT_MATRIX = false;
-
-type SentimentExpr = { label: string; count: number };
-
-// 正/负向表达 Top5（来自 Bewinch 售前诊断报告句子级情感判读，跨 MY/SG 汇总）
-const positiveExprTop: SentimentExpr[] = [
-  { label: "免安装零管线", count: 74 },
-  { label: "综合推荐首选", count: 74 },
-  { label: "机身超薄省空间", count: 62 },
-  { label: "小户型租房适配", count: 40 },
-  { label: "多档控温冲奶", count: 30 },
-];
-
-const negativeExprTop: SentimentExpr[] = [
-  { label: "加水耗材负担", count: 4 },
-  { label: "矿化控温数据有限", count: 4 },
-  { label: "性价比较差", count: 2 },
-  { label: "机身紧凑度较差", count: 2 },
-  { label: "污染物去除较差", count: 2 },
-];
-
-function SentimentExprBlock() {
-  return (
-    <section className="grid gap-3">
-      <SectionIntro
-        title="正负向表达"
-        tooltip="品牌被评价时最常出现的正向与负向观点标签及其出现次数，来自句子级情感判读的归纳。"
-      />
-      <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="grid divide-y divide-border/60 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-          <div className="p-5">
-            <h3 className="m-0 text-xs font-semibold text-emerald-600">正向表达</h3>
-            <div className="mt-4 grid gap-2.5">
-              {positiveExprTop.map((e) => (
-                <div className="flex items-center gap-3 text-xs" key={e.label}>
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="p-5">
-            <h3 className="m-0 text-xs font-semibold text-rose-600">负向表达</h3>
-            <div className="mt-4 grid gap-2.5">
-              {negativeExprTop.map((e) => (
-                <div className="flex items-center gap-3 text-xs" key={e.label}>
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-                  <span className="min-w-0 flex-1 truncate font-medium text-foreground">{e.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </Card>
-    </section>
-  );
-}
+/** 情感矩阵开关 */
+const SHOW_SENTIMENT_MATRIX = true;
 
 function SentimentContent({ filters }: { filters: GlobalFilterState }) {
   const trendData = filterTrendByDate(sentimentTrend, filters.dateRange);
@@ -2446,9 +2313,9 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
         title="正向情感占比"
         tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
       >
-        <ChartPanel delta={4.1} legend={legend} title="正向情感占比" value="64%">
+        <ChartPanel delta={4.1} legend={legend} title="正向情感占比" value="95.2%">
           <MultiLineTrendChart
-            data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 3 - i * 0.2 }))}
+            data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 1.5 - i * 0.15 }))}
             height={220}
             max={100}
             min={0}
@@ -2469,8 +2336,9 @@ function SentimentContent({ filters }: { filters: GlobalFilterState }) {
           valueLabel="正向情感占比"
         />
       </AnalysisBlock>
-      <SentimentExprBlock />
-      {/* 情感矩阵暂时隐藏；恢复时把下方开关改为 true */}
+      <SentimentThemeBreakdown />
+      <NegativeDrivers />
+      <ObjectionsBlock />
       {SHOW_SENTIMENT_MATRIX && (
         <DimensionMatrix
           colDims={["brand", "platform", "topic", "tag", "region", "persona"]}
@@ -2550,6 +2418,12 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
     visibility: <VisibilityContent filters={filters} />,
     citation: <CitationContent filters={filters} />,
     sentiment: <SentimentContent filters={filters} />,
+    accuracy: (
+      <div className="grid gap-6">
+        <AccuracyTabsHint />
+        <AccuracyContent notify={notify} />
+      </div>
+    ),
   }[activeTab];
 
   return (

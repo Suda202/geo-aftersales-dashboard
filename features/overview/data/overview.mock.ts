@@ -35,10 +35,10 @@ export const overviewMetrics: OverviewMetric[] = [
   },
   {
     label: "正向情感占比",
-    value: "64%",
+    value: "95.2%",
     delta: "+4.1%",
     deltaType: "positive",
-    note: "被评价时的褒贬比例",
+    note: "正向 157 ÷（正向 157 + 负向 8）",
   },
 ];
 
@@ -119,23 +119,24 @@ export const visibilityMatrixData: number[][] = [
   [18.2, 50, 0, 0],
 ];
 
-// 正向情感占比趋势（0-100，数值越高代表正面句占比越高）
+// 正向情感占比趋势（0-100）；末点为 2026-09-14 真实判读，前序日期为演示模拟
 export const sentimentTrend = [
-  { date: "09/08", value: 58 },
-  { date: "09/09", value: 52 },
-  { date: "09/10", value: 63 },
-  { date: "09/11", value: 55 },
-  { date: "09/12", value: 66 },
-  { date: "09/13", value: 59 },
-  { date: "09/14", value: 64 },
+  { date: "09/08", value: 91.2 },
+  { date: "09/09", value: 89.4 },
+  { date: "09/10", value: 93.6 },
+  { date: "09/11", value: 90.1 },
+  { date: "09/12", value: 94.8 },
+  { date: "09/13", value: 92.6 },
+  { date: "09/14", value: 95.2 },
 ];
 
 // 正向情感占比排名（按 sentiment 降序）
+// 正向情感占比按 Bewinch 售前诊断的 Claim 口径：正向 ÷（正向 + 负向）
 export const sentimentRows: BrandMetric[] = [
-  { name: "Bewinch", mentionRate: 15.9, sov: 25.8, sentiment: 64, position: 1.2 },
-  { name: "Coway", mentionRate: 22.4, sov: 36.2, sentiment: 58, position: 1.1 },
-  { name: "Novita", mentionRate: 12.5, sov: 20.2, sentiment: 52, position: 1.6 },
-  { name: "Sterra", mentionRate: 11.0, sov: 17.8, sentiment: 48, position: 1.6 },
+  { name: "Bewinch", mentionRate: 15.9, sov: 25.8, sentiment: 95.2, position: 1.2 },
+  { name: "Coway", mentionRate: 22.4, sov: 36.2, sentiment: 81.7, position: 1.1 },
+  { name: "Novita", mentionRate: 12.5, sov: 20.2, sentiment: 69.7, position: 1.6 },
+  { name: "Sterra", mentionRate: 11.0, sov: 17.8, sentiment: 58.7, position: 1.6 },
 ];
 
 export const shareOfVoice: ShareOfVoiceItem[] = [

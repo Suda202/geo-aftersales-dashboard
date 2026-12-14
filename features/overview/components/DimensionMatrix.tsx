@@ -24,12 +24,13 @@ const dimMeta: Record<MatrixDim, { label: string; icon: LucideIcon; members: str
   tag: { label: "标签", icon: Tag, members: ["发现型", "竞品型", "评价型", "品类认知"] },
   region: { label: "地区", icon: Globe, members: ["马来西亚", "新加坡"] },
   persona: { label: "用户画像", icon: Users, members: personas.map((p) => p.name) },
-  theme: { label: "评价项", icon: Database, members: ["安装便利", "机身尺寸", "滤芯成本", "水温控制", "净化效果", "售后服务"] },
+  theme: { label: "评价项", icon: Database, members: ["安装便利", "机身尺寸", "滤芯成本", "水温控制", "净化效果", "综合评价"] },
 };
 
 const brandColors: Record<string, string> = { Bewinch: "#4bb62f", Coway: "#2769d8", Novita: "#d9822b", Sterra: "#884fe6" };
 const platformColors: Record<string, string> = { ChatGPT: "#10A37F", AIO: "#4285F4", Gemini: "#8E75FF", Perplexity: "#10B981" };
 const OWNED = new Set(["Bewinch", "bewinch.com"]);
+const metricsFallback = 72;
 
 // ── 数值（演示模拟，Bewinch 主题×平台提及率为真实采集值） ──
 
@@ -44,8 +45,19 @@ const factors: Partial<Record<MatrixDim, Record<string, number>>> = {
   persona: { 小户型公寓住户: 1.12, 租房家庭: 0.96, "婴幼儿/老人家庭": 0.86 },
 };
 
+/** 评价主题的正向占比取自分主题判读，不再乘系数 */
+const sentimentThemeShare: Record<string, number> = {
+  安装便利: 95.3,
+  机身尺寸: 98.1,
+  滤芯成本: 33.3,
+  水温控制: 100,
+  净化效果: 80,
+  综合评价: 100,
+};
+const sentimentBrandShare: Record<string, number> = { Bewinch: 95.2, Coway: 81.7, Novita: 69.7, Sterra: 58.7 };
+
 const sentimentFactors: Partial<Record<MatrixDim, Record<string, number>>> = {
-  theme: { 安装便利: 1.32, 机身尺寸: 1.2, 滤芯成本: 0.68, 水温控制: 1.06, 净化效果: 0.9, 售后服务: 0.84 },
+  theme: {},
   platform: { ChatGPT: 1.02, AIO: 1.06, Gemini: 0.95, Perplexity: 0.98 },
   topic: { 台式净饮机: 0.97, 小户型净饮机: 1.04 },
   tag: { 发现型: 1.03, 竞品型: 0.96, 评价型: 0.92, 品类认知: 1 },
@@ -69,7 +81,7 @@ const metricBase: Record<MetricKey, { anchor: Partial<Record<MatrixDim, Record<s
     },
     fallback: 7.7,
   },
-  sentiment: { anchor: { brand: { Bewinch: 64, Coway: 58, Novita: 52, Sterra: 48 } }, fallback: 64 },
+  sentiment: { anchor: { brand: { Bewinch: 95.2, Coway: 81.7, Novita: 69.7, Sterra: 58.7 } }, fallback: 95.2 },
 };
 
 /** Bewinch 主题 × 平台提及率（真实采集，来自概览 mock 的矩阵数据） */
@@ -102,6 +114,22 @@ function cellValue(metric: MetricKey, rowDim: MatrixDim, row: string, colDim: Ma
     if (anchor[dim]?.[member] !== undefined) base = anchor[dim]![member];
   }
   const table = metric === "sentiment" ? sentimentFactors : factors;
+  if (metric === "sentiment") {
+    // 主题 × 竞品：主题真实占比 × 该品牌占比 ÷ Bewinch 占比，Bewinch 一列保持真实值
+    const theme = rowDim === "theme" ? row : colDim === "theme" ? col : null;
+    const brand = rowDim === "brand" ? row : colDim === "brand" ? col : null;
+    if (theme && brand) {
+      const share = sentimentThemeShare[theme] ?? metricsFallback;
+      return Math.min(100, Math.round(share * ((sentimentBrandShare[brand] ?? 72) / 95.2) * 10) / 10);
+    }
+    if (theme) {
+      let v = sentimentThemeShare[theme] ?? metricsFallback;
+      for (const [dim, member] of [[rowDim, row], [colDim, col]] as const) {
+        if (dim !== "theme") v *= sentimentFactors[dim]?.[member] ?? 1;
+      }
+      return Math.min(100, Math.max(0, Number((v * (0.97 + (jitter(row, col) - 0.88) / 4)).toFixed(1))));
+    }
+  }
   let value = base;
   for (const [dim, member] of [
     [rowDim, row],
