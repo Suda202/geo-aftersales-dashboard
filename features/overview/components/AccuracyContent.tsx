@@ -25,7 +25,7 @@ const verdictTone: Record<FactVerdict, { chip: string; icon: typeof CircleCheck;
   支持: { chip: "bg-emerald-50 text-emerald-700 border-emerald-200", icon: CircleCheck, label: "支持" },
   矛盾: { chip: "bg-rose-50 text-rose-700 border-rose-200", icon: CircleX, label: "矛盾" },
   无法判定: { chip: "bg-amber-50 text-amber-700 border-amber-200", icon: CircleDashed, label: "无法判定" },
-  未覆盖: { chip: "bg-muted text-muted-foreground border-border", icon: CircleHelp, label: "事实未覆盖" },
+  未覆盖: { chip: "bg-muted text-muted-foreground border-border", icon: CircleHelp, label: "未覆盖" },
 };
 
 function VerdictChip({ verdict }: { verdict: FactVerdict }) {
@@ -72,7 +72,7 @@ export function AccuracyMetrics() {
     { label: "正确声明数", value: `${counts.correct}`, note: "", delta: 12, digits: 0, unit: "", lowerBetter: false },
     { label: "错误声明数", value: `${counts.wrong}`, note: "", delta: -1, digits: 0, unit: "", lowerBetter: true },
     { label: "无法判定声明数", value: `${counts.inconclusive}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
-    { label: "事实未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
+    { label: "未覆盖声明数", value: `${counts.uncovered}`, note: "", delta: 0, digits: 0, unit: "", lowerBetter: true },
   ];
 
   return (
@@ -96,7 +96,7 @@ export function AccuracyMetrics() {
 export function AccuracyTrend() {
   return (
     <section className="grid gap-3">
-      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和事实未覆盖不进分母" />
+      <SectionIntro title="事实准确率趋势" tooltip="事实准确率 = 正确声明数 ÷（正确 + 错误），按出现次数计，无法判定和未覆盖不进分母" />
       <Card className="rounded-lg border border-border/70 bg-card px-4 pb-3 pt-4 shadow-none">
         <MultiLineTrendChart
           data={accuracyTrend.map((d) => ({ date: d.date, accuracy: d.value }))}
@@ -224,7 +224,7 @@ export function ClaimsTable({ notify }: { notify?: (message: string) => void }) 
               { value: "矛盾", label: `矛盾 ${count("矛盾")}` },
               { value: "支持", label: `支持 ${count("支持")}` },
               { value: "无法判定", label: `无法判定 ${count("无法判定")}` },
-              { value: "未覆盖", label: `事实未覆盖 ${count("未覆盖")}` },
+              { value: "未覆盖", label: `未覆盖 ${count("未覆盖")}` },
               { value: "全部", label: `全部 ${factClaims.length}` },
             ]}
             value={filter}
