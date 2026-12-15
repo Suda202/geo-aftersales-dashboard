@@ -7,7 +7,7 @@ export const rangeLabel: Record<RangeKey, string> = { "7d": "近 7 天", "30d": 
 export type Platform = {
   name: string;
   color: string;
-  /** 日会话 = base + growth × 天序号，再加扰动 */
+  /** 日会话期望 = base + growth × 天序号，按泊松分布抽样 */
   base: number;
   growth: number;
   cvr: number;
@@ -18,10 +18,10 @@ export type Platform = {
 
 export const platforms: Platform[] = [
   { name: "ChatGPT", color: "#257de0", base: 8, growth: 0.046, cvr: 0.036, engagement: 0.48, revenuePerConversion: 172 },
-  { name: "Perplexity", color: "#b64c15", base: 1.2, growth: 0.008, cvr: 0.041, engagement: 0.55, revenuePerConversion: 230 },
-  { name: "Copilot", color: "#007e65", base: 1, growth: 0.0045, cvr: 0.038, engagement: 0.44, revenuePerConversion: 120 },
-  { name: "Gemini", color: "#925f00", base: 0.6, growth: 0.003, cvr: 0.029, engagement: 0.41, revenuePerConversion: 260 },
-  { name: "Claude", color: "#6a4ce2", base: 0.2, growth: 0.0015, cvr: 0.02, engagement: 0.5, revenuePerConversion: 150 },
+  { name: "Perplexity", color: "#b64c15", base: 1.8, growth: 0.012, cvr: 0.041, engagement: 0.55, revenuePerConversion: 230 },
+  { name: "Copilot", color: "#007e65", base: 1.3, growth: 0.008, cvr: 0.038, engagement: 0.44, revenuePerConversion: 120 },
+  { name: "Gemini", color: "#925f00", base: 1, growth: 0.006, cvr: 0.029, engagement: 0.41, revenuePerConversion: 260 },
+  { name: "Claude", color: "#6a4ce2", base: 0.4, growth: 0.004, cvr: 0.02, engagement: 0.5, revenuePerConversion: 150 },
 ];
 
 /** 180 天日数据（到 2026-12-13），够算 90 天和上一周期 */
@@ -35,6 +35,18 @@ function seeded(seed: number) {
   };
 }
 
+/** 小流量按整数计数会很规则，用泊松抽样让低量平台也有自然起伏 */
+function poisson(mean: number, rand: () => number) {
+  const limit = Math.exp(-mean);
+  let k = 0;
+  let p = rand();
+  while (p > limit) {
+    k += 1;
+    p *= rand();
+  }
+  return k;
+}
+
 export const daily: { date: string; sessions: Record<string, number> }[] = (() => {
   const rand = seeded(20261214);
   const end = Date.UTC(2026, 11, 13);
@@ -43,9 +55,9 @@ export const daily: { date: string; sessions: Record<string, number> }[] = (() =
     const weekday = day.getUTCDay();
     const weekendDip = weekday === 0 || weekday === 6 ? 0.8 : 1;
     const sessions: Record<string, number> = {};
+    const dayFactor = 0.85 + rand() * 0.3;
     for (const p of platforms) {
-      const noise = 0.75 + rand() * 0.5;
-      sessions[p.name] = Math.max(0, Math.round((p.base + p.growth * i) * weekendDip * noise));
+      sessions[p.name] = poisson((p.base + p.growth * i) * weekendDip * dayFactor, rand);
     }
     return {
       date: `${String(day.getUTCMonth() + 1).padStart(2, "0")}/${String(day.getUTCDate()).padStart(2, "0")}`,
