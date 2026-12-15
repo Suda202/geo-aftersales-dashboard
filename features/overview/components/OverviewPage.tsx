@@ -292,11 +292,11 @@ function toggleLabel(labels: string[], label: string) {
  */
 const TREND_BASES: Record<string, Record<string, number>> = {
   mentionTopic: { 小户型净饮机: 20, 台式净饮机: 18 },
-  mentionPlatform: { ChatGPT: 17.6, AIO: 50, Gemini: 0, Perplexity: 0 },
+  mentionPlatform: { ChatGPT: 29, AIO: 51.9, Gemini: 16, Perplexity: 16 },
   shareTopic: { 小户型净饮机: 12.4, 台式净饮机: 9.8 },
   sharePlatform: { ChatGPT: 8.1, AIO: 14.4, Gemini: 5.7, Perplexity: 0.6 },
   positionTopic: { 台式净饮机: 1.1, 小户型净饮机: 1.3 },
-  positionPlatform: { ChatGPT: 1.2, AIO: 1.1 },
+  positionPlatform: { ChatGPT: 1.2, AIO: 1.1, Gemini: 1.3, Perplexity: 1.4 },
   citationShareTopic: { 小户型净饮机: 7.4, 台式净饮机: 6.1 },
   citationSharePlatform: { ChatGPT: 8.1, AIO: 14.4, Gemini: 5.7, Perplexity: 0.6 },
   citationRateTopic: { 小户型净饮机: 42, 台式净饮机: 35 },

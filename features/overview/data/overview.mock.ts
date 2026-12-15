@@ -113,10 +113,10 @@ export const visibilityMatrixTopics = [
   "台式净饮机",
   "小户型净饮机",
 ];
-/** 行=主题，列=平台，值=提及率（真实分平台/主题口径） */
+/** 行=主题，列=平台，值=提及率（Bewinch 2026-09-14 采集，全部问题口径） */
 export const visibilityMatrixData: number[][] = [
-  [17.6, 50, 0, 0],
-  [18.2, 50, 0, 0],
+  [26, 50, 16, 16],
+  [32, 53.7, 16, 16],
 ];
 
 // 正向情感占比趋势（0-100）；末点为 2026-09-14 真实判读，前序日期为演示模拟
@@ -177,8 +177,8 @@ export const sourceCoverage: SourceCoverageItem[] = [
 export const actionRecommendations: ActionRecommendation[] = [
   {
     icon: "1",
-    title: "主攻 Perplexity 与 Gemini 零提及",
-    description: "Bewinch 在 Perplexity（0/68）与 Gemini（0/68）均无提及，优先在这两个平台投放对比评测与选购指南内容。",
+    title: "补强 Perplexity 与 Gemini 的发现类提及",
+    description: "Bewinch 在 Perplexity 与 Gemini 的提及率为 16%，且只出现在点名对比和评价问题里；品类推荐问题中尚未被提及，优先投放对比评测与选购指南内容。",
     priority: "高优先",
   },
   {
