@@ -53,6 +53,7 @@ export type FactClaim = {
   text: string;
   quote: string;
   factId: string | null;
+  inaccuracyReason?: string;
   verdict: FactVerdict;
   platform: string;
   region: string;
@@ -1270,6 +1271,7 @@ export const factClaims: FactClaim[] = [
   {
     "id": "C08",
     "text": "出水温度可达 100°C",
+    "inaccuracyReason": "回答称出水最高可达 100°C；品牌事实库记录的最高出水档位是 98°C。",
     "quote": "The built-in thick-film heating element provides customized hot water (ranging from room temperature up to 100°C) in under 3 seconds",
     "factId": "F4",
     "verdict": "矛盾",
@@ -1300,6 +1302,7 @@ export const factClaims: FactClaim[] = [
   {
     "id": "C09",
     "text": "温度档位有 7 到 9 档",
+    "inaccuracyReason": "回答称有 7 到 9 档；品牌事实库记录的是固定 7 档，其中最高档是 98°C。",
     "quote": "Bewinch features 7 to 9 precise segmented temperatures topping out at 98°C",
     "factId": "F4",
     "verdict": "矛盾",

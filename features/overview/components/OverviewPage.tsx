@@ -2331,7 +2331,7 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
   const tabContent = {
     visibility: <VisibilityContent filters={filters} />,
     citation: <CitationContent filters={filters} />,
-    sentiment: <SentimentContent points={filterTrendByDate(sentimentTrend, filters.dateRange)} rate={sentimentTrend.at(-1)?.value ?? null} snapshotDate={sentimentTrend.at(-1)?.date} />,
+    sentiment: <SentimentContent points={filterTrendByDate(sentimentTrend, filters.dateRange)} rate={sentimentTrend.at(-1)?.value ?? null} />,
     accuracy: (
       <div className="grid gap-6">
         <AccuracyContent notify={notify} />
