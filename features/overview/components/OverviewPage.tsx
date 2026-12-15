@@ -13,8 +13,6 @@ import {
   averagePositionTrend,
   averagePositionTrendMulti,
   rankingRows,
-  sentimentRows,
-  sentimentTrend,
   shareRows,
   shareTrend,
   shareTrendMulti,
@@ -27,9 +25,9 @@ import {
 import { BaseEChart, HorizontalBarChart, MultiLineTrendChart } from "@/features/shared/components/charts";
 import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix";
 import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
-import { ObjectionsBlock } from "@/features/overview/components/SentimentDrilldown";
+import { SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
 import { AccuracyContent } from "@/features/overview/components/AccuracyContent";
-import { NegativeSentimentDrivers, SentimentHighlights, SentimentThemeExplorer } from "@/features/overview/components/ProfoundInsights";
+import { NegativeSentimentSources } from "@/features/overview/components/ProfoundInsights";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
 import type { BrandMetric, GlobalFilterState } from "@/types/analytics";
@@ -2293,54 +2291,16 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
 
 // ── 情感 Tab ──
 
-/** 情感矩阵开关 */
-function SentimentContent({ filters }: { filters: GlobalFilterState }) {
-  const trendData = filterTrendByDate(sentimentTrend, filters.dateRange);
-  const legend = [
-    { label: "当前周期", color: "hsl(var(--primary))" },
-    { label: "上一周期", color: "hsl(var(--muted-foreground))" },
-  ];
-  const sentimentRankRows: GenericRankItem[] = sentimentRows.map((r) => ({
-    name: r.name,
-    value: `${r.sentiment}%`,
-    numericValue: r.sentiment,
-    color: brandColors[r.name] ?? "hsl(var(--muted-foreground))",
-    isSelected: r.name === "Bewinch",
-  }));
-
+function SentimentContent() {
   return (
     <>
-      <AnalysisBlock
-        title="正向情感占比"
-        tooltip="品牌在 AI 回答中被评价时的整体正向情绪比例。"
-      >
-        <ChartPanel delta={4.1} legend={legend} title="正向情感占比" value="95.2%">
-          <MultiLineTrendChart
-            data={trendData.map((d, i) => ({ date: d.date, current: d.value, comparison: d.value - 1.5 - i * 0.15 }))}
-            height={220}
-            max={100}
-            min={0}
-            series={[
-              { key: "current", label: "当前周期", color: "#3366FF", area: true },
-              { key: "comparison", label: "上一周期", color: "#94A3B8", area: false },
-            ]}
-            showLegend={false}
-          />
-        </ChartPanel>
-        <RankingTable
-          deltaMetric="sentiment"
-          headlineDelta={4.1}
-          dimensionLabel="品牌"
-          rows={sentimentRankRows}
-          title="正向情感占比排名"
-          value={`#${[...sentimentRows].sort((a, b) => b.sentiment - a.sentiment).findIndex((r) => r.name === "Bewinch") + 1}`}
-          valueLabel="正向情感占比"
-        />
-      </AnalysisBlock>
-      <SentimentHighlights />
-      <SentimentThemeExplorer />
-      <NegativeSentimentDrivers />
-      <ObjectionsBlock />
+      <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
+        <SectionIntro title="正向情感占比" tooltip="正向说法数 ÷（正向 + 负向说法数），仅含已判读的说法。" />
+        <p className="m-0 mt-2 text-2xl font-semibold tabular-nums">95.2%</p>
+        <p className="m-0 mt-1 text-xs text-muted-foreground">Bewinch · 2026-09-15 基线快照，不随顶部筛选变化</p>
+      </Card>
+      <SentimentThemeBreakdown />
+      <NegativeSentimentSources />
       <DimensionMatrix colDims={["brand"]} defaultCol="brand" defaultRow="theme" metric="sentiment" rowDims={["theme"]} title="情感矩阵" />
     </>
   );
@@ -2410,7 +2370,7 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
   const tabContent = {
     visibility: <VisibilityContent filters={filters} />,
     citation: <CitationContent filters={filters} />,
-    sentiment: <SentimentContent filters={filters} />,
+    sentiment: <SentimentContent />,
     accuracy: (
       <div className="grid gap-6">
         <AccuracyContent notify={notify} />

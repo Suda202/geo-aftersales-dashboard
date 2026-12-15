@@ -4,11 +4,10 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Card } from "@/ui";
 import { cn } from "@/lib/utils";
-import { objections, sentimentThemes, type ClaimExample, type EvidenceSource, type SentimentClaim } from "@/features/overview/data/perception.mock";
+import { sentimentThemes, type ClaimExample, type EvidenceSource, type SentimentClaim } from "@/features/overview/data/perception.mock";
 import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 
-// 情感下钻：主题 → 说法 → 回答原文与引用页（参考 Profound Theme / Attribute / Claim）
-// 反对理由：AI 劝买家别选本品牌的理由（参考 Peec Brand Perception · Objections）
+// 评价项：主题 → 说法 → 回答原文与引用页（对齐 Profound Theme / Claim、Peec Brand Perception · Brand）
 
 type Polarity = "全部" | "正向" | "负向";
 
@@ -103,7 +102,7 @@ function ClaimRow({ claim, open, onToggle }: { claim: SentimentClaim; open: bool
   );
 }
 
-export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.ReactNode }) {
+export function SentimentThemeBreakdown() {
   const [polarity, setPolarity] = useState<Polarity>("全部");
   const [openTheme, setOpenTheme] = useState<string | null>(sentimentThemes[0]?.theme ?? null);
   const [openClaim, setOpenClaim] = useState<string | null>(null);
@@ -128,9 +127,7 @@ export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.
     <section className="grid gap-3">
       <SectionIntro
         right={
-          <div className="flex flex-wrap items-center gap-2">
-            {viewSwitcher}
-            <SegmentPills
+          <SegmentPills
               onChange={setPolarity}
               options={[
                 { value: "全部", label: "全部" },
@@ -139,7 +136,6 @@ export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.
               ]}
               value={polarity}
             />
-          </div>
         }
         title="评价项"
         tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
@@ -193,63 +189,6 @@ export function SentimentThemeBreakdown({ viewSwitcher }: { viewSwitcher: React.
             );
           })}
           {themes.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有匹配的说法</div> : null}
-        </div>
-      </Card>
-    </section>
-  );
-}
-
-export function ObjectionsBlock() {
-  const [open, setOpen] = useState<string | null>(null);
-  const max = Math.max(...objections.map((o) => o.chats), 1);
-  return (
-    <section className="grid gap-3">
-      <SectionIntro
-        title="反对理由"
-      />
-      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="min-w-[540px]">
-          {objections.map((o) => {
-            const isOpen = open === o.label;
-            return (
-              <div className="border-b border-border/50 last:border-b-0" key={o.label}>
-                <button
-                  className="grid w-full grid-cols-[16px_minmax(0,1fr)_minmax(120px,240px)_120px_64px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
-                  onClick={() => setOpen(isOpen ? null : o.label)}
-                  type="button"
-                >
-                  {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  <span className="truncate font-medium">{o.label}</span>
-                  <span className="h-2 overflow-hidden rounded-full bg-muted">
-                    <span className="block h-full rounded-full bg-amber-500" style={{ width: `${(o.chats / max) * 100}%` }} />
-                  </span>
-                  <span className="truncate text-[11px] text-muted-foreground">{o.platforms.join(" / ")}</span>
-                  <span className="text-right tabular-nums">
-                    <span className="font-semibold">{o.chats}</span>
-                    <span className="text-muted-foreground"> 条回答</span>
-                  </span>
-                </button>
-                {isOpen ? (
-                  <div className="grid gap-2 px-5 pb-4 pl-12">
-                    {o.phrasings.map((p) => (
-                      <div className="grid gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5" key={`${p.platform}-${p.region}-${p.qid}-${p.quote.slice(0, 16)}`}>
-                        <EvidenceMeta platform={p.platform} prompt={p.prompt} qid={p.qid} region={p.region} />
-                        <blockquote className="m-0 border-l-2 border-amber-400 pl-2.5 text-xs leading-5">{p.quote}</blockquote>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="text-[11px] text-muted-foreground">回答引用：</span>
-                          {p.sources.length > 0 ? (
-                            uniqueSources(p.sources).map((s) => <SourceLink key={s.url} source={s} />)
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground/70">这条回答没有引用来源</span>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
         </div>
       </Card>
     </section>
