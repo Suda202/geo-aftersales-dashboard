@@ -12,16 +12,18 @@ export type Platform = {
   growth: number;
   cvr: number;
   engagement: number;
+  /** 样例中，每个转化会话首次触发后平均多出的关键事件次数。 */
+  repeatKeyEvents: number;
   /** 每次转化的平均收入（S$），含非购买转化，所以低于客单价 */
   revenuePerConversion: number;
 };
 
 export const platforms: Platform[] = [
-  { name: "ChatGPT", color: "#257de0", base: 8, growth: 0.046, cvr: 0.036, engagement: 0.48, revenuePerConversion: 172 },
-  { name: "Perplexity", color: "#b64c15", base: 1.8, growth: 0.012, cvr: 0.041, engagement: 0.55, revenuePerConversion: 230 },
-  { name: "Copilot", color: "#007e65", base: 1.3, growth: 0.008, cvr: 0.038, engagement: 0.44, revenuePerConversion: 120 },
-  { name: "Gemini", color: "#925f00", base: 1, growth: 0.006, cvr: 0.029, engagement: 0.41, revenuePerConversion: 260 },
-  { name: "Claude", color: "#6a4ce2", base: 0.4, growth: 0.004, cvr: 0.02, engagement: 0.5, revenuePerConversion: 150 },
+  { name: "ChatGPT", color: "#257de0", base: 8, growth: 0.046, cvr: 0.036, engagement: 0.48, repeatKeyEvents: 0.35, revenuePerConversion: 172 },
+  { name: "Perplexity", color: "#b64c15", base: 1.8, growth: 0.012, cvr: 0.041, engagement: 0.55, repeatKeyEvents: 0.25, revenuePerConversion: 230 },
+  { name: "Copilot", color: "#007e65", base: 1.3, growth: 0.008, cvr: 0.038, engagement: 0.44, repeatKeyEvents: 0.2, revenuePerConversion: 120 },
+  { name: "Gemini", color: "#925f00", base: 1, growth: 0.006, cvr: 0.029, engagement: 0.41, repeatKeyEvents: 0.3, revenuePerConversion: 260 },
+  { name: "Claude", color: "#6a4ce2", base: 0.4, growth: 0.004, cvr: 0.02, engagement: 0.5, repeatKeyEvents: 0.15, revenuePerConversion: 150 },
 ];
 
 /** 180 天日数据（到 2026-12-13），够算 90 天和上一周期 */
