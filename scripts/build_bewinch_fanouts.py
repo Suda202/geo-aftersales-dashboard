@@ -8,6 +8,7 @@
 输出 public/data/bewinch-fanouts.json：
   [{qid, en, zh, topic, executions, queryCount, avgPerExecution, queries:[{text, count, regions}]}]
 queryCount = 去重后的查询数；avgPerExecution = 每次执行平均生成的查询条数（不去重）。
+子查询中文译文读 scripts/data/bewinch-fanout-zh.json（英文原文 → 中文），没有译文的子查询不带 zh。
 """
 
 from __future__ import annotations
@@ -21,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SRC = ROOT / "10-售前诊断报告/评测数据/Bewinch/售后/bewinch-sg-my-gpt-20260923-175100"
 DEFAULT_OUT = Path(__file__).resolve().parents[1] / "public/data/bewinch-fanouts.json"
+DEFAULT_ZH = Path(__file__).resolve().parent / "data/bewinch-fanout-zh.json"
 REGION_LABEL = {"MY": "马来西亚", "SG": "新加坡"}
 
 
@@ -37,7 +39,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--src", type=Path, default=DEFAULT_SRC)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--zh", type=Path, default=DEFAULT_ZH)
     args = parser.parse_args()
+    zh: dict[str, str] = json.loads(args.zh.read_text(encoding="utf-8")) if args.zh.exists() else {}
 
     config = json.loads((args.src / "config.json").read_text(encoding="utf-8"))
     questions = {int(q["query_id"]): q for q in config["queries"]}
@@ -75,7 +79,7 @@ def main() -> None:
                 "queryCount": len(counts[qid]),
                 "avgPerExecution": round(total_queries[qid] / executions[qid], 1) if executions[qid] else 0,
                 "queries": [
-                    {"text": text, "count": n, "regions": sorted(regions[qid][text])}
+                    {"text": text, **({"zh": zh[text]} if zh.get(text) else {}), "count": n, "regions": sorted(regions[qid][text])}
                     for text, n in counts[qid].most_common()
                 ],
             }

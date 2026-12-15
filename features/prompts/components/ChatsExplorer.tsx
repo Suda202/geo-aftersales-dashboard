@@ -940,7 +940,7 @@ type FanoutRow = {
   executions: number;
   queryCount: number;
   avgPerExecution: number;
-  queries: { text: string; count: number; regions: string[] }[];
+  queries: { text: string; zh?: string; count: number; regions: string[] }[];
 };
 
 const QUESTION_COLS =
@@ -971,15 +971,13 @@ function ValueWithDelta({
     </span>
   );
 }
-const ANSWER_PAGE_SIZE = 12;
-const ANSWER_COLS = "grid-cols-[minmax(320px,1.2fr)_96px_84px_100px_88px_minmax(240px,1fr)]";
 
 export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: ChatsExplorerProps) {
   const { brands, currentProject } = useDashboard();
   const projectBrands = useMemo(() => brands.filter((brand) => brand.projectId === currentProject.id), [brands, currentProject]);
   const platforms = scope?.platforms ?? NO_VALUES;
   const regions = scope?.regions ?? NO_VALUES;
-  const [view, setView] = useState<"question" | "answer" | "fanout">("question");
+  const [view, setView] = useState<"question" | "fanout">("question");
   const [fanouts, setFanouts] = useState<FanoutRow[]>([]);
   const [expandedFanouts, setExpandedFanouts] = useState<Set<number>>(new Set());
   // 主题默认收起（主题行显示汇总指标），记录用户展开的主题
@@ -1035,7 +1033,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
     [index, regions, platforms],
   );
 
-  /* 回答级列表：沿用地区与平台筛选，问题级列表复用同一份切片指标。 */
+  /* 提示词列表与回答计数沿用同一份筛选范围。 */
   const topicNames = useMemo(
     () => (scope?.topics ?? []).map((id) => mockTopics.find((topic) => topic.id === id)?.name ?? id),
     [scope?.topics],
@@ -1121,8 +1119,8 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
   }, [index, allowedQids]);
   const shownFanouts = useMemo(() => fanouts.filter((row) => allowedQids.has(row.qid)), [fanouts, allowedQids]);
 
-  const pageSize = view === "question" ? TOPIC_PAGE_SIZE : view === "fanout" ? FANOUT_PAGE_SIZE : ANSWER_PAGE_SIZE;
-  const totalRows = view === "question" ? topicGroups.length : view === "fanout" ? shownFanouts.length : answerRows.length;
+  const pageSize = view === "question" ? TOPIC_PAGE_SIZE : FANOUT_PAGE_SIZE;
+  const totalRows = view === "question" ? topicGroups.length : shownFanouts.length;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
   const safePage = Math.min(page, totalPages);
   const offset = (safePage - 1) * pageSize;
@@ -1192,22 +1190,18 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
     };
   }
 
-  const answerPage = answerRows.slice(offset, offset + ANSWER_PAGE_SIZE);
-
   return (
     <>
       <section className="grid gap-3">
         <div className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-1">
             <h2 className="m-0 text-base font-semibold text-foreground">
-              {view === "question" ? "提示词" : view === "fanout" ? "查询扩展" : "回答记录"}
+              {view === "question" ? "提示词" : "查询扩展"}
             </h2>
             <p className="m-0 text-xs text-muted-foreground">
               {view === "question"
-                ? "按主题汇总每条提示词的可见度指标，点「查看」看这条提示词的品牌对比和每条回答。"
-                : view === "fanout"
-                  ? "AI 回答前把提示词拆成的搜索查询。"
-                  : "AI 平台针对提示词返回的原始回答，点一行看回答全文。"}
+                ? "按主题查看可见度指标，点「详情」看单条提示词的品牌对比和回答记录。"
+                : "AI 回答前把提示词拆成的搜索查询。"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1216,7 +1210,6 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
             {(
               [
                 ["question", `提示词 ${currentProject.dataReady ? allowedQids.size : 0}`],
-                ["answer", `回答记录 ${currentProject.dataReady ? answerRows.length : 0}`],
                 ["fanout", `查询扩展 ${currentProject.dataReady ? shownFanouts.length : 0}`],
               ] as const
             ).map(([key, label]) => (
@@ -1348,7 +1341,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
                               onClick={() => openQuestion(row.qid)}
                               type="button"
                             >
-                              查看
+                              详情
                             </button>
                           </span>
                         </div>
@@ -1359,7 +1352,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
                 })}
               </div>
             </div>
-          ) : view === "fanout" ? (
+          ) : (
             <div className="scrollbar-none overflow-x-auto">
               <div className="min-w-[960px]">
                 <div className="grid grid-cols-[minmax(420px,1fr)_140px_180px_100px] items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground">
@@ -1416,66 +1409,18 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
                                 className="grid grid-cols-[minmax(420px,1fr)_140px_180px_100px] items-center py-1.5 text-xs"
                                 key={query.text}
                               >
-                                <span className="truncate pl-6 text-foreground" title={query.text}>
-                                  {query.text}
+                                <span className="min-w-0 pl-6">
+                                  <span className="block truncate text-foreground" title={query.text}>{query.text}</span>
+                                  {query.zh ? <span className="block truncate text-[11px] text-muted-foreground" title={query.zh}>{query.zh}</span> : null}
                                 </span>
-                                <span className="text-right tabular-nums text-muted-foreground">出现 {query.count} 次</span>
-                                <span className="text-right text-muted-foreground">{query.regions.join("、")}</span>
+                                <span className="text-right tabular-nums text-muted-foreground">{query.count}</span>
+                                <span />
                                 <span />
                               </div>
                             ))}
                           </div>
                         ) : null}
                       </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className="scrollbar-none overflow-x-auto">
-              <div className="min-w-[960px]">
-                <div className={`grid ${ANSWER_COLS} items-center border-b border-border/60 bg-muted/20 px-4 py-3 text-[11px] font-medium text-muted-foreground`}>
-                  <span>提示词</span>
-                  <span>日期</span>
-                  <span>地区</span>
-                  <span>平台</span>
-                  <span className="text-center">提及</span>
-                  <span>提到的品牌（按出现顺序）</span>
-                </div>
-                {answerPage.length === 0 ? (
-                  <div className="px-4 py-12 text-center text-xs text-muted-foreground">没有匹配的回答记录</div>
-                ) : (
-                  answerPage.map((row) => {
-                    return (
-                      <button
-                        className={`grid w-full ${ANSWER_COLS} items-center border-b border-border/50 px-4 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-muted/20`}
-                        key={`${row.platform}-${row.regionCode}-${row.idx}`}
-                        onClick={() => setSelectedChat(row)}
-                        type="button"
-                      >
-                        <div className="min-w-0 pr-4">
-                          <p className="m-0 text-sm font-medium text-foreground">{row.promptEn || row.promptZh}</p>
-                          {row.promptEn && row.promptZh ? (
-                            <p className="m-0 mt-0.5 text-[11px] text-muted-foreground">{row.promptZh}</p>
-                          ) : null}
-                        </div>
-                        <span className="tabular-nums text-muted-foreground">{row.collectedOn ?? "—"}</span>
-                        <span className="text-muted-foreground">{row.region}</span>
-                        <span className="font-medium">{row.platform}</span>
-                        <span className="text-center">
-                          {targetMentioned(row, answerBrands) ? (
-                            <span className="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                              已提及
-                            </span>
-                          ) : (
-                            <span className="inline-flex rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                              未提及
-                            </span>
-                          )}
-                        </span>
-                        <MentionedBrands names={mentionedBrands(row, answerBrands)} />
-                      </button>
                     );
                   })
                 )}
@@ -1489,9 +1434,7 @@ export function ChatsExplorer({ scope, actions, focusQid, onFocusHandled }: Chat
                 : <>第 {safePage} / {totalPages} 页 ·{" "}
               {view === "question"
                 ? `共 ${totalRows} 个主题 · ${allowedQids.size} 条提示词${filtersActive ? `（已筛选，全部 ${index?.questions.length ?? 0} 条）` : ""}`
-                : view === "fanout"
-                  ? `共 ${totalRows} 条提示词 · 来自售后首期 ChatGPT 采集（2026-09-23），目前只有 ChatGPT 返回查询扩展`
-                  : `共 ${totalRows} 条`}</>}
+                : `共 ${totalRows} 条提示词 · 来自售后首期 ChatGPT 采集（2026-09-23），目前只有 ChatGPT 返回查询扩展`}</>}
             </span>
             <div className="flex items-center gap-1">
               <Button
