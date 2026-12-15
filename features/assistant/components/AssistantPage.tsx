@@ -15,7 +15,7 @@ const quickPrompts = [
   "帮我生成一份品牌可见性报告",
   "找出最近回答里没有引用我们的来源",
   "对比 Bewinch 和主要竞品被 AI 提及的理由",
-  "总结负面情绪驱动因素并给出行动建议",
+  "总结负向情感驱动因素并给出行动建议",
 ];
 
 const agentCapabilities = [
@@ -57,11 +57,11 @@ function createAgentReply(input: string) {
   }
 
   if (/来源|引用|source|citation/i.test(normalized)) {
-    return "可以从引用覆盖开始查。优先处理三类来源：高频出现但未提及 Bewinch 的页面、竞品独占来源、以及带来负面语境的内容。";
+    return "可以从引用覆盖开始查。优先处理三类来源：高频出现但未提及 Bewinch 的页面、竞品独占来源、以及带来负向语境的内容。";
   }
 
-  if (/负面|情绪|sentiment/i.test(normalized)) {
-    return "我会把负面情绪拆成产品能力、价格、可信度、学习成本和内容缺口几个维度。每个维度会对应到具体 prompt 与引用来源，方便决定是改内容、补页面，还是调整品牌叙事。";
+  if (/负向|负面|情绪|情感|sentiment/i.test(normalized)) {
+    return "我会把负向情感拆成产品能力、价格、可信度、学习成本和内容缺口几个维度。每个维度会对应到具体 prompt 与引用来源，方便决定是改内容、补页面，还是调整品牌叙事。";
   }
 
   return `收到。我会围绕「${normalized}」生成一个可执行分析路径：先确认目标指标，再定位相关 prompt 与引用来源，最后给出可落地的优化建议。`;

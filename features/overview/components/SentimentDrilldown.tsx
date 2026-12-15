@@ -42,11 +42,11 @@ export function SourceLink({ source }: { source: EvidenceSource }) {
   );
 }
 
-export function EvidenceMeta({ platform, region, qid, prompt }: { platform: string; region: string; qid: string; prompt: string }) {
+export function EvidenceMeta({ platform, region, prompt }: { platform: string; region: string; prompt: string }) {
   return (
     <p className="m-0 text-[11px] leading-5 text-muted-foreground">
-      <span className="font-medium text-foreground/80">{platform}</span> · {region} · 提示词 {qid}
-      {prompt ? <span className="ml-1">「{prompt}」</span> : null}
+      <span className="font-medium text-foreground/80">{platform}</span> · {region}
+      {prompt ? <span> · 提示词「{prompt}」</span> : null}
     </p>
   );
 }
@@ -54,7 +54,7 @@ export function EvidenceMeta({ platform, region, qid, prompt }: { platform: stri
 function ClaimEvidence({ example }: { example: ClaimExample }) {
   return (
     <div className="grid gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5">
-      <EvidenceMeta platform={example.platform} prompt={example.question} qid={example.qid} region={example.region} />
+      <EvidenceMeta platform={example.platform} prompt={example.question} region={example.region} />
       <blockquote className="m-0 border-l-2 border-border pl-2.5 text-xs leading-5 text-foreground">{example.sentence}</blockquote>
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] text-muted-foreground">回答引用：</span>

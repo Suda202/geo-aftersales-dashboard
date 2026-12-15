@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight, CircleCheck, CircleDashed, CircleHelp, Circl
 import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import {
+  accuracyTrend,
   brandFacts,
   factClaims,
   type FactClaim,
@@ -42,7 +43,7 @@ function AccuracyMetrics({ claims }: { claims: FactClaim[] }) {
     const sum = (v: FactVerdict) => claims.filter((c) => c.verdict === v).reduce((n, c) => n + c.repeatChats, 0);
     const correct = sum("支持");
     const wrong = sum("矛盾");
-    return { correct, wrong, uncovered: sum("未覆盖"), inconclusive: sum("无法判定"), rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : null };
+    return { correct, wrong, rate: correct + wrong ? Math.round((correct / (correct + wrong)) * 1000) / 10 : null };
   }, [claims]);
 
   const tiles = [
@@ -63,7 +64,6 @@ function AccuracyMetrics({ claims }: { claims: FactClaim[] }) {
           </p>
         </Card>
       ))}
-      <p className="col-span-full m-0 text-xs text-muted-foreground">无法判定 {counts.inconclusive} · 未覆盖 {counts.uncovered}</p>
     </section>
   );
 }
@@ -72,7 +72,7 @@ function ClaimDetail({ claim, verdict }: { claim: FactClaim; verdict: FactVerdic
   const fact = brandFacts.find((f) => f.id === claim.factId);
   return (
     <div className="grid gap-2 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5">
-      <EvidenceMeta platform={claim.platform} prompt={claim.prompt} qid={claim.qid} region={claim.region} />
+      <EvidenceMeta platform={claim.platform} prompt={claim.prompt} region={claim.region} />
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="min-w-0 rounded-md border border-border bg-card p-3">
           <h3 className="m-0 mb-1.5 text-xs font-medium text-muted-foreground">AI 原文</h3>
@@ -221,7 +221,7 @@ export function AccuracyContent({ notify }: { notify?: (message: string) => void
   return (
     <>
       <AccuracyMetrics claims={claims} />
-      <MetricTrend title="准确率趋势" points={[]} />
+      <MetricTrend min={90} title="准确率趋势" points={accuracyTrend.map((d) => ({ date: `2026-${d.date.replace("/", "-")}`, value: d.value }))} />
       <ClaimsTable claims={claims} edited={edited} onEdit={editVerdict} />
       <ContradictionSources claims={claims} />
     </>

@@ -14,6 +14,7 @@ import {
   averagePositionTrendMulti,
   rankingRows,
   sentimentRows,
+  sentimentTrend,
   shareRows,
   shareTrend,
   shareTrendMulti,
@@ -29,7 +30,6 @@ import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features
 import { SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
 import { AccuracyContent } from "@/features/overview/components/AccuracyContent";
 import { CitationKindBadge, useCitationKind } from "@/features/overview/components/CitationKindBadge";
-import { MetricTrend } from "@/features/overview/components/MetricTrend";
 import { NegativeSentimentSources } from "@/features/overview/components/ProfoundInsights";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
@@ -304,6 +304,11 @@ const TREND_BASES: Record<string, Record<string, number>> = {
   positionPersona: { [NO_PERSONA_LABEL]: 1.2 },
   citationSharePersona: { [NO_PERSONA_LABEL]: 6.8 },
   citationRatePersona: { [NO_PERSONA_LABEL]: 38 },
+  // 正向情感占比按维度拆分（演示）
+  sentimentTopic: { 小户型净饮机: 96.3, 台式净饮机: 94.1 },
+  sentimentPlatform: { ChatGPT: 95.8, AIO: 96.4, Gemini: 92.7, Perplexity: 90.5 },
+  sentimentRegion: { 马来西亚: 93.4, 新加坡: 96.1 },
+  sentimentPersona: { [NO_PERSONA_LABEL]: 95.2 },
 };
 
 function isDimension(v: CompareDimension): v is DimensionKey {
@@ -361,7 +366,8 @@ function dimensionRank(
 function setTrendPoint(point: MultiTrendPoint, key: string, basesKey: string, i: number, k: number) {
   const base = TREND_BASES[basesKey][key];
   if (base === undefined) return;
-  point[key] = base === 0 ? 0 : Number((base + Math.sin(i * 0.9 + k * 1.7) * base * 0.08).toFixed(2));
+  const amplitude = basesKey.startsWith("sentiment") ? 2.4 : base * 0.08;
+  point[key] = base === 0 ? 0 : Number((base + Math.sin(i * 0.9 + k * 1.7) * amplitude).toFixed(2));
 }
 
 /** 按竞品对比时的引用排名（演示）：Bewinch 取大数字，其余品牌按趋势里与 Bewinch 的比例折算 */
@@ -539,7 +545,7 @@ function RankingTable({
     <Card className="flex min-h-[320px] flex-col rounded-lg border border-border/70 bg-card p-0 shadow-none">
       <div className="px-5 pt-4">
         <p className="m-0 text-xs font-medium text-muted-foreground">{title}</p>
-        <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">{value}</p>
+        {value && <p className="m-0 mt-1 text-2xl font-semibold tracking-tight">{value}</p>}
       </div>
       <div className="mt-4 grid grid-cols-[24px_minmax(0,1fr)_64px_48px] sm:grid-cols-[36px_minmax(0,1fr)_80px_64px] border-b border-border/60 px-5 pb-2 text-[11px] font-medium text-muted-foreground">
         <span>序号</span>
@@ -2270,15 +2276,104 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
 
 // ── 情感 Tab ──
 
-function SentimentContent() {
-  const positiveShare = sentimentRows.find((row) => row.name === "Bewinch")?.sentiment;
+function SentimentContent({ filters }: { filters: GlobalFilterState }) {
+  const [compare, setCompare] = useState<CompareDimension>("overall");
+  const [activeLegend, setActiveLegend] = useState<string[]>(["当前周期"]);
+  const [expanded, setExpanded] = useState(false);
+  const trendData = filterTrendByDate(sentimentTrend, filters.dateRange);
+  const selectedBrand = "Bewinch";
+  const positiveShare = sentimentRows.find((row) => row.name === selectedBrand)?.sentiment;
+  const headlineDelta = 2.6;
+
+  // 正向情感占比各品牌趋势：围绕排名里的数值小幅波动，与提及率「按竞品对比」一致
+  const chart = useMemo(() => {
+    if (compare === "overall") {
+      return {
+        data: trendData.map((d) => ({ date: d.date, current: d.value, comparison: Number((d.value - headlineDelta).toFixed(1)) })),
+        series: [
+          { key: "current", label: "当前周期", color: "#3366FF", area: true },
+          { key: "comparison", label: "上一周期", color: "#94A3B8", area: false },
+        ],
+      };
+    }
+    if (isDimension(compare)) return dimensionChart(compare, "sentiment", trendData);
+    return {
+      data: trendData.map((d, i) => {
+        const point: MultiTrendPoint = { date: d.date };
+        sentimentRows.forEach((row, k) => {
+          point[row.name] = row.name === selectedBrand ? d.value : Number((row.sentiment + Math.sin(i * 0.9 + k * 1.7) * 2.4).toFixed(1));
+        });
+        return point;
+      }),
+      series: sentimentRows.map(({ name }) => ({ key: name, label: name, color: brandColors[name] ?? "#3366FF", area: name === selectedBrand })),
+    };
+  }, [compare, trendData]);
+
+  const rank = useMemo((): { label: string; rows: GenericRankItem[] } => {
+    if (isDimension(compare)) return dimensionRank(compare, "sentiment", "pct1");
+    return {
+      label: "品牌",
+      rows: [...sentimentRows]
+        .sort((a, b) => b.sentiment - a.sentiment)
+        .map((r) => ({ name: r.name, value: `${r.sentiment}%`, numericValue: r.sentiment, color: brandColors[r.name] ?? "hsl(var(--muted-foreground))", isSelected: r.name === selectedBrand })),
+    };
+  }, [compare]);
+
+  function changeCompare(v: CompareDimension) {
+    setCompare(v);
+    if (v === "overall") setActiveLegend(["当前周期", "上一周期"]);
+    else if (isDimension(v)) setActiveLegend(dimensionLabels(v));
+    else setActiveLegend(sentimentRows.map((row) => row.name));
+  }
+
+  const legend = chart.series.map((s) => ({ color: s.color, label: s.label, active: activeLegend.includes(s.label) }));
+  const brandRank = [...sentimentRows].sort((a, b) => b.sentiment - a.sentiment).findIndex((r) => r.name === selectedBrand);
+
   return (
     <>
-      <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
-        <SectionIntro title="正向情感占比" tooltip="正向说法数 ÷（正向 + 负向说法数），仅含已判读的说法。" />
-        <p className="m-0 mt-2 text-2xl font-semibold tabular-nums">{positiveShare == null ? "—" : `${positiveShare}%`}</p>
-      </Card>
-      <MetricTrend title="正向情感占比趋势" points={positiveShare == null ? [] : [{ date: "2026-09-14", value: positiveShare }]} />
+      <AnalysisBlock
+        right={<CompareDimensionSelect onChange={changeCompare} value={compare} />}
+        title="正向情感占比"
+        tooltip="正向说法数 ÷（正向 + 负向说法数），仅含已判读的说法。"
+      >
+        <ChartPanel
+          delta={headlineDelta}
+          legend={legend}
+          onLegendToggle={(label) => setActiveLegend((cur) => toggleLabel(cur, label))}
+          title="正向情感占比"
+          value={positiveShare == null ? "—" : `${positiveShare}%`}
+        >
+          <MultiLineTrendChart
+            data={chart.data}
+            height={220}
+            max={100}
+            min={0}
+            series={chart.series.filter((s) => activeLegend.includes(s.label))}
+            showLegend={false}
+          />
+        </ChartPanel>
+        <RankingTable
+          deltaMetric="sentiment"
+          dimensionLabel={rank.label}
+          headlineDelta={headlineDelta}
+          onExpand={() => setExpanded(true)}
+          rows={rank.rows}
+          title="正向情感占比排名"
+          value={!isDimension(compare) && brandRank >= 0 ? `#${brandRank + 1}` : ""}
+          valueLabel="正向占比"
+        />
+      </AnalysisBlock>
+      {expanded ? (
+        <GenericRankingModal
+          dimensionLabel={rank.label}
+          onClose={() => setExpanded(false)}
+          rows={rank.rows}
+          deltaMetric="sentiment"
+          headlineDelta={headlineDelta}
+          title="正向情感占比排名"
+          valueLabel="正向占比"
+        />
+      ) : null}
       <SentimentThemeBreakdown />
       <NegativeSentimentSources />
       <DimensionMatrix colDims={["brand"]} defaultCol="brand" defaultRow="theme" metric="sentiment" rowDims={["theme"]} title="情感矩阵" />
@@ -2350,7 +2445,7 @@ export function OverviewPage({ activeTab: controlledActiveTab, filters, notify, 
   const tabContent = {
     visibility: <VisibilityContent filters={filters} />,
     citation: <CitationContent filters={filters} />,
-    sentiment: <SentimentContent />,
+    sentiment: <SentimentContent filters={filters} />,
     accuracy: (
       <div className="grid gap-6">
         <AccuracyContent notify={notify} />

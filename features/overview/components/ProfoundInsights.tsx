@@ -102,7 +102,7 @@ export function NegativeSentimentSources() {
     ),
     kindOf
   );
-  return <SourceSiteTable claimLabel="负面说法" rows={rows} title="负向说法的回答引用" tooltip="AI 给出负向说法时引用的网站" />;
+  return <SourceSiteTable claimLabel="负向说法" rows={rows} title="负向说法的回答引用" tooltip="AI 给出负向说法时引用的网站" />;
 }
 
 /** 准确性：矛盾说法背后的来源网站（Peec Contradicted · By source / Profound citation_sources） */
