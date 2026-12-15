@@ -1,116 +1,47 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { Card } from "@/ui";
 import { SectionIntro } from "@/features/overview/components/primitives";
-import { factClaims, sentimentThemes, type EvidenceSource } from "@/features/overview/data/perception.mock";
-import { CitationKindBadge, useCitationKind, type CitationKind } from "@/features/overview/components/CitationKindBadge";
+import { CitationKindBadge, useCitationKind } from "@/features/overview/components/CitationKindBadge";
+import type { EvidenceSource } from "@/features/overview/data/perception.mock";
 
-// 说法背后的来源网站：对齐 Peec「Sources behind the view / Contradicted · By source」与 Profound citation_sources。
-// 只汇总已展示回答附带的引用；数据不能证明某个页面支持或导致该说法。
+export type ClaimCitation = { id: string; label: string; count: number; source: EvidenceSource };
+const PAGE_SIZE = 5;
 
-type SourceHit = EvidenceSource & { claim: string };
-type SiteRow = { host: string; kind: CitationKind; claims: string[]; pages: EvidenceSource[] };
-
-/** 按网站汇总证据样例，同一说法仅计一次。 */
-function groupBySite(hits: SourceHit[], kindOf: (host: string) => CitationKind): SiteRow[] {
-  const sites = new Map<string, { claims: Set<string>; pages: Map<string, EvidenceSource> }>();
-  for (const hit of hits) {
-    const host = hit.host.toLowerCase().replace(/^www\./, "");
-    const site = sites.get(host) ?? { claims: new Set(), pages: new Map() };
-    site.claims.add(hit.claim);
-    site.pages.set(hit.url, hit);
-    sites.set(host, site);
-  }
-  return [...sites.entries()]
-    .map(([host, s]) => ({
-      host,
-      kind: kindOf(host),
-      claims: [...s.claims],
-      pages: [...s.pages.values()],
-    }))
-    .sort((a, b) => b.claims.length - a.claims.length || a.host.localeCompare(b.host));
-}
-
-function SourceSiteTable({ title, tooltip, claimLabel, rows }: { title: string; tooltip: string; claimLabel: string; rows: SiteRow[] }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const cols = "grid grid-cols-[16px_minmax(0,1fr)_88px_88px] items-center gap-3 px-5";
+export function ClaimCitations({ claimLabel, hits, onClaim }: { claimLabel: string; hits: ClaimCitation[]; onClaim: (id: string, trigger: HTMLElement) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const kindOf = useCitationKind();
+  // A page can appear alongside several claims; preserve every distinct pair.
+  const rows = [...new Map(hits.map((hit) => [JSON.stringify([hit.source.url, hit.id]), hit])).values()]
+    .sort((a, b) => b.count - a.count || a.source.host.localeCompare(b.source.host) || a.source.url.localeCompare(b.source.url));
   return (
-    <section className="grid gap-3">
-      <SectionIntro title={title} tooltip={tooltip} />
-      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="min-w-[380px]">
-          <div className={`${cols} border-b border-border/60 bg-muted/20 py-3 text-[11px] font-medium text-muted-foreground`}>
-            <span />
-            <span>网站</span>
-            <span>类别</span>
-            <span className="text-right">{claimLabel}</span>
-          </div>
-          {rows.map((row) => {
-            const isOpen = open === row.host;
-            return (
-              <Fragment key={row.host}>
-                <button
-                  aria-expanded={isOpen}
-                  className={`${cols} w-full border-b border-border/50 py-2.5 text-left text-xs last:border-b-0 hover:bg-muted/30`}
-                  onClick={() => setOpen(isOpen ? null : row.host)}
-                  type="button"
-                >
-                  {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                  <span className="truncate font-medium">{row.host}</span>
-                  <span><CitationKindBadge kind={row.kind} /></span>
-                  <span className="text-right font-semibold tabular-nums">{row.claims.length}</span>
-                </button>
-                {isOpen ? (
-                  <div className="grid gap-3 border-b border-border/50 bg-muted/10 px-5 py-3 pl-12 text-xs">
-                    <div className="grid gap-1">
-                      <p className="m-0 text-[11px] text-muted-foreground">相关说法</p>
-                      {row.claims.map((c) => (
-                        <p className="m-0" key={c}>· {c}</p>
-                      ))}
-                    </div>
-                    <div className="grid gap-1">
-                      <p className="m-0 text-[11px] text-muted-foreground">被引用页面</p>
-                      {row.pages.map((p) => (
-                        <a className="flex min-w-0 items-center gap-1 text-primary hover:underline" href={p.url} key={p.url} rel="noreferrer" target="_blank" title={p.url}>
-                          <span className="truncate">{p.title && p.title !== `${p.host} -` ? p.title : p.url}</span>
-                          <ExternalLink className="shrink-0" size={11} />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </Fragment>
-            );
-          })}
-          {rows.length === 0 ? <p className="m-0 px-5 py-8 text-center text-xs text-muted-foreground">这些说法所在的回答没有引用来源</p> : null}
-        </div>
+    <section className="grid min-w-0 gap-3">
+      <SectionIntro title={`${claimLabel}的回答引用`} tooltip="这些网页出现在包含该说法的回答引用中；仅凭引用无法判断网页是否直接支持或导致该说法。" />
+      <Card className="min-w-0 overflow-hidden border-border/70 p-0 shadow-none">
+        <table className="w-full table-fixed text-left text-xs">
+          <thead className="border-b border-border/60 bg-muted/20 text-[11px] text-muted-foreground">
+            <tr><th className="w-[43%] px-3 py-2.5 font-medium sm:px-4">引用网页</th><th className="hidden w-28 px-2 font-medium sm:table-cell">类别</th><th className="px-3 font-medium sm:px-4">{claimLabel}</th></tr>
+          </thead>
+          <tbody className="divide-y divide-border/50">
+            {(expanded ? rows : rows.slice(0, PAGE_SIZE)).map(({ id, label, source }) => (
+              <tr key={JSON.stringify([source.url, id])}>
+                <td className="px-3 py-2.5 sm:px-4">
+                  <a className="flex min-w-0 items-center gap-1 text-primary hover:underline" href={source.url} rel="noreferrer" target="_blank" title={source.url}>
+                    <span className="truncate">{source.title && source.title !== `${source.host} -` ? source.title : source.host}</span><ExternalLink className="shrink-0" size={11} />
+                  </a>
+                  <div className="mt-1 sm:hidden"><CitationKindBadge kind={kindOf(source.host)} /></div>
+                </td>
+                <td className="hidden px-2 sm:table-cell"><CitationKindBadge kind={kindOf(source.host)} /></td>
+                <td className="px-3 sm:px-4"><button aria-haspopup="dialog" className="flex w-full items-center justify-between gap-2 rounded py-2 text-left hover:text-primary active:bg-muted/50" onClick={(e) => onClaim(id, e.currentTarget)} type="button"><span className="break-words">{label}</span><ChevronRight className="shrink-0 text-muted-foreground" size={13} /></button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {rows.length === 0 ? <p className="m-0 px-4 py-7 text-center text-xs text-muted-foreground">暂无相关回答引用</p> : null}
+        {rows.length > PAGE_SIZE ? <button aria-expanded={expanded} className="w-full border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground hover:bg-muted/30 hover:text-foreground active:bg-muted/50" onClick={() => setExpanded(!expanded)} type="button">{expanded ? "收起" : `查看全部 ${rows.length} 条引用关联`}</button> : null}
       </Card>
     </section>
   );
-}
-
-/** 情感：负面说法背后的来源网站（Profound Negative Sentiment Drivers / Peec Sources behind the view） */
-export function NegativeSentimentSources() {
-  const kindOf = useCitationKind();
-  const rows = groupBySite(
-    sentimentThemes.flatMap((t) =>
-      t.claims
-        .filter((c) => c.polarity === "负向")
-        .flatMap((c) => c.examples.flatMap((e) => e.sources.map((s) => ({ ...s, claim: c.label }))))
-    ),
-    kindOf
-  );
-  return <SourceSiteTable claimLabel="负向说法" rows={rows} title="负向说法的回答引用" tooltip="AI 给出负向说法时引用的网站" />;
-}
-
-/** 准确性：矛盾说法背后的来源网站（Peec Contradicted · By source / Profound citation_sources） */
-export function ContradictionSources({ claims }: { claims: typeof factClaims }) {
-  const kindOf = useCitationKind();
-  const rows = groupBySite(
-    claims.filter((c) => c.verdict === "矛盾").flatMap((c) => c.sources.map((s) => ({ ...s, claim: c.text }))),
-    kindOf
-  );
-  return <SourceSiteTable claimLabel="错误说法" rows={rows} title="错误说法的回答引用" tooltip="AI 给出错误说法时引用的网站" />;
 }

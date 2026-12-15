@@ -1,196 +1,96 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Card } from "@/ui";
 import { cn } from "@/lib/utils";
-import { sentimentThemes, type ClaimExample, type EvidenceSource, type SentimentClaim } from "@/features/overview/data/perception.mock";
+import { sentimentThemes, type SentimentClaim } from "@/features/overview/data/perception.mock";
+import { AnswerSources, ClaimDrawer, EvidenceMeta, useClaimDrawer } from "@/features/overview/components/ClaimDrawer";
+import { PerceptionSummary } from "@/features/overview/components/MetricTrend";
+import { ClaimCitations } from "@/features/overview/components/ProfoundInsights";
 import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
+import type { TrendPoint } from "@/features/shared/components/charts";
 
-// 评价项：主题 → 说法 → 回答原文与引用页（对齐 Profound Theme / Claim、Peec Brand Perception · Brand）
+type Polarity = "全部" | SentimentClaim["polarity"];
+type ThemeClaim = SentimentClaim & { id: string; theme: string };
+const themes = sentimentThemes.map(({ theme, claims }, i) => ({
+  theme,
+  claims: claims.map((claim, j): ThemeClaim => ({ ...claim, theme, id: `${i}:${j}` })).sort((a, b) => b.count - a.count),
+})).map((t) => {
+  const count = t.claims.reduce((sum, claim) => sum + claim.count, 0);
+  const positive = t.claims.reduce((sum, claim) => sum + (claim.polarity === "正向" ? claim.count : 0), 0);
+  return { ...t, count, rate: count ? Math.round(1000 * positive / count) / 10 : null };
+}).sort((a, b) => b.count - a.count);
+const allClaims = themes.flatMap((theme) => theme.claims).sort((a, b) => b.count - a.count);
+const citationHits = allClaims.filter((claim) => claim.polarity === "负向").flatMap(({ id, label, count, examples }) =>
+  examples.flatMap((example) => example.sources.map((source) => ({ id, label, count, source }))),
+);
+const summaryGroups = (["正向", "负向"] as const).map((kind) => ({ label: `常见${kind}说法`, items: allClaims.filter((claim) => claim.polarity === kind).slice(0, 2) }));
+const rowCols = "grid grid-cols-[minmax(0,1fr)_58px_50px] items-center gap-2 px-3 sm:grid-cols-[minmax(0,1fr)_110px_82px] sm:gap-4 sm:px-4";
 
-type Polarity = "全部" | "正向" | "负向";
-
-const claimColumns = "grid grid-cols-[16px_minmax(0,1fr)_64px_224px_48px] gap-3 px-5 text-left";
-
-function pct(pos: number, neg: number) {
-  return pos + neg > 0 ? Math.round((pos / (pos + neg)) * 1000) / 10 : 0;
+function PolarityLabel({ polarity }: { polarity: SentimentClaim["polarity"] }) {
+  return <span className={cn("w-fit whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", polarity === "正向" ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" : "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300")}>{polarity}</span>;
 }
 
-/** 同一条回答可能多次引用同一域名，按域名去重后展示 */
-export function uniqueSources(sources: EvidenceSource[]) {
-  const seen = new Set<string>();
-  return sources.filter((s) => {
-    if (seen.has(s.host)) return false;
-    seen.add(s.host);
-    return true;
-  });
-}
-
-export function SourceLink({ source }: { source: EvidenceSource }) {
-  return (
-    <a
-      className="inline-flex max-w-full items-center gap-1 rounded border border-border/60 bg-card px-1.5 py-0.5 text-[11px] text-primary hover:border-primary/40"
-      href={source.url}
-      rel="noreferrer"
-      target="_blank"
-      title={source.title || source.url}
-    >
-      <span className="truncate">{source.host}</span>
-      <ExternalLink className="shrink-0" size={10} />
-    </a>
-  );
-}
-
-export function EvidenceMeta({ platform, region, prompt }: { platform: string; region: string; prompt: string }) {
-  return (
-    <p className="m-0 text-[11px] leading-5 text-muted-foreground">
-      <span className="font-medium text-foreground/80">{platform}</span> · {region}
-      {prompt ? <span> · 提示词「{prompt}」</span> : null}
-    </p>
-  );
-}
-
-function ClaimEvidence({ example }: { example: ClaimExample }) {
-  return (
-    <div className="grid gap-1.5 rounded-md border border-border/50 bg-muted/30 px-3 py-2.5">
-      <EvidenceMeta platform={example.platform} prompt={example.question} region={example.region} />
-      <blockquote className="m-0 border-l-2 border-border pl-2.5 text-xs leading-5 text-foreground">{example.sentence}</blockquote>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-muted-foreground">回答引用：</span>
-        {example.sources.length > 0 ? (
-          uniqueSources(example.sources).map((s) => <SourceLink key={s.url} source={s} />)
-        ) : (
-          <span className="text-[11px] text-muted-foreground/70">这条回答没有引用来源</span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ClaimRow({ claim, open, onToggle }: { claim: SentimentClaim; open: boolean; onToggle: () => void }) {
-  const positive = claim.polarity === "正向";
-  return (
-    <div className="border-b border-border/50 last:border-b-0">
-      <button
-        className={cn(claimColumns, "w-full items-center py-2.5 text-xs hover:bg-muted/30")}
-        onClick={onToggle}
-        type="button"
-      >
-        {open ? <ChevronDown className="text-muted-foreground" size={13} /> : <ChevronRight className="text-muted-foreground" size={13} />}
-        <span className="flex min-w-0 items-center gap-2">
-          <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", positive ? "bg-emerald-500" : "bg-rose-500")} />
-          <span className="truncate font-medium">{claim.label}</span>
-        </span>
-        <span className={cn("text-[11px] font-medium", positive ? "text-emerald-600" : "text-rose-600")}>{claim.polarity}</span>
-        <span className="truncate text-[11px] text-muted-foreground">{claim.platforms.join(" / ")}</span>
-        <span className="text-right font-semibold tabular-nums">{claim.count}</span>
-      </button>
-      {open ? (
-        <div className="grid gap-2 px-5 pb-4 pl-12">
-          {claim.examples.map((e) => (
-            <ClaimEvidence example={e} key={`${e.platform}-${e.region}-${e.qid}`} />
-          ))}
-          {claim.count > claim.examples.length ? (
-            <p className="m-0 text-[11px] text-muted-foreground">
-              共 {claim.count} 次判读，此处展示 {claim.examples.length} 条不同回答的原文
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-export function SentimentThemeBreakdown() {
+function SentimentThemeBreakdown({ onClaim }: { onClaim: (id: string, trigger: HTMLElement) => void }) {
   const [polarity, setPolarity] = useState<Polarity>("全部");
-  const [openTheme, setOpenTheme] = useState<string | null>(sentimentThemes[0]?.theme ?? null);
-  const [openClaim, setOpenClaim] = useState<string | null>(null);
-
-  const themes = useMemo(
-    () =>
-      sentimentThemes
-        .map((t) => {
-          const pos = t.claims.filter((c) => c.polarity === "正向").reduce((n, c) => n + c.count, 0);
-          const neg = t.claims.filter((c) => c.polarity === "负向").reduce((n, c) => n + c.count, 0);
-          const claims = t.claims
-            .filter((c) => polarity === "全部" || c.polarity === polarity)
-            .sort((a, b) => b.count - a.count);
-          return { theme: t.theme, pos, neg, claims };
-        })
-        .filter((t) => t.claims.length > 0)
-        .sort((a, b) => b.pos + b.neg - (a.pos + a.neg)),
-    [polarity]
-  );
-
+  const [openTheme, setOpenTheme] = useState<string | null>(null);
+  const visibleThemes = themes.map((t) => ({ ...t, visibleClaims: t.claims.filter((c) => polarity === "全部" || c.polarity === polarity) })).filter((t) => t.visibleClaims.length > 0);
   return (
-    <section className="grid gap-3">
-      <SectionIntro
-        right={
-          <SegmentPills
-              onChange={setPolarity}
-              options={[
-                { value: "全部", label: "全部" },
-                { value: "正向", label: "正向" },
-                { value: "负向", label: "负向" },
-              ]}
-              value={polarity}
-            />
-        }
-        title="评价项"
-        tooltip="正向占比 = 正向次数 ÷（正向 + 负向）"
-      />
-      <Card className="dashboard-scroll rounded-lg border border-border/70 bg-card p-0 shadow-none">
-        <div className="min-w-[560px]">
-          <div className="grid grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
-            <span>主题</span>
-            <span>正向 / 负向</span>
-            <span className="text-right">正向占比</span>
-            <span className="text-right">提及次数</span>
-          </div>
-          {themes.map((t) => {
-            const open = openTheme === t.theme;
-            const total = t.pos + t.neg;
-            return (
-              <div className="border-b border-border/50 last:border-b-0" key={t.theme}>
-                <button
-                  className="grid w-full grid-cols-[minmax(0,1fr)_220px_72px_72px] items-center gap-3 px-5 py-3 text-left text-xs hover:bg-muted/30"
-                  onClick={() => setOpenTheme(open ? null : t.theme)}
-                  type="button"
-                >
-                  <span className="flex items-center gap-2 font-semibold">
-                    {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                    {t.theme}
-                    <span className="font-normal text-muted-foreground">{t.claims.length} 条说法</span>
-                  </span>
-                  <span className="flex h-2 overflow-hidden rounded-full bg-muted">
-                    <span className="bg-emerald-500" style={{ width: `${(t.pos / total) * 100}%` }} />
-                    <span className="bg-rose-500" style={{ width: `${(t.neg / total) * 100}%` }} />
-                  </span>
-                  <span className="text-right font-semibold tabular-nums">{pct(t.pos, t.neg)}%</span>
-                  <span className="text-right tabular-nums text-muted-foreground">{total}</span>
-                </button>
-                {open ? (
-                  <div className="border-t border-border/40 bg-muted/10">
-                    <div className={cn(claimColumns, "py-2 text-[11px] text-muted-foreground")}>
-                      <span />
-                      <span>说法</span>
-                      <span>倾向</span>
-                      <span>出现平台</span>
-                      <span className="text-right">次数</span>
-                    </div>
-                    {t.claims.map((c) => {
-                      const key = `${t.theme}:${c.label}`;
-                      return <ClaimRow claim={c} key={key} onToggle={() => setOpenClaim(openClaim === key ? null : key)} open={openClaim === key} />;
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })}
-          {themes.length === 0 ? <div className="px-5 py-8 text-center text-xs text-muted-foreground">没有匹配的说法</div> : null}
-        </div>
+    <section className="grid min-w-0 gap-3">
+      <SectionIntro title="全部主题" tooltip="主题的占比与次数按全部说法计算，筛选只控制下方显示哪些说法。" right={<SegmentPills value={polarity} onChange={setPolarity} options={[{ value: "全部", label: "全部" }, { value: "正向", label: "正向" }, { value: "负向", label: "负向" }]} />} />
+      <Card className="min-w-0 overflow-hidden border-border/70 p-0 shadow-none">
+        <div className={cn(rowCols, "border-b border-border/60 bg-muted/20 py-2.5 text-[11px] text-muted-foreground")}><span>主题</span><span>正向占比</span><span className="text-right">次数</span></div>
+        {visibleThemes.map(({ theme, count, rate, visibleClaims }) => {
+          const expanded = theme === openTheme;
+          return (
+            <div className="border-b border-border/50 last:border-b-0" key={theme}>
+              <button aria-expanded={expanded} className={cn(rowCols, "w-full py-2.5 text-left text-xs hover:bg-muted/30 active:bg-muted/50")} onClick={() => setOpenTheme(expanded ? null : theme)} type="button">
+                <span className="flex min-w-0 items-start gap-1.5"><ChevronDown className={cn("mt-0.5 shrink-0 text-muted-foreground", !expanded && "-rotate-90")} size={13} /><span className="break-words font-semibold">{theme}<span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">{visibleClaims.length} 条说法</span></span></span>
+                <span aria-label={rate === null ? undefined : `正向 ${rate}%`} className="grid w-fit gap-1 tabular-nums"><span>{rate === null ? "—" : `${rate}%`}</span>{rate !== null ? <span aria-hidden="true" className="flex h-1 w-11 overflow-hidden rounded-full bg-rose-600 dark:bg-rose-400 sm:w-20"><span className="bg-emerald-600 dark:bg-emerald-400" style={{ width: `${rate}%` }} /></span> : null}</span>
+                <span className="text-right tabular-nums">{count}</span>
+              </button>
+              {expanded ? <div className="divide-y divide-border/40 border-t border-border/40 bg-muted/20">
+                {visibleClaims.map((claim) => (
+                  <button aria-haspopup="dialog" className={cn(rowCols, "w-full py-2.5 text-left text-xs hover:bg-muted/40 active:bg-muted/60")} key={claim.id} onClick={(e) => onClaim(claim.id, e.currentTarget)} type="button">
+                    <span className="flex min-w-0 items-start gap-1.5 pl-3"><ChevronRight className="mt-0.5 shrink-0 text-muted-foreground" size={12} /><span className="break-words">{claim.label}</span></span>
+                    <PolarityLabel polarity={claim.polarity} />
+                    <span className="text-right tabular-nums">{claim.count}</span>
+                  </button>
+                ))}
+              </div> : null}
+            </div>
+          );
+        })}
+        {visibleThemes.length === 0 ? <p className="m-0 px-4 py-7 text-center text-xs text-muted-foreground">暂无匹配的说法</p> : null}
       </Card>
     </section>
+  );
+}
+
+export function SentimentContent({ points, rate, snapshotDate }: { points: TrendPoint[]; rate: number | null; snapshotDate?: string }) {
+  const drawer = useClaimDrawer();
+  const selected = allClaims.find((claim) => claim.id === drawer.selectedId);
+  return (
+    <>
+      <PerceptionSummary title="情感概览" metric="正向情感占比" tooltip="正向说法数 ÷（正向 + 负向说法数）" points={points} snapshotLabel={snapshotDate ? `截至 ${snapshotDate} 的统计` : undefined} rate={rate} labels={["正向", "负向"]} groups={summaryGroups} onClaim={drawer.open} min={85} />
+      <ClaimCitations claimLabel="负向说法" hits={citationHits} onClaim={drawer.open} />
+      <SentimentThemeBreakdown onClaim={drawer.open} />
+      {selected ? <ClaimDrawer title="说法详情" label={selected.label} onClose={drawer.close} returnFocus={drawer.returnFocus}>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><PolarityLabel polarity={selected.polarity} /><span>{selected.theme} · {selected.count} 次</span>{selected.platforms.length > 0 && <span>· {selected.platforms.join(" / ")}</span>}</div>
+        <section className="grid gap-2.5">
+          <h3 className="m-0 text-sm font-semibold">AI 原文</h3>
+          {selected.examples.length > 0 && selected.count > selected.examples.length ? <p className="m-0 text-xs text-muted-foreground">共 {selected.count} 次判读，此处展示 {selected.examples.length} 条回答原文</p> : null}
+          {selected.examples.map((example, i) => (
+            <Card className="grid gap-2.5 border-border/70 p-3 shadow-none sm:p-4" key={i}>
+              <EvidenceMeta platform={example.platform} region={example.region} prompt={example.question} />
+              <blockquote className="m-0 break-words text-sm leading-6">{example.sentence}</blockquote>
+              <AnswerSources sources={example.sources} />
+            </Card>
+          ))}
+          {selected.examples.length === 0 ? <p className="m-0 text-xs text-muted-foreground">暂无可查看的原文</p> : null}
+        </section>
+      </ClaimDrawer> : null}
+    </>
   );
 }
