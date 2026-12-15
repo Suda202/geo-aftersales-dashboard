@@ -48,7 +48,6 @@ export function GlobalPage() {
       <div className="grid place-items-center rounded-lg border border-dashed border-border px-6 py-16 text-center">
         <Lock className="mb-3 h-5 w-5 text-muted-foreground" aria-hidden="true" />
         <p className="m-0 text-sm font-medium text-foreground">「{identity.title}」没有全球汇总权限</p>
-        <p className="m-0 mt-1 text-xs text-muted-foreground">国家团队在「概览分析」查看本国数据；切换到总部或区域身份可查看汇总。</p>
       </div>
     );
   }
@@ -108,7 +107,6 @@ export function GlobalPage() {
                           >
                             <td className="py-2.5 pl-11 pr-5">
                               <span className="text-foreground">{row.country}</span>
-                              {row.demo ? <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] text-amber-700">演示</span> : null}
                             </td>
                             {marketMetricColumns.map(([key]) => <td key={key} className="px-3 py-2.5 text-right tabular-nums">{displayMarketMetric(key, row.metrics)}</td>)}
                           </tr>
@@ -120,9 +118,6 @@ export function GlobalPage() {
             </tbody>
           </table> : <p className="m-0 px-5 py-10 text-center text-sm text-muted-foreground">{loadState === "加载中" ? "正在加载市场指标" : loadState === "失败" ? "暂时无法读取市场指标" : "当前范围没有可展示的市场指标"}</p>}
         </div>
-        <p className="m-0 border-t border-border/60 px-5 py-2.5 text-[11px] text-muted-foreground">
-          新加坡、马来西亚使用现有采集切片；英国和美国为演示。现有切片未提供的指标以「—」显示。
-        </p>
       </section>
     </div>
   );

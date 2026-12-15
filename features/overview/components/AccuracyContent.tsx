@@ -62,7 +62,7 @@ function AccuracyMetrics({ claims }: { claims: FactClaim[] }) {
           </p>
         </Card>
       ))}
-      <p className="col-span-full m-0 text-xs text-muted-foreground">无法判定 {counts.inconclusive} 次 · 未覆盖 {counts.uncovered} 次，均不计入准确率。摘要按说法在回答中的出现次数计。</p>
+      <p className="col-span-full m-0 text-xs text-muted-foreground">无法判定 {counts.inconclusive} · 未覆盖 {counts.uncovered}</p>
     </section>
   );
 }
@@ -230,7 +230,7 @@ function FactBreakdown({ claims }: { claims: FactClaim[] }) {
       <SectionIntro
         right={<SegmentPills onChange={setView} options={[{ value: "矛盾最多", label: "矛盾最多" }, { value: "支持最多", label: "支持最多" }]} value={view} />}
         title="按事实看"
-        tooltip="每条品牌事实被 AI 说法支持或矛盾的次数（按回答数计）。未获明确判定表示这批样本没有支持或矛盾记录。"
+        tooltip="每条品牌事实被 AI 说法支持或矛盾的回答数"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(80px,200px)_56px_56px] gap-3 border-b border-border/60 px-5 py-3 text-[11px] font-medium text-muted-foreground">
@@ -272,12 +272,11 @@ export function AccuracyContent({ notify }: { notify?: (message: string) => void
 
   function editVerdict(claim: FactClaim, verdict?: FactVerdict) {
     setEdited((current) => ({ ...current, [claim.id]: verdict }));
-    notify?.(verdict ? `本次浏览：已改判为${verdict}` : "已恢复原判定");
+    notify?.(verdict ? `已改判为${verdict}` : "已恢复原判定");
   }
 
   return (
     <>
-      <p className="m-0 text-xs text-muted-foreground">Bewinch · 2026-09-15 基线快照，不随顶部筛选变化。原文与引用来自采集；核对依据和判定为演示，改判仅在本次打开的页签内有效。</p>
       <AccuracyMetrics claims={claims} />
       <ClaimsTable claims={claims} edited={edited} onEdit={editVerdict} />
       <FactBreakdown claims={claims} />

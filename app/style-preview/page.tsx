@@ -31,7 +31,7 @@ const options = [
     id: "C",
     name: "Executive Briefing",
     recommendation: "交付感强",
-    description: "咨询报告式风格，适合客户诊断、导出报告和演示。",
+    description: "咨询报告式风格，适合客户诊断和导出报告。",
     bg: "bg-[#f8f6ef]",
     panel: "bg-white border-[#ded7c6]",
     ink: "text-[#17213a]",
@@ -172,7 +172,7 @@ export default function StylePreviewPage() {
           <div className="grid gap-3 text-sm text-[#4f5a4c] md:grid-cols-4">
             <p><strong className="text-[#171a16]">A</strong>：最稳，最适合真实产品默认风格。</p>
             <p><strong className="text-[#171a16]">B</strong>：最酷，适合强调 AI Agent 和实时监控。</p>
-            <p><strong className="text-[#171a16]">C</strong>：最像客户交付报告，适合演示。</p>
+            <p><strong className="text-[#171a16]">C</strong>：最像客户交付报告。</p>
             <p><strong className="text-[#171a16]">D</strong>：最高效，适合内部运营后台。</p>
           </div>
         </section>

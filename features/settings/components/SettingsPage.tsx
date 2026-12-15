@@ -353,7 +353,7 @@ export function SettingsPage({ notify }: PageProps) {
       </div>
       <section className="rounded-lg border border-border bg-card px-6 py-4">
         <h2 className="m-0 text-base font-semibold">组织与可见范围</h2>
-        <p className="mb-3 mt-1 text-xs text-muted-foreground">总部 → 区域 → 国家 · 当前演示身份：{identity.title}</p>
+        <p className="mb-3 mt-1 text-xs text-muted-foreground">总部 → 区域 → 国家 · 当前身份：{identity.title}</p>
         <ul className="m-0 grid list-none gap-2 p-0 text-sm sm:grid-cols-2">
           {orgRegions.filter((region) => region.countries.some((country) => visibleCountries.includes(country))).map((region) => (
             <li key={region.id} className="rounded-md bg-muted/40 px-3 py-2"><strong>{region.name}</strong><span className="ml-2 text-muted-foreground">{region.countries.filter((country) => visibleCountries.includes(country)).join("、")}</span></li>

@@ -8,7 +8,7 @@ export function IdentitySwitcher() {
 
   return (
     <label className="grid gap-1 rounded-md border border-border bg-card p-1.5 md:px-2.5">
-      <span className="hidden text-[10px] text-muted-foreground md:block">当前身份 · 演示</span>
+      <span className="hidden text-[10px] text-muted-foreground md:block">当前身份</span>
       <select
         aria-label="切换身份"
         title={identity.title}

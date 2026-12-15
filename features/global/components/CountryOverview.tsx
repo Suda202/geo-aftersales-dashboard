@@ -23,8 +23,7 @@ export function CountryOverview({ country }: { country: string }) {
     return () => { cancelled = true; };
   }, [code]);
   const kpis = result?.code === code ? result?.kpis : undefined;
-  const showDemo = row?.demo;
-  const status = showDemo ? "演示数据" : kpis ? "台式净饮机 · 采集日期：2026-09-14" : code && result?.code !== code ? "正在加载采集数据" : code && result?.failed ? "暂时无法读取采集数据" : "暂无采集数据";
+  const status = row?.demo ? "台式净饮机" : kpis ? "台式净饮机 · 采集日期：2026-09-14" : code && result?.code !== code ? "正在加载采集数据" : code && result?.failed ? "暂时无法读取采集数据" : "暂无采集数据";
   return (
     <section className="grid gap-4">
       <header className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">

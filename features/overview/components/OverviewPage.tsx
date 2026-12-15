@@ -1543,7 +1543,7 @@ function TopicPrioritization({ selectedTopics }: { selectedTopics: string[] }) {
           </div>
         }
         title="主题优先级"
-        tooltip="横轴为提及率，纵轴为引用份额。虚线为全部监测主题的平均值；读数沿用概览的演示数据。"
+        tooltip="横轴为提及率，纵轴为引用份额。虚线为全部监测主题的平均值。"
       />
       <Card className="rounded-lg border border-border/70 bg-card p-0 shadow-none">
         {/* 顶部 4 象限统计标签 */}
@@ -2297,7 +2297,6 @@ function SentimentContent() {
       <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
         <SectionIntro title="正向情感占比" tooltip="正向说法数 ÷（正向 + 负向说法数），仅含已判读的说法。" />
         <p className="m-0 mt-2 text-2xl font-semibold tabular-nums">95.2%</p>
-        <p className="m-0 mt-1 text-xs text-muted-foreground">Bewinch · 2026-09-15 基线快照，不随顶部筛选变化</p>
       </Card>
       <SentimentThemeBreakdown />
       <NegativeSentimentSources />

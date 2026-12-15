@@ -94,7 +94,7 @@ export function AttributionPage() {
       <header className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="m-0 text-xl font-bold tracking-tight">AI 来源转化</h1>
-          <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Bewinch · GA4 演示数据</span>
+          <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Bewinch · GA4</span>
         </div>
         <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="日期范围">
           {(Object.keys(rangeLabel) as RangeKey[]).map((key) => (
@@ -113,7 +113,7 @@ export function AttributionPage() {
       </Card>
 
       <section className="grid gap-3">
-        <SectionIntro title="AI 来源会话趋势" description={`${rangeLabel[range]} · 按日统计（演示）`} />
+        <SectionIntro title="AI 来源会话趋势" description={`${rangeLabel[range]} · 按日统计`} />
         <Card className="px-4 py-3">
           <MultiLineTrendChart data={chartData} series={platforms.map((p) => ({ key: p.name, label: p.name, color: p.color, area: false }))} min={0} max={5} unit="" height={250} />
         </Card>
@@ -125,7 +125,7 @@ export function AttributionPage() {
       </section>
 
       <section className="grid gap-3">
-        <SectionIntro title={`AI 来源落地页 · 前 ${TOP_PAGES}`} description="按会话进入网站的第一页统计，看 AI 带来的访客先到了哪一页。" />
+        <SectionIntro title={`AI 来源落地页 · 前 ${TOP_PAGES}`} />
         <Card className="dashboard-scroll p-0">
           <table className="w-full min-w-[560px] text-xs">
             <thead className="border-b border-border/70 text-muted-foreground">

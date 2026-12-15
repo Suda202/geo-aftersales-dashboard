@@ -122,7 +122,7 @@ export function NegativeSentimentSources() {
     ),
     kindOf
   );
-  return <SourceSiteTable claimLabel="负面说法" rows={rows} title="负向说法的回答引用" tooltip="仅统计已展示回答样例附带的引用。引用不代表页面支持该说法。" />;
+  return <SourceSiteTable claimLabel="负面说法" rows={rows} title="负向说法的回答引用" tooltip="AI 给出负向说法时引用的网站" />;
 }
 
 /** 准确性：矛盾说法背后的来源网站（Peec Contradicted · By source / Profound citation_sources） */
@@ -132,5 +132,5 @@ export function ContradictionSources({ claims }: { claims: typeof factClaims }) 
     claims.filter((c) => c.verdict === "矛盾").flatMap((c) => c.sources.map((s) => ({ ...s, claim: c.text }))),
     kindOf
   );
-  return <SourceSiteTable claimLabel="矛盾说法" rows={rows} title="矛盾说法的回答引用" tooltip="仅统计已展示回答样例附带的引用。引用不代表页面是错误出处。" />;
+  return <SourceSiteTable claimLabel="矛盾说法" rows={rows} title="矛盾说法的回答引用" tooltip="AI 给出矛盾说法时引用的网站" />;
 }
