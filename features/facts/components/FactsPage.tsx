@@ -352,8 +352,8 @@ export function FactsPage({ notify }: PageProps) {
             <span>分类</span>
             <span>事实</span>
             <span>来源</span>
-            <span className="text-right">支持</span>
-            <span className="text-right">矛盾</span>
+            <span className="text-right">正确</span>
+            <span className="text-right">错误</span>
             <span className="text-right">状态</span>
             <span />
           </div>

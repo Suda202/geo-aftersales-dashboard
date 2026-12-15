@@ -112,5 +112,5 @@ export function ContradictionSources({ claims }: { claims: typeof factClaims }) 
     claims.filter((c) => c.verdict === "矛盾").flatMap((c) => c.sources.map((s) => ({ ...s, claim: c.text }))),
     kindOf
   );
-  return <SourceSiteTable claimLabel="矛盾说法" rows={rows} title="矛盾说法的回答引用" tooltip="AI 给出矛盾说法时引用的网站" />;
+  return <SourceSiteTable claimLabel="错误说法" rows={rows} title="错误说法的回答引用" tooltip="AI 给出错误说法时引用的网站" />;
 }
