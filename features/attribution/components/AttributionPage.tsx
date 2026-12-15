@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Card } from "@/ui";
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
+import { Button, Card } from "@/ui";
 import { cn } from "@/lib/utils";
 import { MultiLineTrendChart } from "@/features/shared/components/charts";
 import { InfoTooltip, SectionIntro } from "@/features/overview/components/primitives";
+import { useDashboard } from "@/features/shared/providers/DashboardProvider";
 import { daily, landingPages, platforms, rangeDays, rangeLabel, type RangeKey } from "../data/attribution.mock";
+import type { Ga4Connection } from "../data/ga4.mock";
+import { useGa4Connection } from "../hooks/useGa4Connection";
+import { Ga4ConnectDialog } from "./Ga4ConnectDialog";
 
 const count = (n: number) => n.toLocaleString("en-SG");
 const money = (n: number) => `S$${count(n)}`;
@@ -65,7 +70,128 @@ function allocate(total: number, weights: number[]) {
   });
 }
 
+const primaryButton = "h-8 bg-foreground px-3 text-xs text-background hover:bg-foreground/90 active:scale-[0.98]";
+const IMPORT_MS = 2400;
+
+const syncTime = (iso: string) =>
+  new Date(iso).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+
 export function AttributionPage() {
+  const { currentProject, notify } = useDashboard();
+  const { ready, connection, save } = useGa4Connection(currentProject.id);
+  const [dialog, setDialog] = useState<null | "connect" | "property">(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+
+  // 首次导入完成后记下同步时间
+  useEffect(() => {
+    if (!connection || connection.syncedAt) return;
+    const timer = window.setTimeout(() => save({ ...connection, syncedAt: new Date().toISOString() }), IMPORT_MS);
+    return () => window.clearTimeout(timer);
+  }, [connection, save]);
+
+  function connected(next: Ga4Connection) {
+    setDialog(null);
+    setConfirmDisconnect(false);
+    save(next);
+    notify(`已连接 ${next.propertyName}，正在导入数据。`);
+  }
+
+  function disconnect() {
+    save(null);
+    setConfirmDisconnect(false);
+    notify("已断开 GA4，导入的数据已删除。");
+  }
+
+  return (
+    <div className="grid min-w-0 gap-6">
+      <header className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
+        <h1 className="m-0 text-xl font-bold tracking-tight">AI 来源转化</h1>
+      </header>
+
+      {!ready ? null : !connection ? (
+        <Card className="grid justify-items-start gap-4 px-6 py-8">
+          <div className="grid gap-1.5">
+            <h2 className="m-0 text-[15px] font-semibold">连接 GA4，查看 AI 助手带来的访问和转化</h2>
+            <p className="m-0 max-w-[560px] text-xs leading-5 text-muted-foreground">授权后选择网站对应的 GA4 媒体资源。系统按会话来源识别 ChatGPT、Perplexity、Copilot、Gemini、Claude，导入近 90 天的会话、关键事件和购买收入。</p>
+          </div>
+          <ul className="m-0 grid list-none gap-1.5 p-0 text-xs text-muted-foreground">
+            <li>只读权限，不修改 GA4 设置</li>
+            <li>每个项目连接一个媒体资源，可随时更换或断开</li>
+            <li>转化按 GA4 里设为关键事件的事件统计</li>
+            <li>Google AI Overviews 和 AI Mode 的访问在 GA4 里归入自然搜索，不计入这里</li>
+          </ul>
+          <Button className={primaryButton} onClick={() => setDialog("connect")} size="sm" type="button">连接 GA4</Button>
+        </Card>
+      ) : (
+        <>
+          <Card className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <span aria-hidden="true" className={cn("h-2 w-2 rounded-full", connection.syncedAt ? "bg-emerald-500" : "bg-amber-500")} />
+                {connection.syncedAt ? "已连接" : "导入中"}
+              </span>
+              <span className="text-foreground">{connection.propertyName}</span>
+              <span className="text-muted-foreground">{connection.streamName} · {connection.measurementId}</span>
+              <span className="text-muted-foreground">{connection.accountEmail}</span>
+              {connection.syncedAt && <span className="text-muted-foreground">最近同步 {syncTime(connection.syncedAt)}</span>}
+            </div>
+            {confirmDisconnect ? (
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="确认断开 GA4">
+                <span className="text-muted-foreground">断开后删除已导入的数据</span>
+                <Button className="h-7 px-2.5 text-xs" onClick={() => setConfirmDisconnect(false)} size="sm" type="button" variant="secondary">取消</Button>
+                <Button className="h-7 px-2.5 text-xs" onClick={disconnect} size="sm" type="button" variant="destructive">确认断开</Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button className="h-7 px-2.5 text-xs" onClick={() => setDialog("property")} size="sm" type="button" variant="secondary">更换媒体资源</Button>
+                <Button className="h-7 px-2.5 text-xs" onClick={() => setConfirmDisconnect(true)} size="sm" type="button" variant="ghost">断开</Button>
+              </div>
+            )}
+          </Card>
+          {connection.syncedAt ? <AttributionReport /> : <ImportProgress key={connection.connectedAt} />}
+        </>
+      )}
+
+      {dialog && (
+        <Ga4ConnectDialog
+          currentPropertyId={connection?.propertyId}
+          initialStep={dialog === "property" ? "property" : "authorize"}
+          onClose={() => setDialog(null)}
+          onConnected={connected}
+        />
+      )}
+    </div>
+  );
+}
+
+const importSteps = ["读取 AI 助手来源会话", "汇总关键事件与购买收入", "整理落地页"];
+
+function ImportProgress() {
+  const [done, setDone] = useState(0);
+  useEffect(() => {
+    const timers = importSteps.map((_, i) => window.setTimeout(() => setDone(i + 1), ((i + 1) * IMPORT_MS) / (importSteps.length + 0.5)));
+    return () => timers.forEach(window.clearTimeout);
+  }, []);
+  return (
+    <Card className="grid gap-4 px-6 py-8" aria-live="polite">
+      <div className="flex items-center gap-2">
+        <Loader2 aria-hidden="true" className="animate-spin text-muted-foreground" size={16} />
+        <h2 className="m-0 text-[15px] font-semibold">正在导入近 90 天数据</h2>
+      </div>
+      <ol className="m-0 grid list-none gap-2 p-0 text-xs">
+        {importSteps.map((label, i) => (
+          <li key={label} className={cn("flex items-center gap-2", i < done ? "text-foreground" : "text-muted-foreground")}>
+            <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", i < done ? "bg-emerald-500" : "bg-border")} />
+            {label}
+            {i < done && <span className="sr-only">（已完成）</span>}
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+function AttributionReport() {
   const [range, setRange] = useState<RangeKey>("30d");
   const [expanded, setExpanded] = useState(false);
   const [sortBy, setSortBy] = useState<PageSort>("sessions");
@@ -113,17 +239,13 @@ export function AttributionPage() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <header className="dashboard-toolbar flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="m-0 text-xl font-bold tracking-tight">AI 来源转化</h1>
-          <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">GA4 样例数据</span>
-        </div>
+      <div className="flex justify-end">
         <div className="inline-flex rounded-md border border-border p-0.5" role="group" aria-label="日期范围">
           {(Object.keys(rangeLabel) as RangeKey[]).map((key) => (
             <button key={key} type="button" aria-pressed={range === key} onClick={() => setRange(key)} className={cn("rounded px-3 py-1.5 text-xs font-medium active:scale-[0.98]", range === key ? "bg-muted" : "text-muted-foreground hover:bg-muted/50")}>{rangeLabel[key]}</button>
           ))}
         </div>
-      </header>
+      </div>
 
       <Card className="grid grid-cols-2 gap-0 p-0 lg:grid-cols-5">
         {tiles.map((tile) => (
