@@ -1,43 +1,23 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { Card } from "@/ui";
 import { SectionIntro } from "@/features/overview/components/primitives";
 import { factClaims, sentimentThemes, type EvidenceSource } from "@/features/overview/data/perception.mock";
-import { useDashboard } from "@/features/shared/providers/DashboardProvider";
+import { CitationKindBadge, useCitationKind, type CitationKind } from "@/features/overview/components/CitationKindBadge";
 
 // 说法背后的来源网站：对齐 Peec「Sources behind the view / Contradicted · By source」与 Profound citation_sources。
 // 只汇总已展示回答附带的引用；数据不能证明某个页面支持或导致该说法。
 
-type SourceKind = "自有官网" | "竞品官网" | "社交媒体" | "第三方";
 type SourceHit = EvidenceSource & { claim: string };
-type SiteRow = { host: string; kind: SourceKind; claims: string[]; pages: EvidenceSource[] };
-
-const SOCIAL = new Set(["youtube.com", "instagram.com", "facebook.com", "reddit.com", "tiktok.com"]);
-
-function siteOf(host: string) {
-  return host.replace(/^www\./, "");
-}
-
-function useSourceKind() {
-  const { brandProfile, brands, currentProject } = useDashboard();
-  return useMemo(() => {
-    const competitors = brands.filter((b) => b.projectId === currentProject.id && !b.isCurrent).flatMap((b) => b.domains);
-    const matches = (host: string, domain: string) => host === domain || host.endsWith(`.${domain}`);
-    return (host: string): SourceKind => {
-      if (brandProfile.domains.some((d) => matches(host, d))) return "自有官网";
-      if (competitors.some((d) => matches(host, d))) return "竞品官网";
-      return SOCIAL.has(host) ? "社交媒体" : "第三方";
-    };
-  }, [brandProfile.domains, brands, currentProject.id]);
-}
+type SiteRow = { host: string; kind: CitationKind; claims: string[]; pages: EvidenceSource[] };
 
 /** 按网站汇总证据样例，同一说法仅计一次。 */
-function groupBySite(hits: SourceHit[], kindOf: (host: string) => SourceKind): SiteRow[] {
+function groupBySite(hits: SourceHit[], kindOf: (host: string) => CitationKind): SiteRow[] {
   const sites = new Map<string, { claims: Set<string>; pages: Map<string, EvidenceSource> }>();
   for (const hit of hits) {
-    const host = siteOf(hit.host);
+    const host = hit.host.toLowerCase().replace(/^www\./, "");
     const site = sites.get(host) ?? { claims: new Set(), pages: new Map() };
     site.claims.add(hit.claim);
     site.pages.set(hit.url, hit);
@@ -79,7 +59,7 @@ function SourceSiteTable({ title, tooltip, claimLabel, rows }: { title: string; 
                 >
                   {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   <span className="truncate font-medium">{row.host}</span>
-                  <span className="text-[11px] text-muted-foreground">{row.kind}</span>
+                  <span><CitationKindBadge kind={row.kind} /></span>
                   <span className="text-right font-semibold tabular-nums">{row.claims.length}</span>
                 </button>
                 {isOpen ? (
@@ -113,7 +93,7 @@ function SourceSiteTable({ title, tooltip, claimLabel, rows }: { title: string; 
 
 /** 情感：负面说法背后的来源网站（Profound Negative Sentiment Drivers / Peec Sources behind the view） */
 export function NegativeSentimentSources() {
-  const kindOf = useSourceKind();
+  const kindOf = useCitationKind();
   const rows = groupBySite(
     sentimentThemes.flatMap((t) =>
       t.claims
@@ -127,7 +107,7 @@ export function NegativeSentimentSources() {
 
 /** 准确性：矛盾说法背后的来源网站（Peec Contradicted · By source / Profound citation_sources） */
 export function ContradictionSources({ claims }: { claims: typeof factClaims }) {
-  const kindOf = useSourceKind();
+  const kindOf = useCitationKind();
   const rows = groupBySite(
     claims.filter((c) => c.verdict === "矛盾").flatMap((c) => c.sources.map((s) => ({ ...s, claim: c.text }))),
     kindOf

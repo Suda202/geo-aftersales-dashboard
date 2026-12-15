@@ -13,6 +13,7 @@ import {
   averagePositionTrend,
   averagePositionTrendMulti,
   rankingRows,
+  sentimentRows,
   shareRows,
   shareTrend,
   shareTrendMulti,
@@ -27,6 +28,8 @@ import { DimensionMatrix } from "@/features/overview/components/DimensionMatrix"
 import { InfoTooltip, SearchInput, SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 import { SentimentThemeBreakdown } from "@/features/overview/components/SentimentDrilldown";
 import { AccuracyContent } from "@/features/overview/components/AccuracyContent";
+import { CitationKindBadge, useCitationKind } from "@/features/overview/components/CitationKindBadge";
+import { MetricTrend } from "@/features/overview/components/MetricTrend";
 import { NegativeSentimentSources } from "@/features/overview/components/ProfoundInsights";
 import { DeltaText, mockDelta } from "@/features/shared/components/DeltaText";
 import type { MultiTrendPoint } from "@/features/shared/components/charts";
@@ -65,20 +68,9 @@ type ChartLegendItem = {
   active?: boolean;
 };
 
-type CitationKind =
-  | "自有网站"
-  | "竞品网站"
-  | "企业网站"
-  | "社交平台"
-  | "媒体网站"
-  | "新闻稿平台"
-  | "机构网站"
-  | "其他";
-
 type CitationDomainRow = {
   rank: number;
   domain: string;
-  kind: CitationKind;
   share: number;
   rate: number;
   owned?: boolean;
@@ -89,7 +81,6 @@ type CitationDomainRow = {
 type CitationPageRow = {
   rank: number;
   page: string;
-  kind: CitationKind;
   mentioned: "未提及" | "已提及" | "未检查";
   firstCitation: string;
   share: number;
@@ -196,36 +187,36 @@ const citationRateTrend = [
 
 const citationDomainRows: CitationDomainRow[] = [
   {
-    rank: 1, domain: "forbes.com", kind: "媒体网站", share: 8.6, rate: 63, color: "#2769d8",
+    rank: 1, domain: "forbes.com", share: 8.6, rate: 63, color: "#2769d8",
     subdomains: [{ host: "www.forbes.com", share: 8.6, rate: 63 }],
   },
   {
-    rank: 2, domain: "bewinch.com", kind: "自有网站", share: 6.8, rate: 50, owned: true, color: "#4bb62f",
+    rank: 2, domain: "bewinch.com", share: 6.8, rate: 50, owned: true, color: "#4bb62f",
     subdomains: [{ host: "www.bewinch.com", share: 6.0, rate: 44 }, { host: "bewinch.com", share: 0.8, rate: 6 }],
   },
-  { rank: 3, domain: "vritimes.com", kind: "媒体网站", share: 3.8, rate: 28, color: "#111827" },
-  { rank: 4, domain: "waterpurifier.sg", kind: "媒体网站", share: 3.1, rate: 23, color: "#0F8F8F" },
-  { rank: 5, domain: "voiceofasean.com", kind: "媒体网站", share: 2.9, rate: 21, color: "#2769d8" },
-  { rank: 6, domain: "sterra.sg", kind: "竞品网站", share: 2.5, rate: 18, color: "#884fe6" },
-  { rank: 7, domain: "velta.my", kind: "企业网站", share: 2.3, rate: 17, color: "#0F8F8F" },
-  { rank: 8, domain: "velta.sg", kind: "企业网站", share: 2.2, rate: 16, color: "#0F8F8F" },
-  { rank: 9, domain: "coway.com.my", kind: "竞品网站", share: 2.0, rate: 15, color: "#2769d8" },
-  { rank: 10, domain: "waterfilterguru.com", kind: "媒体网站", share: 2.0, rate: 15, color: "#1D4ED8" },
-  { rank: 11, domain: "youtube.com", kind: "社交平台", share: 2.0, rate: 15, color: "#FF0033" },
-  { rank: 12, domain: "novita.com.sg", kind: "竞品网站", share: 1.6, rate: 12, color: "#d9822b" },
+  { rank: 3, domain: "vritimes.com", share: 3.8, rate: 28, color: "#111827" },
+  { rank: 4, domain: "waterpurifier.sg", share: 3.1, rate: 23, color: "#0F8F8F" },
+  { rank: 5, domain: "voiceofasean.com", share: 2.9, rate: 21, color: "#2769d8" },
+  { rank: 6, domain: "sterra.sg", share: 2.5, rate: 18, color: "#884fe6" },
+  { rank: 7, domain: "velta.my", share: 2.3, rate: 17, color: "#0F8F8F" },
+  { rank: 8, domain: "velta.sg", share: 2.2, rate: 16, color: "#0F8F8F" },
+  { rank: 9, domain: "coway.com.my", share: 2.0, rate: 15, color: "#2769d8" },
+  { rank: 10, domain: "waterfilterguru.com", share: 2.0, rate: 15, color: "#1D4ED8" },
+  { rank: 11, domain: "youtube.com", share: 2.0, rate: 15, color: "#FF0033" },
+  { rank: 12, domain: "novita.com.sg", share: 1.6, rate: 12, color: "#d9822b" },
 ];
 
 const citationPageRows: CitationPageRow[] = [
-  { rank: 1, page: "youtube.com/watch（6 Best Countertop RO Systems 2026）", kind: "社交平台", mentioned: "已提及", firstCitation: "2026-09-08", share: 6.9, rate: 15, color: "#FF0033" },
-  { rank: 2, page: "forbes.com/.../best-countertop-water-filters", kind: "媒体网站", mentioned: "未提及", firstCitation: "2026-09-08", share: 5.5, rate: 12, color: "#2769d8" },
-  { rank: 3, page: "velta.my/product/hydrofirst", kind: "企业网站", mentioned: "未提及", firstCitation: "2026-09-09", share: 5.0, rate: 11, color: "#0F8F8F" },
-  { rank: 4, page: "misslobang.com/article/best-water-purifiers-singapore-2026", kind: "媒体网站", mentioned: "未提及", firstCitation: "2026-09-09", share: 4.6, rate: 10, color: "#2769d8" },
-  { rank: 5, page: "bewinch.com/.../installation-free-countertop-water-purifier", kind: "自有网站", mentioned: "已提及", firstCitation: "2026-09-10", share: 4.1, rate: 9, owned: true, color: "#4bb62f" },
-  { rank: 6, page: "waterpurifier.sg/compare/sterra-vs-novita", kind: "媒体网站", mentioned: "已提及", firstCitation: "2026-09-10", share: 2.3, rate: 5, color: "#0F8F8F" },
-  { rank: 7, page: "velta.sg/products/hydroform", kind: "企业网站", mentioned: "未提及", firstCitation: "2026-09-11", share: 2.8, rate: 6, color: "#0F8F8F" },
-  { rank: 8, page: "voiceofasean.com/.../bewinchs-three-flagship-models", kind: "媒体网站", mentioned: "已提及", firstCitation: "2026-09-12", share: 2.3, rate: 5, color: "#2769d8" },
-  { rank: 9, page: "coway.com.my/water-purifier", kind: "竞品网站", mentioned: "未提及", firstCitation: "2026-09-12", share: 2.0, rate: 5, color: "#2769d8" },
-  { rank: 10, page: "novita.com.sg/water-purifiers", kind: "竞品网站", mentioned: "未提及", firstCitation: "2026-09-13", share: 1.6, rate: 4, color: "#d9822b" },
+  { rank: 1, page: "youtube.com/watch（6 Best Countertop RO Systems 2026）", mentioned: "已提及", firstCitation: "2026-09-08", share: 6.9, rate: 15, color: "#FF0033" },
+  { rank: 2, page: "forbes.com/.../best-countertop-water-filters", mentioned: "未提及", firstCitation: "2026-09-08", share: 5.5, rate: 12, color: "#2769d8" },
+  { rank: 3, page: "velta.my/product/hydrofirst", mentioned: "未提及", firstCitation: "2026-09-09", share: 5.0, rate: 11, color: "#0F8F8F" },
+  { rank: 4, page: "misslobang.com/article/best-water-purifiers-singapore-2026", mentioned: "未提及", firstCitation: "2026-09-09", share: 4.6, rate: 10, color: "#2769d8" },
+  { rank: 5, page: "bewinch.com/.../installation-free-countertop-water-purifier", mentioned: "已提及", firstCitation: "2026-09-10", share: 4.1, rate: 9, owned: true, color: "#4bb62f" },
+  { rank: 6, page: "waterpurifier.sg/compare/sterra-vs-novita", mentioned: "已提及", firstCitation: "2026-09-10", share: 2.3, rate: 5, color: "#0F8F8F" },
+  { rank: 7, page: "velta.sg/products/hydroform", mentioned: "未提及", firstCitation: "2026-09-11", share: 2.8, rate: 6, color: "#0F8F8F" },
+  { rank: 8, page: "voiceofasean.com/.../bewinchs-three-flagship-models", mentioned: "已提及", firstCitation: "2026-09-12", share: 2.3, rate: 5, color: "#2769d8" },
+  { rank: 9, page: "coway.com.my/water-purifier", mentioned: "未提及", firstCitation: "2026-09-12", share: 2.0, rate: 5, color: "#2769d8" },
+  { rank: 10, page: "novita.com.sg/water-purifiers", mentioned: "未提及", firstCitation: "2026-09-13", share: 1.6, rate: 4, color: "#d9822b" },
 ];
 
 // ── 引用分类统计 mock ──
@@ -777,20 +768,6 @@ function PagedModal<T>({
 
 
 // ── 通用徽标 ──
-
-function KindBadge({ kind }: { kind: CitationKind }) {
-  const tone: Record<CitationKind, string> = {
-    自有网站: "bg-emerald-100 text-emerald-700",
-    竞品网站: "bg-rose-100 text-rose-700",
-    企业网站: "bg-orange-100 text-orange-700",
-    社交平台: "bg-purple-100 text-purple-700",
-    媒体网站: "bg-blue-100 text-blue-700",
-    新闻稿平台: "bg-cyan-100 text-cyan-700",
-    机构网站: "bg-amber-100 text-amber-700",
-    其他: "bg-muted text-muted-foreground",
-  };
-  return <span className={cn("inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium", tone[kind])}>{kind}</span>;
-}
 
 function OwnedBadge() {
   return (
@@ -1858,6 +1835,7 @@ function CitationContent({ filters }: { filters: GlobalFilterState }) {
 // ── 热门引用域名（含子域名展开 + 搜索） ──
 
 function PopularCitationDomains({ tabs }: { tabs?: React.ReactNode }) {
+  const citationKind = useCitationKind();
   const [query, setQuery] = useState("");
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [expandedModal, setExpandedModal] = useState(false);
@@ -1920,7 +1898,7 @@ function PopularCitationDomains({ tabs }: { tabs?: React.ReactNode }) {
                       ) : null}
                       {row.owned ? <OwnedBadge /> : null}
                     </span>
-                    <span><KindBadge kind={row.kind} /></span>
+                    <span><CitationKindBadge kind={citationKind(row.domain)} /></span>
                     <span className="flex items-center justify-end gap-2 tabular-nums">
                       <span className="font-medium">{row.share.toFixed(1)}%</span>
                       <DeltaText delta={mockDelta(row.domain, "domainShare", row.share, "%")} />
@@ -1983,7 +1961,7 @@ function PopularCitationDomains({ tabs }: { tabs?: React.ReactNode }) {
                 </span>
               ),
             },
-            { key: "kind", label: "类别", render: (row) => <KindBadge kind={row.kind} /> },
+            { key: "kind", label: "类别", render: (row) => <CitationKindBadge kind={citationKind(row.domain)} /> },
             { key: "share", label: "引用份额", align: "right", render: (row) => <span className="tabular-nums">{row.share.toFixed(1)}%</span> },
             { key: "rate", label: "引用率", align: "right", render: (row) => <span className="tabular-nums">{row.rate}%</span> },
           ]}
@@ -1999,6 +1977,7 @@ function PopularCitationDomains({ tabs }: { tabs?: React.ReactNode }) {
 // ── 热门引用页面 ──
 
 function PopularCitationPages({ tabs }: { tabs?: React.ReactNode }) {
+  const citationKind = useCitationKind();
   const [query, setQuery] = useState("");
   const [expandedModal, setExpandedModal] = useState(false);
 
@@ -2037,7 +2016,7 @@ function PopularCitationPages({ tabs }: { tabs?: React.ReactNode }) {
                   <span className="truncate font-medium">{row.page}</span>
                   {row.owned ? <OwnedBadge /> : null}
                 </span>
-                <span><KindBadge kind={row.kind} /></span>
+                <span><CitationKindBadge kind={citationKind(row.page.split("/")[0])} /></span>
                 <span className={cn("font-medium", row.mentioned === "未检查" ? "text-muted-foreground" : row.mentioned === "未提及" ? "text-destructive" : "text-success")}>
                   {row.mentioned}
                 </span>
@@ -2069,7 +2048,7 @@ function PopularCitationPages({ tabs }: { tabs?: React.ReactNode }) {
                 </span>
               ),
             },
-            { key: "kind", label: "类别", render: (row) => <KindBadge kind={row.kind} /> },
+            { key: "kind", label: "类别", render: (row) => <CitationKindBadge kind={citationKind(row.page.split("/")[0])} /> },
             {
               key: "mentioned", label: "页面中提及", render: (row) => (
                 <span className={cn("font-medium", row.mentioned === "未检查" ? "text-muted-foreground" : row.mentioned === "未提及" ? "text-destructive" : "text-success")}>
@@ -2292,12 +2271,14 @@ function Sparkline({ data, color = "#3B82F6" }: { data: number[]; color?: string
 // ── 情感 Tab ──
 
 function SentimentContent() {
+  const positiveShare = sentimentRows.find((row) => row.name === "Bewinch")?.sentiment;
   return (
     <>
       <Card className="rounded-lg border border-border/70 bg-card p-5 shadow-none">
         <SectionIntro title="正向情感占比" tooltip="正向说法数 ÷（正向 + 负向说法数），仅含已判读的说法。" />
-        <p className="m-0 mt-2 text-2xl font-semibold tabular-nums">95.2%</p>
+        <p className="m-0 mt-2 text-2xl font-semibold tabular-nums">{positiveShare == null ? "—" : `${positiveShare}%`}</p>
       </Card>
+      <MetricTrend title="正向情感占比趋势" points={positiveShare == null ? [] : [{ date: "2026-09-14", value: positiveShare }]} />
       <SentimentThemeBreakdown />
       <NegativeSentimentSources />
       <DimensionMatrix colDims={["brand"]} defaultCol="brand" defaultRow="theme" metric="sentiment" rowDims={["theme"]} title="情感矩阵" />

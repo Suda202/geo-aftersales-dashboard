@@ -12,6 +12,7 @@ import {
 } from "@/features/overview/data/perception.mock";
 import { SectionIntro, SegmentPills } from "@/features/overview/components/primitives";
 import { EvidenceMeta, SourceLink, uniqueSources } from "@/features/overview/components/SentimentDrilldown";
+import { MetricTrend } from "@/features/overview/components/MetricTrend";
 import { ContradictionSources } from "@/features/overview/components/ProfoundInsights";
 
 // 准确性：品牌事实库 × AI 说法逐条核对（参考 Profound FactCheck、Peec Fact-checking）
@@ -278,6 +279,7 @@ export function AccuracyContent({ notify }: { notify?: (message: string) => void
   return (
     <>
       <AccuracyMetrics claims={claims} />
+      <MetricTrend title="准确率趋势" points={[]} />
       <ClaimsTable claims={claims} edited={edited} onEdit={editVerdict} />
       <FactBreakdown claims={claims} />
       <ContradictionSources claims={claims} />
