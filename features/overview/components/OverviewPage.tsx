@@ -1432,7 +1432,7 @@ function TopicPrioritization({ selectedTopics }: { selectedTopics: string[] }) {
             itemStyle: { color: quadrantConfig[t.quadrant].color },
             label: {
               show: true,
-              position: "right" as const,
+              position: t.citationShare >= citationBaseline ? "top" : "right",
               fontSize: 10,
               color: "#111827",
               backgroundColor: "#FFFFFF",
